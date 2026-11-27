@@ -4,7 +4,7 @@ import {
   getSharedFilePath,
   readJsonSafely,
   updateJsonAtomically,
-} from './shared-paths.ts'
+} from './shared-paths'
 
 export const USER_CREDENTIALS_FILE = 'shared-user-credentials.json'
 export const USER_AGENCIES_FILE = 'shared-user-agencies.json'

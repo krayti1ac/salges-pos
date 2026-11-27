@@ -8,7 +8,7 @@
     "start": "next start -H 0.0.0.0 -p 3001",
     "lint": "eslint app components lib",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/**/*.test.mjs"
+    "test": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test tests/**/*.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

@@ -4,7 +4,13 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import type { Client, Sector } from '@/lib/types/sales'
 import { getUserAuthorizedAgenciesList } from '@/lib/user-agencies'
-import { getCandidateFilePaths, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
+import {
+  getCandidateFilePaths,
+  getSharedFilePath,
+  readJsonSafely,
+  updateJsonAtomically,
+  writeJsonAtomically,
+} from '@/lib/shared-paths'
 import { setSellerSessionCookie } from '@/lib/auth/seller-session'
 import {
   findUserCredentialRecord,
@@ -619,7 +625,7 @@ function mapRawClientToPosClient(raw: any, agencyId: string): Client {
     is_cash_only: Boolean(raw.clientComptant),
     is_credit_blocked: Boolean(raw.clientBloque || raw.bloque),
     payment_delay_days: raw.echeanceJours !== undefined && raw.echeanceJours !== null ? Number(raw.echeanceJours) : 15,
-    casiers_balance: raw.soldeCasiers !== undefined && raw.soldeCasiers !== null ? Number(raw.soldeCasiers) : 0,
+    casiers_balance: Number(raw.soldeCasiers ?? raw.casiers_balance ?? 0) || 0,
     sector: raw.secteur
       ? {
           id: raw.secteur,
@@ -628,6 +634,20 @@ function mapRawClientToPosClient(raw: any, agencyId: string): Client {
         }
       : null,
   }
+}
+
+async function mutateSharedClients(
+  mutator: (list: Array<Record<string, any>>) => Array<Record<string, any>>
+): Promise<Array<Record<string, any>>> {
+  const sharedPath = getSharedFilePath('shared-clients-data.json')
+  const seedPaths = getCandidateFilePaths('shared-clients-data.json', 'lib/data/ms_access_clients.json')
+  return updateJsonAtomically<Array<Record<string, any>>>(sharedPath, [], async (current) => {
+    const base =
+      Array.isArray(current) && current.length > 0
+        ? current
+        : await readJsonSafely<Array<Record<string, any>>>(seedPaths, [])
+    return mutator(Array.isArray(base) ? [...base] : [])
+  })
 }
 
 async function getSharedClientsAndAffectations(): Promise<{
@@ -813,13 +833,9 @@ export async function addClient(input: {
 
   FALLBACK_CLIENTS.unshift(fallbackClient)
 
-  // Persist directly into shared clients database and vendor affectation map
+  // Persist directly into shared clients database and vendor affectation map (cloud Vercel Blob + local)
   try {
-    const fs = await import('fs/promises')
-    const path = await import('path')
-    const clientsCandidates = getCandidateFilePaths('shared-clients-data.json', 'lib/data/ms_access_clients.json')
-    const affCandidates = getCandidateFilePaths('shared-affectations.json')
-
+    const nowIso = new Date().toISOString()
     const newRecord = {
       id: fallbackClient.id,
       code: fallbackClient.code,
@@ -832,46 +848,48 @@ export async function addClient(input: {
       secteur: cleanSectorName,
       vendeur: input.agency_id,
       agence: input.agency_id,
+      solde: 0,
       soldeActuel: 0,
+      balance: 0,
+      soldeCasiers: 0,
+      casiers_balance: 0,
       selected: true,
+      active: true,
+      statutMagasin: 'ACTIF',
       dateCreation: new Date().toLocaleDateString('fr-FR'),
+      updated_at: nowIso,
     }
 
-    for (const p of clientsCandidates) {
-      try {
-        const raw = await fs.readFile(p, 'utf-8')
-        if (raw) {
-          const list = JSON.parse(raw.replace(/^\uFEFF/, ''))
-          list.unshift(newRecord)
-          await writeJsonAtomically(p, list)
-        }
-      } catch {}
-    }
+    await mutateSharedClients((list) => [
+      newRecord,
+      ...list.filter((c) => String(c.id) !== String(newRecord.id)),
+    ])
 
-    for (const p of affCandidates) {
-      try {
-        const raw = await fs.readFile(p, 'utf-8')
-        if (raw) {
-          const affMap = JSON.parse(raw)
-          const cleanAg = String(input.agency_id).replace(/^dafouane\./i, '').trim()
-          const codeOnly = cleanAg.includes(':') ? cleanAg.split(':')[0].trim() : cleanAg
-          if (!affMap[cleanAg]) affMap[cleanAg] = {}
-          affMap[cleanAg][fallbackClient.id] = true
-          if (codeOnly) {
-            if (!affMap[codeOnly]) affMap[codeOnly] = {}
-            affMap[codeOnly][fallbackClient.id] = true
-          }
-          // Also update any key that begins with codeOnly
-          for (const k of Object.keys(affMap)) {
-            const kCode = k.includes(':') ? k.split(':')[0].trim() : k.trim()
-            if (kCode === codeOnly || k === cleanAg) {
-              affMap[k][fallbackClient.id] = true
-            }
-          }
-          await writeJsonAtomically(p, affMap)
+    const affSharedPath = getSharedFilePath('shared-affectations.json')
+    const affCandidates = getCandidateFilePaths('shared-affectations.json')
+    await updateJsonAtomically<Record<string, Record<string, boolean>>>(
+      affSharedPath,
+      {},
+      async (current) => {
+        const affMap =
+          current && Object.keys(current).length > 0
+            ? { ...current }
+            : { ...(await readJsonSafely<Record<string, Record<string, boolean>>>(affCandidates, {})) }
+        const cleanAg = String(input.agency_id).replace(/^dafouane\./i, '').trim()
+        const codeOnly = cleanAg.includes(':') ? cleanAg.split(':')[0].trim() : cleanAg
+        affMap[cleanAg] = { ...(affMap[cleanAg] || {}), [fallbackClient.id]: true }
+        if (codeOnly) {
+          affMap[codeOnly] = { ...(affMap[codeOnly] || {}), [fallbackClient.id]: true }
         }
-      } catch {}
-    }
+        for (const k of Object.keys(affMap)) {
+          const kCode = k.includes(':') ? k.split(':')[0].trim() : k.trim()
+          if (kCode === codeOnly || k === cleanAg) {
+            affMap[k] = { ...(affMap[k] || {}), [fallbackClient.id]: true }
+          }
+        }
+        return affMap
+      }
+    )
   } catch {}
 
   try {
@@ -950,33 +968,27 @@ export async function recordClientVisit(input: {
     }
   }
 
-  // 2. تحديث الملفات المشتركة
+  // 2. تحديث الملفات المشتركة (سحابياً ومحلياً)
   try {
-    const fs = await import('fs/promises')
-    const paths = getCandidateFilePaths('shared-clients-data.json', 'lib/data/ms_access_clients.json')
-    for (const p of paths) {
-      try {
-        const raw = await fs.readFile(p, 'utf-8')
-        if (raw) {
-          const list = JSON.parse(raw.replace(/^\uFEFF/, ''))
-          const idx = list.findIndex(
-            (c: any) => String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
-          )
-          if (idx >= 0) {
-            list[idx].last_visit_at = nowIso
-            list[idx].last_visit_outcome = input.outcome
-            if (input.reasonAr) {
-              list[idx].notes = input.reasonAr
-            }
-            if (input.gpsLat && input.gpsLng && (!list[idx].latitude || !list[idx].longitude)) {
-              list[idx].latitude = input.gpsLat
-              list[idx].longitude = input.gpsLng
-            }
-            await writeJsonAtomically(p, list)
-          }
+    await mutateSharedClients((list) => {
+      const idx = list.findIndex(
+        (c) => String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
+      )
+      if (idx >= 0) {
+        const cur = list[idx]
+        list[idx] = {
+          ...cur,
+          last_visit_at: nowIso,
+          last_visit_outcome: input.outcome,
+          dernierVisite: nowIso.split('T')[0],
+          notes: input.reasonAr || cur.notes,
+          latitude: input.gpsLat && input.gpsLng && !cur.latitude ? input.gpsLat : cur.latitude,
+          longitude: input.gpsLat && input.gpsLng && !cur.longitude ? input.gpsLng : cur.longitude,
+          updated_at: nowIso,
         }
-      } catch {}
-    }
+      }
+      return list
+    })
   } catch {}
 
   try {
@@ -1033,25 +1045,20 @@ export async function updateClientGpsLocation(input: {
   }
 
   try {
-    const fs = await import('fs/promises')
-    const paths = getCandidateFilePaths('shared-clients-data.json', 'lib/data/ms_access_clients.json')
-    for (const p of paths) {
-      try {
-        const raw = await fs.readFile(p, 'utf-8')
-        if (raw) {
-          const list = JSON.parse(raw.replace(/^\uFEFF/, ''))
-          const idx = list.findIndex(
-            (c: any) => String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
-          )
-          if (idx >= 0) {
-            list[idx].latitude = input.latitude
-            list[idx].longitude = input.longitude
-            list[idx].updated_at = nowIso
-            await writeJsonAtomically(p, list)
-          }
+    await mutateSharedClients((list) => {
+      const idx = list.findIndex(
+        (c) => String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
+      )
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          latitude: input.latitude,
+          longitude: input.longitude,
+          updated_at: nowIso,
         }
-      } catch {}
-    }
+      }
+      return list
+    })
   } catch {}
 
   try {
@@ -1085,34 +1092,30 @@ export async function updateClientVisitSchedule(input: {
   }
 
   try {
-    const fs = await import('fs/promises')
-    const paths = getCandidateFilePaths('shared-clients-data.json', 'lib/data/ms_access_clients.json')
-
-    for (const p of paths) {
-      try {
-        const raw = await fs.readFile(p, 'utf-8')
-        if (raw) {
-          const list = JSON.parse(raw.replace(/^\uFEFF/, ''))
-          const idx = list.findIndex(
-            (c: any) => String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
-          )
-          if (idx >= 0) {
-            list[idx].visit_frequency = input.visitFrequency
-            list[idx].visit_days = input.visitDays
-            list[idx].tourneeJours = {
-              dimanche: input.visitDays.includes(0),
-              lundi: input.visitDays.includes(1),
-              mardi: input.visitDays.includes(2),
-              mercredi: input.visitDays.includes(3),
-              jeudi: input.visitDays.includes(4),
-              vendredi: input.visitDays.includes(5),
-              samedi: input.visitDays.includes(6),
-            }
-            await writeJsonAtomically(p, list)
-          }
+    const nowIso = new Date().toISOString()
+    await mutateSharedClients((list) => {
+      const idx = list.findIndex(
+        (c) => String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
+      )
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          visit_frequency: input.visitFrequency,
+          visit_days: input.visitDays,
+          tourneeJours: {
+            dimanche: input.visitDays.includes(0),
+            lundi: input.visitDays.includes(1),
+            mardi: input.visitDays.includes(2),
+            mercredi: input.visitDays.includes(3),
+            jeudi: input.visitDays.includes(4),
+            vendredi: input.visitDays.includes(5),
+            samedi: input.visitDays.includes(6),
+          },
+          updated_at: nowIso,
         }
-      } catch {}
-    }
+      }
+      return list
+    })
   } catch {}
 
   try {
@@ -1155,31 +1158,26 @@ export async function updateClientShopStatus(input: {
   }
 
   try {
-    const fs = await import('fs/promises')
-    const paths = getCandidateFilePaths('shared-clients-data.json', 'lib/data/ms_access_clients.json')
-    for (const p of paths) {
-      try {
-        const raw = await fs.readFile(p, 'utf-8')
-        if (raw) {
-          const list = JSON.parse(raw.replace(/^\uFEFF/, ''))
-          const idx = list.findIndex(
-            (c: any) => String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
-          )
-          if (idx >= 0) {
-            list[idx].statutMagasin = input.shopStatus
-            list[idx].shop_status = input.shopStatus
-            list[idx].active = !isClosed
-            list[idx].is_active = !isClosed
-            list[idx].motifFermeture = isClosed ? (input.reason || 'Magasin fermé définitivement') : ''
-            list[idx].closed_reason = isClosed ? (input.reason || 'Magasin fermé définitivement') : null
-            list[idx].dateFermeture = isClosed ? dateFr : ''
-            list[idx].closed_at = isClosed ? nowIso : null
-            list[idx].updated_at = nowIso
-            await writeJsonAtomically(p, list)
-          }
+    await mutateSharedClients((list) => {
+      const idx = list.findIndex(
+        (c) => String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
+      )
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          statutMagasin: input.shopStatus,
+          shop_status: input.shopStatus,
+          active: !isClosed,
+          is_active: !isClosed,
+          motifFermeture: isClosed ? (input.reason || 'Magasin fermé définitivement') : '',
+          closed_reason: isClosed ? (input.reason || 'Magasin fermé définitivement') : null,
+          dateFermeture: isClosed ? dateFr : '',
+          closed_at: isClosed ? nowIso : null,
+          updated_at: nowIso,
         }
-      } catch {}
-    }
+      }
+      return list
+    })
   } catch {}
 
   try {
@@ -1279,9 +1277,6 @@ export async function getSectors(agencyId?: string, sellerCode?: string): Promis
 }
 
 export async function getClientById(id: string) {
-  const localMatch = FALLBACK_CLIENTS.find((c) => c.id === id || c.code === id)
-  if (localMatch) return localMatch
-
   try {
     const { clients } = await getSharedClientsAndAffectations()
     if (clients && clients.length > 0) {
@@ -1291,6 +1286,9 @@ export async function getClientById(id: string) {
       }
     }
   } catch {}
+
+  const localMatch = FALLBACK_CLIENTS.find((c) => c.id === id || c.code === id)
+  if (localMatch) return localMatch
 
   try {
     const supabase = await createClient()
@@ -1344,36 +1342,33 @@ export async function recordSellerEncaissement(input: {
     target.updated_at = nowIso
   }
 
-  // 2. Update shared JSON files
+  let clientName = target?.name || 'Client'
+
+  // 2. Update shared JSON files atomically (Vercel Blob + local)
   try {
-    const fs = await import('fs/promises')
-    const paths = getCandidateFilePaths('shared-clients-data.json', 'lib/data/ms_access_clients.json')
-    for (const p of paths) {
-      try {
-        const raw = await fs.readFile(p, 'utf-8')
-        if (raw) {
-          const list = JSON.parse(raw.replace(/^\uFEFF/, ''))
-          const idx = list.findIndex(
-            (c: any) =>
-              String(c.id) === String(input.clientId) ||
-              String(c.code) === String(input.clientId) ||
-              (input.clientCode && String(c.code) === String(input.clientCode))
-          )
-          if (idx >= 0) {
-            const curBal =
-              typeof list[idx].soldeActuel === 'number'
-                ? list[idx].soldeActuel
-                : Number(list[idx].balance || 0)
-            previousBalance = curBal
-            newBalance = Math.max(0, Math.round((curBal - paid) * 100) / 100)
-            list[idx].balance = newBalance
-            list[idx].soldeActuel = newBalance
-            list[idx].updated_at = nowIso
-            await writeJsonAtomically(p, list)
-          }
+    await mutateSharedClients((list) => {
+      const idx = list.findIndex(
+        (c) =>
+          String(c.id) === String(input.clientId) ||
+          String(c.code) === String(input.clientId) ||
+          (input.clientCode && String(c.code) === String(input.clientCode))
+      )
+      if (idx >= 0) {
+        const cur = list[idx]
+        const curBal = Number(cur.soldeActuel ?? cur.solde ?? cur.balance ?? 0) || 0
+        previousBalance = curBal
+        newBalance = Math.max(0, Math.round((curBal - paid) * 100) / 100)
+        clientName = String(cur.nom || cur.name || clientName)
+        list[idx] = {
+          ...cur,
+          balance: newBalance,
+          solde: newBalance,
+          soldeActuel: newBalance,
+          updated_at: nowIso,
         }
-      } catch {}
-    }
+      }
+      return list
+    })
   } catch {}
 
   // 3. Update Supabase if available
@@ -1411,6 +1406,7 @@ export async function recordSellerEncaissement(input: {
       opType: 'QUITTANCE',
       sellerCode: normalizePosSellerCode(input.sellerCode || '105'),
       clientCode: input.clientCode || input.clientId,
+      clientName,
       category: input.paymentMethod,
       label: input.notes || `Recouvrement ${receiptNumber} (${input.paymentMethod})`,
       amount: paid,
@@ -1418,6 +1414,7 @@ export async function recordSellerEncaissement(input: {
       createdAt: nowIso,
       status: 'approved',
       payload: {
+        paymentMethod: input.paymentMethod,
         checkNumber: input.checkNumber || null,
         previousBalance,
         newBalance,

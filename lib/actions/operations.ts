@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache'
 import {
   adjustSharedTruckStockMovement,
   appendSharedPosOperation,
+  DEFAULT_TRUCK_CATALOG,
+  getSharedYocomCatalog,
   readSharedPosOperations,
   resolvePosArticleMeta,
   resolvePosSellerContext,
@@ -742,19 +744,50 @@ export async function getReturns() {
 }
 
 export async function getProductsForSelect() {
-  const supabase = await createClient()
-
-  const { data, error } = await supabase
-    .from('products')
-    .select('id, code, designation, pu, packaging_qty')
-    .order('code', { ascending: true })
-
-  if (error) {
-    console.error('Error fetching products:', error)
-    return []
+  if (Date.now() >= opsSupabaseCooldownUntil) {
+    try {
+      const run = async () => {
+        const supabase = await createClient()
+        const { data, error } = await supabase
+          .from('products')
+          .select('id, code, designation, pu, packaging_qty')
+          .order('code', { ascending: true })
+        if (error) return null
+        return data || []
+      }
+      const res = await Promise.race([
+        run(),
+        new Promise<null>((r) => setTimeout(() => r(null), 350)),
+      ])
+      if (res !== null && res.length > 0) return res
+      if (res === null) {
+        opsSupabaseCooldownUntil = Date.now() + 60000
+      }
+    } catch {
+      opsSupabaseCooldownUntil = Date.now() + 60000
+    }
   }
 
-  return data || []
+  try {
+    const yocom = await getSharedYocomCatalog()
+    if (yocom && yocom.length > 0) {
+      return yocom.map((p) => ({
+        id: `prod-${p.code}`,
+        code: p.code,
+        designation: p.designation,
+        pu: p.pu,
+        packaging_qty: p.packaging_qty || 12,
+      }))
+    }
+  } catch {}
+
+  return DEFAULT_TRUCK_CATALOG.map((p) => ({
+    id: `prod-${p.code}`,
+    code: p.code,
+    designation: p.designation,
+    pu: p.pu,
+    packaging_qty: p.packaging_qty,
+  }))
 }
 
 import { getClientsByAgency } from './clients'

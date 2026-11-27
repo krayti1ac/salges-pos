@@ -166,6 +166,11 @@ const NO_TTL_SHARED_FILES = new Set<string>([
   'shared-user-credentials.json',
   'shared-user-agencies.json',
   'shared-permissions.json',
+  'shared-pos-sales.json',
+  'shared-pos-operations.json',
+  'shared-truck-inventory.json',
+  'shared-clients-data.json',
+  'shared-affectations.json',
 ])
 const BLOB_CACHE_TTL_MS = 2000
 
@@ -242,7 +247,7 @@ async function readFromBlobSafely<T>(filePath: string): Promise<{ found: boolean
         token,
         useCache: false,
       }),
-      2500
+      5000
     )
 
     if (!result || result.statusCode !== 200 || !result.stream) {
@@ -286,7 +291,7 @@ async function writeToBlobSafely(filePath: string, payload: string, parsedData: 
         allowOverwrite: true,
         contentType: 'application/json',
       }),
-      3500
+      8000
     )
     if (!putResult) {
       return false

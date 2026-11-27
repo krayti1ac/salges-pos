@@ -6,8 +6,6 @@ import {
   ArrowLeft,
   Search,
   Eye,
-  User,
-  UserPlus,
   LayoutGrid,
   CheckCircle2,
   X,
@@ -26,7 +24,6 @@ import {
   ScanBarcode,
   Gift,
   Sparkles,
-  Tag,
   ShieldAlert,
   KeyRound,
   Lock,
@@ -98,7 +95,6 @@ import {
 import {
   evaluateClientCredit,
   verifySupervisorOverridePin,
-  type CreditEvaluation,
 } from "@/lib/credit/creditManager";
 import SupervisorOverrideModal from "@/components/credit/SupervisorOverrideModal";
 import {

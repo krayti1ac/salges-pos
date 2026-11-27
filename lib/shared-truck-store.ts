@@ -599,6 +599,7 @@ export async function lookupSharedClient(clientIdOrCode: string): Promise<Client
     address: found.adresse ? String(found.adresse) : null,
     balance: Number(found.soldeActuel ?? found.solde ?? found.balance ?? 0) || 0,
     prix_type: (String(found.prixType || 'detail') as Client['prix_type']),
+    casiers_balance: Number(found.soldeCasiers ?? found.casiers_balance ?? 0) || 0,
     notes: null,
     is_active: found.actif !== false,
     created_at: String(found.dateCreation || ''),
@@ -687,36 +688,41 @@ export async function recordSharedPosSaleAndClientBalance(input: {
     })
 
     if (input.clientId && input.clientId !== 'divers' && (input.balanceDue !== 0 || input.casiersDelivered || input.casiersReturned)) {
-      const clientsPaths = getCandidateFilePaths(CLIENTS_DATA_FILE, 'lib/data/ms_access_clients.json')
-      const primaryClientPath =
-        clientsPaths.find((p) => fs.existsSync(/*turbopackIgnore: true*/ p)) || getSharedFilePath(CLIENTS_DATA_FILE)
-      if (fs.existsSync(/*turbopackIgnore: true*/ primaryClientPath)) {
-        await updateJsonAtomically<Array<Record<string, any>>>(primaryClientPath, [], (current) => {
-          const list = Array.isArray(current) ? [...current] : []
-          const idx = list.findIndex(
-            (c) =>
-              String(c.id) === String(input.clientId) ||
-              String(c.code) === String(input.clientCode) ||
-              String(c.code) === String(input.clientId)
-          )
-          if (idx >= 0) {
-            const cur = list[idx]
-            const prevBal = Number(cur.soldeActuel ?? cur.solde ?? cur.balance ?? 0) || 0
-            const nextBal = Math.round((prevBal + input.balanceDue) * 100) / 100
-            const prevCasiers = Number(cur.casiers_balance ?? 0) || 0
-            list[idx] = {
-              ...cur,
-              solde: nextBal,
-              soldeActuel: nextBal,
-              balance: nextBal,
-              casiers_balance: prevCasiers + ((input.casiersDelivered ?? 0) - (input.casiersReturned ?? 0)),
-              dernierVisite: input.createdAt.split('T')[0],
-              updated_at: input.createdAt,
-            }
+      const sharedClientPath = getSharedFilePath(CLIENTS_DATA_FILE)
+      const seedCandidates = getCandidateFilePaths(CLIENTS_DATA_FILE, 'lib/data/ms_access_clients.json')
+      await updateJsonAtomically<Array<Record<string, any>>>(sharedClientPath, [], async (current) => {
+        const baseList =
+          Array.isArray(current) && current.length > 0
+            ? current
+            : await readJsonSafely<Array<Record<string, any>>>(seedCandidates, [])
+        const list = Array.isArray(baseList) ? [...baseList] : []
+        const idx = list.findIndex(
+          (c) =>
+            String(c.id) === String(input.clientId) ||
+            String(c.code) === String(input.clientCode) ||
+            String(c.code) === String(input.clientId)
+        )
+        if (idx >= 0) {
+          const cur = list[idx]
+          const prevBal = Number(cur.soldeActuel ?? cur.solde ?? cur.balance ?? 0) || 0
+          const nextBal = Math.round((prevBal + input.balanceDue) * 100) / 100
+          const prevCasiers = Number(cur.soldeCasiers ?? cur.casiers_balance ?? 0) || 0
+          const nextCasiers = prevCasiers + ((input.casiersDelivered ?? 0) - (input.casiersReturned ?? 0))
+          list[idx] = {
+            ...cur,
+            solde: nextBal,
+            soldeActuel: nextBal,
+            balance: nextBal,
+            soldeCasiers: nextCasiers,
+            casiers_balance: nextCasiers,
+            dernierVisite: input.createdAt.split('T')[0],
+            last_visit_at: input.createdAt,
+            last_visit_outcome: 'SALE',
+            updated_at: input.createdAt,
           }
-          return list
-        })
-      }
+        }
+        return list
+      })
     }
 
     if (!hasSharedRootOnDisk()) {
