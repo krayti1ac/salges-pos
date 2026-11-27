@@ -1,0 +1,3042 @@
+"use client";
+
+import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Search,
+  Eye,
+  User,
+  UserPlus,
+  LayoutGrid,
+  CheckCircle2,
+  X,
+  MapPin,
+  Image as ImageIcon,
+  Landmark,
+  Calendar,
+  Clock,
+  FileCheck,
+  AlertTriangle,
+  CalendarDays,
+  ShoppingBag,
+  Store,
+  ChevronRight,
+  Share2,
+  ScanBarcode,
+  Gift,
+  Sparkles,
+  Tag,
+  ShieldAlert,
+  KeyRound,
+  Lock,
+  Ban,
+  Boxes,
+  RotateCcw,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { useSeller } from "@/lib/context/SellerContext";
+import { useLanguage } from "@/lib/context/LanguageContext";
+import LanguageToggle from "@/components/common/LanguageToggle";
+import { formatAmount } from "@/lib/utils";
+import type {
+  Client,
+  PaymentMethod,
+  SaleItemInput,
+  Invoice,
+} from "@/lib/types/sales";
+import type { Product, TruckInventoryItem } from "@/lib/types/inventory";
+import { getTruckInventory } from "@/lib/actions/inventory";
+import {
+  getClientsByAgency,
+  createQuickClient,
+  getClientById,
+  recordClientVisit,
+  updateClientVisitSchedule,
+} from "@/lib/actions/clients";
+import {
+  evaluateClientVisitStatus,
+  VISIT_FREQUENCY_OPTIONS,
+  DAY_NAMES_AR,
+  DAY_NAMES_FR,
+  type VisitFrequencyCode,
+  type DayOfWeek,
+} from "@/lib/visit-scheduler";
+import { createSale } from "@/lib/actions/sales";
+import { isOnline, queueOfflineSale } from "@/lib/offline/syncManager";
+import {
+  printViaWebBluetooth,
+  openPrintWindow,
+} from "@/lib/print/thermalPrinter";
+import type { ThermalReceiptData } from "@/lib/print/thermalPrinter";
+import SignaturePad from "@/components/common/SignaturePad";
+import {
+  buildInvoiceWhatsAppMessage,
+  getWhatsAppUrl,
+} from "@/lib/whatsapp";
+import FastBarcodeScanner from "@/components/common/FastBarcodeScanner";
+import ActivePromotionsModal from "@/components/promotions/ActivePromotionsModal";
+import { getPromotions, type PromotionRule } from "@/lib/actions/promotions";
+import {
+  evaluateCartPromotions,
+  cachePromotionsLocally,
+  getCachedPromotionsLocally,
+  type AppliedPromoSummary,
+} from "@/lib/promotions/promotionEngine";
+import {
+  evaluateClientCredit,
+  type CreditEvaluation,
+} from "@/lib/credit/creditManager";
+import SupervisorOverrideModal from "@/components/credit/SupervisorOverrideModal";
+import {
+  generateClientOrderItems,
+  saveClientOrderHistory,
+} from "@/lib/sales/suggestedOrderEngine";
+
+const NO_SALE_REASONS = [
+  { id: "closed", labelAr: "المحل مغلق", labelFr: "Magasin fermé" },
+  { id: "has_stock", labelAr: "لديه مخزون كافٍ", labelFr: "Stock suffisant" },
+  { id: "fridge_broken", labelAr: "ثلاجة معطلة", labelFr: "Frigo en panne" },
+  { id: "owner_absent", labelAr: "غياب صاحب المحل", labelFr: "Propriétaire absent" },
+  { id: "payment_issue", labelAr: "رصيد معلق / تأجيل الدفع", labelFr: "Problème de crédit" },
+  { id: "no_demand", labelAr: "لا رغبة في الشراء اليوم", labelFr: "Pas de besoin" },
+];
+
+/* ------------------------------------------------------------------ */
+/*  types & helpers                                                   */
+/* ------------------------------------------------------------------ */
+
+function calculateChangeBreakdown(change: number): { value: number; count: number }[] {
+  const denominations = [200, 100, 50, 20, 10, 5, 2, 1, 0.5];
+  const result: { value: number; count: number }[] = [];
+  let remaining = Math.round(change * 100) / 100;
+  for (const d of denominations) {
+    if (remaining >= d) {
+      const count = Math.floor(remaining / d);
+      remaining = Math.round((remaining - count * d) * 100) / 100;
+      result.push({ value: d, count });
+    }
+  }
+  return result;
+}
+
+type View = "catalog" | "clients" | "checkout";
+
+interface CartLine {
+  product: TruckInventoryItem["product"];
+  truckStock: number;
+  quantity: number;
+  discount: number;
+  unitPrice: number;
+  isPromo?: boolean;
+  promoRuleId?: string;
+  promoTitle?: string;
+}
+
+interface PaymentInfo {
+  method: PaymentMethod;
+  regAmount: number;
+  checkNumber: string;
+  dueDate: string;
+}
+
+const fmt = (n: number) => formatAmount(n);
+
+const fmtPu = (n: number) => {
+  const rounded4 = Math.round(n * 10000) / 10000;
+  const str = rounded4.toString();
+  const parts = str.split(".");
+  if (!parts[1]) return `${parts[0]},00`;
+  if (parts[1].length === 1) return `${parts[0]},${parts[1]}0`;
+  return `${parts[0]},${parts[1]}`;
+};
+
+const UNIT_PRICE = (p: Product, priceType: string) =>
+  priceType === "gros" && p.pu ? Math.round(p.pu * 0.9 * 10000) / 10000 : p.pu;
+
+const TOTAL_LINE = (qty: number, unitPrice: number, discount: number) =>
+  Math.round(qty * unitPrice * (1 - discount / 100) * 100) / 100;
+
+/* ------------------------------------------------------------------ */
+/*  Realistic Product Packaging & 3D Cardboard Box SVGs               */
+/* ------------------------------------------------------------------ */
+
+function CardboardBoxIcon({ className = "h-7 w-7" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      {/* Back flaps */}
+      <path d="M32 10L54 20L32 30L10 20L32 10Z" fill="#d9a05b" />
+      <path d="M10 20L4 14L26 5L32 10L10 20Z" fill="#e6b576" />
+      <path d="M54 20L60 14L38 5L32 10L54 20Z" fill="#c88d47" />
+      {/* Left body */}
+      <path d="M10 20V46L32 56V30L10 20Z" fill="#c68b45" />
+      {/* Right body */}
+      <path d="M54 20V46L32 56V30L54 20Z" fill="#a56c2a" />
+      {/* Front open flaps */}
+      <path d="M10 20L32 30L24 38L4 27L10 20Z" fill="#e3b171" />
+      <path d="M54 20L32 30L40 38L60 27L54 20Z" fill="#d49b56" />
+    </svg>
+  );
+}
+
+function ProductIllustration({
+  code,
+  imageUrl,
+  size = "sm",
+}: {
+  code: string;
+  imageUrl?: string | null;
+  size?: "sm" | "lg";
+}) {
+  const dim = size === "lg" ? "h-24 w-20" : "h-14 w-12";
+
+  if (imageUrl) {
+    return (
+      <div className={`flex items-center justify-center ${dim} shrink-0 overflow-hidden`}>
+        <img
+          src={imageUrl}
+          alt={code}
+          className="h-full w-full object-contain drop-shadow-2xs"
+        />
+      </div>
+    );
+  }
+
+  if (code === "1010") {
+    // Salim Lait Frais tall blue/green carton
+    return (
+      <div className={`flex items-center justify-center ${dim} shrink-0`}>
+        <div className="h-full w-7 rounded-xs border border-sky-900/30 bg-gradient-to-b from-[#0b4f9f] via-white to-[#4caf50] flex flex-col items-center justify-between py-1 px-0.5 shadow-2xs">
+          <span className="text-[7px] font-black text-white leading-none">
+            Salim
+          </span>
+          <span className="text-[6px] font-extrabold text-sky-900 bg-white/90 px-0.5 rounded-2xs leading-tight text-center">
+            LAIT FRAIS
+          </span>
+          <span className="text-[6px] font-bold text-white leading-none">
+            47cl
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (code === "1030") {
+    // Blédilait Croissance pouch
+    return (
+      <div className={`flex items-center justify-center ${dim} shrink-0`}>
+        <div className="h-full w-full rounded-md border border-teal-700/30 bg-gradient-to-b from-[#2f7d6d] via-[#eef7f5] to-[#cde7e1] flex flex-col items-center justify-between p-1 shadow-2xs">
+          <span className="text-[6px] font-bold text-white bg-amber-600 px-1 rounded-full">
+            blédina
+          </span>
+          <span className="text-[8px] font-black text-sky-900 leading-none">
+            Blédilait
+          </span>
+          <span className="text-[6px] font-bold text-rose-600 leading-none">
+            CROISSANCE
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (code === "1040" || code === "1050") {
+    // Salim 1L / 1/2L Entier blue/green carton
+    const isHalf = code === "1050";
+    return (
+      <div className={`flex items-center justify-center ${dim} shrink-0`}>
+        <div
+          className={`${
+            isHalf ? "h-4/5 w-7" : "h-full w-8"
+          } rounded-xs border border-sky-600/30 bg-gradient-to-b from-[#0288d1] via-[#e1f5fe] to-[#2e7d32] flex flex-col items-center justify-between py-1 px-0.5 shadow-2xs`}
+        >
+          <span className="text-[7px] font-black text-white leading-none">
+            Salim
+          </span>
+          <div className="h-3 w-3 rounded-full bg-white/90 border border-emerald-500" />
+          <span className="text-[6px] font-bold text-white leading-none">
+            {isHalf ? "1/2L" : "1L"}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (code === "1070") {
+    // Twin Danone Max bottles
+    return (
+      <div className={`flex items-center justify-center gap-0.5 ${dim} shrink-0`}>
+        <div className="h-full w-5 rounded-t-md rounded-b-xs border border-sky-800/30 bg-gradient-to-b from-sky-800 via-white to-rose-500 flex flex-col items-center justify-between py-1">
+          <span className="text-[5px] font-black text-white">DANONE</span>
+          <span className="text-[6px] font-black text-rose-600">MAX</span>
+          <span className="text-[5px] text-white font-bold">250g</span>
+        </div>
+        <div className="h-full w-5 rounded-t-md rounded-b-xs border border-sky-800/30 bg-gradient-to-b from-sky-800 via-white to-amber-400 flex flex-col items-center justify-between py-1">
+          <span className="text-[5px] font-black text-white">DANONE</span>
+          <span className="text-[6px] font-black text-rose-600">MAX</span>
+          <span className="text-[5px] text-sky-900 font-bold">250g</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (code === "1072") {
+    // Danone Max 440G carton
+    return (
+      <div className={`flex items-center justify-center ${dim} shrink-0`}>
+        <div className="h-full w-8 rounded-xs border border-blue-900/30 bg-gradient-to-b from-[#1e3a8a] via-white to-rose-100 flex flex-col items-center justify-between py-1 px-0.5 shadow-2xs">
+          <span className="text-[7px] font-black text-white leading-none">
+            دانون
+          </span>
+          <span className="text-[7px] font-extrabold text-rose-600 leading-none">
+            ماكس
+          </span>
+          <span className="text-[6px] font-bold text-blue-900 leading-none">
+            440G
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // Default dairy product illustration
+  return (
+    <div className={`flex items-center justify-center ${dim} shrink-0`}>
+      <div className="h-full w-8 rounded-xs border border-sky-700/30 bg-gradient-to-b from-[#0284c7] via-white to-[#bae6fd] flex flex-col items-center justify-between py-1 px-0.5 shadow-2xs">
+        <span className="text-[6px] font-black text-white leading-none">
+          SALGES
+        </span>
+        <span className="text-[7px] font-extrabold text-sky-900 leading-none">
+          {code}
+        </span>
+        <span className="text-[5px] font-bold text-sky-800 leading-none">
+          FRAIS
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Quantity Modal                                                    */
+/* ------------------------------------------------------------------ */
+
+interface QuantityModalProps {
+  item: TruckInventoryItem | null;
+  priceType: string;
+  isAr: boolean;
+  onClose: () => void;
+  onAddToCart: (item: TruckInventoryItem, qty: number, discount: number) => void;
+}
+
+function QuantityModal({
+  item,
+  priceType,
+  isAr,
+  onClose,
+  onAddToCart,
+}: QuantityModalProps) {
+  const [qty, setQty] = useState(1);
+  const [discount, setDiscount] = useState(0);
+
+  useEffect(() => {
+    if (item) {
+      setQty(item.product.packaging_qty || 1);
+      setDiscount(0);
+    }
+  }, [item]);
+
+  if (!item) return null;
+
+  const up = UNIT_PRICE(item.product, priceType);
+  const maxUnits = item.stock;
+  const totalLine = TOTAL_LINE(qty, up, discount);
+  const cartons = Math.floor(qty / (item.product.packaging_qty || 1));
+
+  return (
+    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="text-base font-bold">
+            {item.product.code} {item.product.designation}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <p className="text-xs text-zinc-600">
+            {isAr ? "المخزون المتوفر :" : "Stock :"}{" "}
+            <span className="font-bold">{item.stock}</span>
+            &nbsp;|&nbsp;{isAr ? "الثمن :" : "PU :"} {fmtPu(up)}
+            &nbsp;|&nbsp;{isAr ? "التعبئة :" : "Colisage :"} x{" "}
+            {item.product.packaging_qty}
+          </p>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="text-xs font-semibold text-zinc-600">
+                {isAr
+                  ? `الصناديق (× ${item.product.packaging_qty})`
+                  : `Colis (× ${item.product.packaging_qty})`}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                value={cartons}
+                onChange={(e) => {
+                  const c = Math.max(0, parseInt(e.target.value) || 0);
+                  const u = Math.min(
+                    c * (item.product.packaging_qty || 1),
+                    maxUnits
+                  );
+                  setQty(u);
+                }}
+                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-zinc-600">
+                {isAr ? "عدد الوحدات" : "Unités"}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                max={maxUnits}
+                value={qty}
+                onChange={(e) =>
+                  setQty(
+                    Math.min(maxUnits, Math.max(0, parseInt(e.target.value) || 0))
+                  )
+                }
+                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm font-bold"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-zinc-600">
+              {isAr ? "نسبة التخفيض %" : "Remise %"}
+            </label>
+            <Input
+              type="number"
+              min={0}
+              max={100}
+              value={discount}
+              onChange={(e) =>
+                setDiscount(
+                  Math.min(100, Math.max(0, parseInt(e.target.value) || 0))
+                )
+              }
+              className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm"
+            />
+          </div>
+
+          {/* P.Min Security Guard Indicator */}
+          {(() => {
+            const effectivePu = up * (1 - discount / 100);
+            const pMin = item.product.pu ? Math.round(item.product.pu * 0.85 * 100) / 100 : 0;
+            const isBelowPMin = discount > 0 && effectivePu < pMin;
+            if (isBelowPMin) {
+              return (
+                <div className="rounded bg-red-100 border border-red-300 p-2 text-center text-xs font-bold text-red-700 animate-pulse">
+                  {isAr
+                    ? `⚠️ تنبيه: السعر بعد التخفيض (${effectivePu.toFixed(2)} DH) أقل من الحد الأدنى المسموح به (${pMin.toFixed(2)} DH) !`
+                    : `⚠️ Attention: Prix net (${effectivePu.toFixed(2)} DH) sous le P.Min (${pMin.toFixed(2)} DH) !`}
+                </div>
+              );
+            }
+            return null;
+          })()}
+
+          <div className="rounded-lg bg-sky-50 border border-sky-200 px-3 py-2 text-center text-sm font-bold text-sky-900">
+            {isAr ? "المجموع :" : "Total :"} {fmt(totalLine)} DH
+          </div>
+        </div>
+
+        <DialogFooter className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="flex-1"
+          >
+            {isAr ? "إلغاء" : "Annuler"}
+          </Button>
+          <Button
+            type="button"
+            disabled={
+              qty <= 0 ||
+              (discount > 0 &&
+                up * (1 - discount / 100) <
+                  (item.product.pu ? item.product.pu * 0.85 : 0))
+            }
+            onClick={() => onAddToCart(item, qty, discount)}
+            className="flex-1 bg-[#2196f3] text-white hover:bg-[#1e88e5] disabled:opacity-50"
+          >
+            {isAr ? "إضافة" : "Ajouter"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Main Vente Client Component                                       */
+/* ------------------------------------------------------------------ */
+
+function VenteClientInner() {
+  const router = useRouter();
+  const { seller, agency, login } = useSeller();
+  const { language } = useLanguage();
+  const isAr = language === "ar";
+
+  const [view, setView] = useState<View>("catalog");
+
+  /* Client state (starts with empty display name until selected, matching Photos 1, 3, 5) */
+  const [client, setClient] = useState<Client>({
+    id: "divers",
+    agency_id: "",
+    sector_id: null,
+    code: "999",
+    name: "",
+    phone: null,
+    ice: null,
+    address: null,
+    balance: 0,
+    prix_type: "detail",
+    notes: null,
+    is_active: true,
+    created_at: "",
+    updated_at: "",
+  });
+
+  /* Catalog state */
+  const [products, setProducts] = useState<TruckInventoryItem[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [priceType, setPriceType] = useState<string>("detail");
+  const [showPrice, setShowPrice] = useState<boolean>(true); // Prix toggle switch (Photo 1 = ON, Photo 3 = OFF)
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list"); // List (Photos 1,3) vs Grid (Photo 5)
+  const [familyFilter, setFamilyFilter] = useState<string>("all");
+  const [showFamDropdown, setShowFamDropdown] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTruckItem, setSelectedTruckItem] =
+    useState<TruckInventoryItem | null>(null);
+  const [families, setFamilies] = useState<string[]>([]);
+
+  /* Client Picker (Photo 4) state */
+  const [clientsList, setClientsList] = useState<Client[]>([]);
+  const [loadingClients, setLoadingClients] = useState(false);
+  const [clientSearchText, setClientSearchText] = useState("");
+  const [selectedSectorFilter, setSelectedSectorFilter] = useState("all");
+  const [showClientEyeModal, setShowClientEyeModal] = useState(false);
+
+  /* Visit Modal States (زر العين الأحمر لتحديد الزيارة) */
+  const [visitTab, setVisitTab] = useState<"record" | "schedule">("record");
+  const [selectedVisitReason, setSelectedVisitReason] = useState<string>(NO_SALE_REASONS[0].labelAr);
+  const [visitCustomNote, setVisitCustomNote] = useState<string>("");
+  const [savingVisit, setSavingVisit] = useState(false);
+  const [savingSchedule, setSavingSchedule] = useState(false);
+  const [editFrequency, setEditFrequency] = useState<VisitFrequencyCode>("THREE_DAYS_MWF");
+  const [editVisitDays, setEditVisitDays] = useState<DayOfWeek[]>([1, 3, 5]);
+
+  useEffect(() => {
+    if (client && client.id && client.id !== "divers") {
+      setEditFrequency((client.visit_frequency as VisitFrequencyCode) || "THREE_DAYS_MWF");
+      setEditVisitDays(
+        Array.isArray(client.visit_days) && client.visit_days.length > 0
+          ? (client.visit_days as DayOfWeek[])
+          : [1, 3, 5]
+      );
+    }
+  }, [client?.id, client?.visit_frequency, client?.visit_days]);
+
+  const visitEvaluation = useMemo(() => {
+    if (!client || !client.name || client.id === "divers") return null;
+    return evaluateClientVisitStatus({
+      lastVisitIso: client.last_visit_at,
+      notesOrAddress: client.notes || client.address,
+      sectorName: client.sector?.name,
+      schedule: {
+        frequency: editFrequency,
+        customDays: editVisitDays,
+      },
+    });
+  }, [client?.last_visit_at, client?.notes, client?.address, client?.sector?.name, editFrequency, editVisitDays]);
+
+  const handleFrequencyChange = (freq: VisitFrequencyCode) => {
+    const opt = VISIT_FREQUENCY_OPTIONS.find((o) => o.value === freq);
+    setEditFrequency(freq);
+    if (opt?.defaultDays) {
+      setEditVisitDays(opt.defaultDays as DayOfWeek[]);
+    }
+  };
+
+  const toggleVisitDay = (day: DayOfWeek) => {
+    setEditVisitDays((prev) => {
+      const exists = prev.includes(day);
+      let updated: DayOfWeek[];
+      if (exists) {
+        if (prev.length === 1) return prev;
+        updated = prev.filter((d) => d !== day);
+      } else {
+        updated = [...prev, day].sort((a, b) => a - b) as DayOfWeek[];
+      }
+      setEditFrequency("CUSTOM_DAYS");
+      return updated;
+    });
+  };
+
+  const handleSaveVisitSchedule = async () => {
+    if (!client || !client.id || client.id === "divers") {
+      toast.error(isAr ? "يرجى اختيار زبون أولاً" : "Sélectionnez d'abord un client");
+      return;
+    }
+    setSavingSchedule(true);
+    try {
+      await updateClientVisitSchedule({
+        clientId: client.id,
+        visitFrequency: editFrequency,
+        visitDays: editVisitDays,
+      });
+      setClient((prev) => ({
+        ...prev,
+        visit_frequency: editFrequency,
+        visit_days: editVisitDays,
+      }));
+      setClientsList((prev) =>
+        prev.map((c) =>
+          c.id === client.id
+            ? { ...c, visit_frequency: editFrequency, visit_days: editVisitDays }
+            : c
+        )
+      );
+      toast.success(isAr ? "تم تحديث نظام الزيارة للزبون بنجاح" : "Planning de visite mis à jour");
+    } catch {
+      toast.error(isAr ? "فشل حفظ نظام الزيارة" : "Erreur de mise à jour");
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
+  const handleConfirmNoSaleVisit = async () => {
+    if (!client || !client.id || client.id === "divers") {
+      toast.error(isAr ? "يرجى اختيار زبون أولاً" : "Sélectionnez d'abord un client");
+      return;
+    }
+    setSavingVisit(true);
+    const reason = visitCustomNote.trim()
+      ? `${selectedVisitReason}: ${visitCustomNote.trim()}`
+      : selectedVisitReason;
+    const nowIso = new Date().toISOString();
+
+    try {
+      await recordClientVisit({
+        clientId: client.id,
+        sellerId: seller?.id,
+        agencyId: agency?.id,
+        outcome: "NO_SALE",
+        reasonAr: reason,
+      });
+      setClient((prev) => ({
+        ...prev,
+        last_visit_at: nowIso,
+        last_visit_outcome: "NO_SALE",
+        notes: reason,
+      }));
+      setClientsList((prev) =>
+        prev.map((c) =>
+          c.id === client.id
+            ? {
+                ...c,
+                last_visit_at: nowIso,
+                last_visit_outcome: "NO_SALE",
+                notes: reason,
+              }
+            : c
+        )
+      );
+      toast.success(
+        isAr
+          ? `✓ تم تسجيل زيارة الزبون (${reason})`
+          : `Visite enregistrée (${reason})`
+      );
+      setShowClientEyeModal(false);
+    } catch {
+      toast.error(isAr ? "حدث خطأ أثناء حفظ الزيارة" : "Erreur d'enregistrement");
+    } finally {
+      setSavingVisit(false);
+    }
+  };
+
+  /* Cart & Checkout state */
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [payment, setPayment] = useState<PaymentInfo>({
+    method: "ESPECE",
+    regAmount: 0,
+    checkNumber: "",
+    dueDate: "",
+  });
+  const [showReceipt, setShowReceipt] = useState(false);
+  const [lastInvoice, setLastInvoice] = useState<Invoice | null>(null);
+  const [clientSignature, setClientSignature] = useState<string | null>(null);
+  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
+  const [recentScannedLabel, setRecentScannedLabel] = useState<string | null>(null);
+  const [cashGiven, setCashGiven] = useState<string>("");
+  const [submitting, setSubmitting] = useState(false);
+
+  /* Promotions state */
+  const [promotionRules, setPromotionRules] = useState<PromotionRule[]>([]);
+  const [showPromotionsModal, setShowPromotionsModal] = useState(false);
+  const [appliedPromos, setAppliedPromos] = useState<AppliedPromoSummary[]>([]);
+  const [totalSavingsDH, setTotalSavingsDH] = useState<number>(0);
+
+  /* Credit & Supervisor override state */
+  const [creditUnlockedBySupervisor, setCreditUnlockedBySupervisor] = useState(false);
+  const [showSupervisorModal, setShowSupervisorModal] = useState(false);
+
+  /* Casiers / Packaging state */
+  const [casiersDelivered, setCasiersDelivered] = useState<number>(0);
+  const [casiersReturned, setCasiersReturned] = useState<number>(0);
+
+  /* Load promotions */
+  useEffect(() => {
+    getPromotions()
+      .then((rules) => {
+        setPromotionRules(rules);
+        cachePromotionsLocally(rules);
+      })
+      .catch(() => {
+        const cached = getCachedPromotionsLocally([]);
+        setPromotionRules(cached);
+      });
+  }, []);
+
+  /* Load products */
+  useEffect(() => {
+    const sellerId = seller?.id || "11111111-1111-1111-1111-111111111105";
+    setLoadingProducts(true);
+    getTruckInventory(sellerId)
+      .then((items) => {
+        setProducts(items);
+        const fams = Array.from(
+          new Set(
+            items
+              .map((i) => i.product.category)
+              .filter((c): c is string => !!c)
+          )
+        ).sort();
+        setFamilies(fams);
+      })
+      .finally(() => setLoadingProducts(false));
+  }, [seller?.id]);
+
+  /* Load clients for Client Picker view (Photo 4) */
+  useEffect(() => {
+    const agId = agency?.id || "11111111-0000-0000-0000-000000000105";
+    setLoadingClients(true);
+    getClientsByAgency(agency?.code || agency?.name || agId, seller?.seller_code)
+      .then((list) =>
+        setClientsList(list.filter((c) => c.shop_status !== "FERME" && c.is_active !== false))
+      )
+      .finally(() => setLoadingClients(false));
+  }, [agency?.id, agency?.code, agency?.name, seller?.seller_code, view]);
+
+  const searchParams = useSearchParams();
+  const urlClientId = searchParams.get("clientId");
+  const fromPreOrder = searchParams.get("fromPreOrder") === "1";
+
+  useEffect(() => {
+    if (!urlClientId) return;
+    let cancelled = false;
+    getClientById(urlClientId).then((clientData) => {
+      if (clientData && !cancelled) {
+        if (clientData.shop_status === "FERME" || clientData.is_active === false) {
+          toast.warning(
+            isAr
+              ? `⚠️ تنبيه: المحل "${clientData.name}" مصنف كمغلق نهائياً`
+              : `⚠️ Attention : le magasin "${clientData.name}" est marqué fermé`
+          );
+        }
+        setClient(clientData);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [urlClientId]);
+
+  useEffect(() => {
+    if (!fromPreOrder || products.length === 0) return;
+    try {
+      const raw = localStorage.getItem("salges_pending_preorder_conversion_v1");
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.items)) return;
+
+      const nextCart: CartLine[] = [];
+      for (const it of parsed.items) {
+        const match = products.find(
+          (inv) =>
+            inv.product.id === it.productId ||
+            inv.product.code === it.productCode
+        );
+        if (match) {
+          nextCart.push({
+            product: match.product,
+            truckStock: match.stock,
+            quantity: Number(it.quantity) || 1,
+            unitPrice: Number(it.unitPrice) || match.product.pu,
+            discount: 0,
+          });
+        }
+      }
+      if (nextCart.length > 0) {
+        setCart(nextCart);
+        setView("checkout");
+        localStorage.removeItem("salges_pending_preorder_conversion_v1");
+        toast.success(
+          isAr
+            ? `تم تحميل ${nextCart.length} أصناف من الطلبية المسبقة في السلة ✓`
+            : `${nextCart.length} articles chargés depuis la pré-commande ✓`
+        );
+      }
+    } catch {
+      // ignore
+    }
+  }, [fromPreOrder, products, isAr]);
+
+  /* Filtered products */
+  const filteredProducts = useMemo(() => {
+    let list = products;
+    if (familyFilter !== "all") {
+      list = list.filter((i) => i.product.category === familyFilter);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      list = list.filter(
+        (i) =>
+          i.product.code.toLowerCase().includes(q) ||
+          i.product.designation.toLowerCase().includes(q) ||
+          (i.product.ref && i.product.ref.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }, [products, familyFilter, searchQuery]);
+
+  /* Available sectors from clientsList */
+  const availableSectors = useMemo(() => {
+    const s = new Set<string>();
+    clientsList.forEach((c) => {
+      if (c.sector?.name) s.add(c.sector.name);
+    });
+    return Array.from(s);
+  }, [clientsList]);
+
+  /* Filtered clients for Photo 4 view */
+  const filteredClients = useMemo(() => {
+    let list = clientsList;
+    if (selectedSectorFilter !== "all") {
+      list = list.filter((c) => c.sector?.name === selectedSectorFilter);
+    }
+    if (clientSearchText.trim()) {
+      const q = clientSearchText.trim().toLowerCase();
+      list = list.filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q) ||
+          (c.address && c.address.toLowerCase().includes(q)) ||
+          (c.phone && c.phone.toLowerCase().includes(q)) ||
+          (c.sector?.name && c.sector.name.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }, [clientsList, selectedSectorFilter, clientSearchText]);
+
+  /* Cart totals */
+  const cartTotal = useMemo(
+    () =>
+      cart.reduce(
+        (s, l) => s + TOTAL_LINE(l.quantity, l.unitPrice, l.discount),
+        0
+      ),
+    [cart]
+  );
+  const cartArticles = useMemo(() => cart.length, [cart]);
+
+  const creditEvaluation = useMemo(() => {
+    return evaluateClientCredit(client, cartTotal);
+  }, [client, cartTotal]);
+
+  const suggestedCasiers = useMemo(() => {
+    return Math.ceil(
+      cart.reduce((sum, l) => sum + l.quantity / (l.product.packaging_qty || 24), 0)
+    );
+  }, [cart]);
+
+  useEffect(() => {
+    setCasiersDelivered(suggestedCasiers);
+  }, [suggestedCasiers]);
+
+  const prevCasierBalance = client.casiers_balance || 0;
+  const netCasierMvt = casiersDelivered - casiersReturned;
+  const newCasierBalance = prevCasierBalance + netCasierMvt;
+
+  /* Handlers */
+  const handleSelectClient = useCallback((c: Client) => {
+    setClient(c);
+    setPriceType(c.prix_type === "gros" ? "gros" : "detail");
+    setCreditUnlockedBySupervisor(false);
+    setView("catalog");
+  }, []);
+
+  const handleCreateQuickClient = useCallback(async () => {
+    const c = await createQuickClient(agency?.id);
+    handleSelectClient(c);
+    toast.success(
+      isAr
+        ? "تم اختيار زبون متنوع (#clients divers)"
+        : "Client divers sélectionné (#clients divers)"
+    );
+  }, [agency?.id, handleSelectClient, isAr]);
+
+  const applyPromotionsToCart = useCallback(
+    (baseList: CartLine[], rules: PromotionRule[], inv: TruckInventoryItem[]) => {
+      const result = evaluateCartPromotions(baseList, rules, inv, isAr);
+      if (result.hasNewPromoAdded) {
+        toast.success(
+          isAr
+            ? "🎁 مبروك! تم تفعيل عرض مجاني دانون (Gratuité) في الفاتورة!"
+            : "🎁 Bravo ! Gratuité Danone débloquée et ajoutée au ticket !"
+        );
+      }
+      setAppliedPromos(result.appliedPromos);
+      setTotalSavingsDH(result.totalSavingsDH);
+      return result.updatedCart;
+    },
+    [isAr]
+  );
+
+  const handleAddToCart = useCallback(
+    (item: TruckInventoryItem, qty: number, discount: number) => {
+      setCart((prev) => {
+        const existing = prev.find((l) => l.product.id === item.product.id && !l.isPromo);
+        const up = UNIT_PRICE(item.product, priceType);
+        let updatedList: CartLine[] = [];
+        if (existing) {
+          updatedList = prev.map((l) =>
+            l.product.id === item.product.id && !l.isPromo
+              ? { ...l, quantity: l.quantity + qty, discount }
+              : l
+          );
+        } else {
+          updatedList = [
+            ...prev,
+            {
+              product: item.product,
+              truckStock: item.stock,
+              quantity: qty,
+              discount,
+              unitPrice: up,
+            },
+          ];
+        }
+
+        return applyPromotionsToCart(updatedList, promotionRules, products);
+      });
+      setSelectedTruckItem(null);
+      toast.success(isAr ? "تمت الإضافة إلى السلة" : "Ajouté au panier");
+    },
+    [priceType, isAr, applyPromotionsToCart, promotionRules, products]
+  );
+
+  const handleUpdateCartQty = useCallback(
+    (productId: string, qty: number) => {
+      setCart((prev) => {
+        const updatedList = prev.map((l) =>
+          l.product.id === productId && !l.isPromo ? { ...l, quantity: qty } : l
+        );
+        return applyPromotionsToCart(updatedList, promotionRules, products);
+      });
+    },
+    [applyPromotionsToCart, promotionRules, products]
+  );
+
+  const handleRemoveFromCart = useCallback(
+    (productId: string) => {
+      setCart((prev) => {
+        const updatedList = prev.filter((l) => l.product.id !== productId);
+        return applyPromotionsToCart(updatedList, promotionRules, products);
+      });
+    },
+    [applyPromotionsToCart, promotionRules, products]
+  );
+
+  const handleApplyQuickOrder = useCallback(
+    (mode: "LAST_ORDER" | "SMART_SUGGESTED") => {
+      const generated = generateClientOrderItems(client, products, mode);
+      if (generated.items.length === 0) {
+        toast.error(
+          isAr
+            ? "لا توجد منتجات متوفرة في الشاحنة لتكوين الطلبية"
+            : "Aucun produit disponible en stock camion"
+        );
+        return;
+      }
+
+      const baseLines: CartLine[] = generated.items.map(({ inventoryItem, quantity }) => ({
+        product: inventoryItem.product,
+        truckStock: inventoryItem.stock,
+        quantity,
+        discount: 0,
+        unitPrice: UNIT_PRICE(inventoryItem.product, priceType),
+      }));
+
+      const finalCart = applyPromotionsToCart(baseLines, promotionRules, products);
+      setCart(finalCart);
+
+      const totalUnits = baseLines.reduce((s, l) => s + l.quantity, 0);
+      toast.success(
+        isAr
+          ? `✅ تم ملء السلة بـ ${baseLines.length} منتجات (${totalUnits} وحدة) — ${generated.sourceLabelAr}`
+          : `✅ Panier rempli (${baseLines.length} réf, ${totalUnits} unités) — ${generated.sourceLabelFr}`
+      );
+    },
+    [client, products, priceType, applyPromotionsToCart, promotionRules, isAr]
+  );
+
+  const handleBarcodeScanned = useCallback(
+    (barcode: string) => {
+      const cleanBarcode = barcode.trim().toLowerCase();
+      // Search matching product in truck products
+      const matched = products.find((item) => {
+        const c = item.product.code.toLowerCase();
+        const r = (item.product.ref || "").toLowerCase();
+        const id = item.product.id.toLowerCase();
+        return (
+          c === cleanBarcode ||
+          r === cleanBarcode ||
+          cleanBarcode.endsWith(c) ||
+          c.endsWith(cleanBarcode) ||
+          id === cleanBarcode
+        );
+      });
+
+      if (matched) {
+        handleAddToCart(matched, 1, 0);
+        setRecentScannedLabel(`${matched.product.designation}`);
+        toast.success(
+          isAr
+            ? `✓ أضيف للسلة: ${matched.product.designation} (+1)`
+            : `✓ Ajouté au panier: ${matched.product.designation} (+1)`
+        );
+      } else {
+        toast.error(
+          isAr
+            ? `الباركود (${barcode}) غير موجود في شاحنة اليوم`
+            : `Code-barres (${barcode}) introuvable dans le camion`
+        );
+      }
+    },
+    [products, handleAddToCart, isAr]
+  );
+
+  const handleValidateSale = useCallback(async () => {
+    if (!seller?.id || cart.length === 0) return;
+
+    // Strict P.Min Enforcement Check
+    const invalidLine = cart.find((l) => {
+      const minP = l.product.pu ? l.product.pu * 0.85 : 0;
+      const net = l.unitPrice * (1 - l.discount / 100);
+      return net < minP && l.discount < 100;
+    });
+    if (invalidLine) {
+      toast.error(
+        isAr
+          ? `لا يمكن تسجيل الفاتورة: المنتج "${invalidLine.product.designation}" تحت الحد الأدنى للسعر!`
+          : `Validation impossible: Le produit "${invalidLine.product.designation}" est sous le P.Min !`
+      );
+      return;
+    }
+
+    if (payment.method === "CREDIT" && creditEvaluation.isBlocked && !creditUnlockedBySupervisor) {
+      setShowSupervisorModal(true);
+      toast.error(
+        isAr
+          ? "البيع بالدين محظور لهذا الزبون (تجاوز السقف أو كاش فقط) — يستوجب إذن المشرف!"
+          : "Vente à crédit bloquée (plafond dépassé ou client comptant) — code superviseur requis !"
+      );
+      return;
+    }
+
+    if (payment.method === "ESPECE" && payment.regAmount <= 0) {
+      toast.error(
+        isAr ? "يرجى إدخال المبلغ المدفوع" : "Veuillez saisir le montant reçu"
+      );
+      return;
+    }
+    setSubmitting(true);
+    const effectiveClientName = client.name || "#clients divers زبناء الشاحنة";
+    try {
+      const items: SaleItemInput[] = cart.map((l) => ({
+        productId: l.product.id,
+        quantity: l.quantity,
+        packageCount: Math.ceil(l.quantity / (l.product.packaging_qty || 1)),
+        unitPrice: l.unitPrice,
+        discount: l.discount,
+        totalLine: TOTAL_LINE(l.quantity, l.unitPrice, l.discount),
+      }));
+
+      // Save client's order history for 1-click repeat & smart suggestions
+      saveClientOrderHistory(
+        client.id || "divers",
+        client.code || "999",
+        cart
+          .filter((l) => !l.isPromo)
+          .map((l) => ({
+            productId: l.product.id,
+            productCode: l.product.code,
+            designation: l.product.designation,
+            quantity: l.quantity,
+            unitPrice: l.unitPrice,
+          }))
+      );
+
+      // Silently capture current GPS coordinates (max 1.5s wait)
+      let gpsLat: number | undefined;
+      let gpsLng: number | undefined;
+      if (typeof window !== "undefined" && "geolocation" in navigator) {
+        try {
+          const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 1500 });
+          });
+          gpsLat = Number(pos.coords.latitude.toFixed(6));
+          gpsLng = Number(pos.coords.longitude.toFixed(6));
+        } catch {
+          // GPS optional — never block sale
+        }
+      }
+
+      if (!isOnline()) {
+        await queueOfflineSale({
+          sellerId: seller.id,
+          agencyId: agency?.id || "",
+          clientId: client.id || "divers",
+          clientName: effectiveClientName,
+          clientCode: client.code || "999",
+          items: items.map((it) => {
+            const line = cart.find((l) => l.product.id === it.productId);
+            return {
+              productId: it.productId,
+              productCode: line?.product.code || "",
+              designation: line?.product.designation || "",
+              quantity: it.quantity,
+              unitPrice: it.unitPrice,
+              discount: it.discount,
+              totalLine: it.totalLine,
+            };
+          }),
+          paymentMethod: payment.method,
+          regAmount: payment.regAmount,
+          discount: 0,
+          total: cartTotal,
+          checkNumber:
+            payment.method === "CHEQ/EFF" ? payment.checkNumber || null : null,
+          dueDate: payment.method === "CREDIT" ? null : payment.dueDate || null,
+          signature: clientSignature || undefined,
+          casiersDelivered,
+          casiersReturned,
+          casiersBalanceAfter: newCasierBalance,
+        });
+        if (client.id && client.id !== "divers") {
+          recordClientVisit({
+            clientId: client.id,
+            sellerId: seller.id,
+            agencyId: agency?.id,
+            outcome: "SALE",
+            gpsLat: gpsLat ?? null,
+            gpsLng: gpsLng ?? null,
+          }).catch(() => {});
+        }
+        toast.success(
+          isAr
+            ? "تم تسجيل المبيعة محلياً — ستتم المزامنة عند الاتصال"
+            : "Vente enregistrée hors-ligne — synchronisation dès connexion"
+        );
+        setCart([]);
+        setClientSignature(null);
+        setCashGiven("");
+        setAppliedPromos([]);
+        setTotalSavingsDH(0);
+        setCreditUnlockedBySupervisor(false);
+        setCasiersDelivered(0);
+        setCasiersReturned(0);
+        setPayment({
+          method: "ESPECE",
+          regAmount: 0,
+          checkNumber: "",
+          dueDate: "",
+        });
+        setView("catalog");
+      } else {
+        const saleIdempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `sale-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const invoice = await createSale({
+          sellerId: seller.id,
+          clientId: client.id || "divers",
+          items,
+          paymentMethod: payment.method,
+          regAmount: payment.regAmount,
+          discount: 0,
+          checkNumber:
+            payment.method === "CHEQ/EFF" ? payment.checkNumber || null : null,
+          dueDate: payment.method === "CREDIT" ? null : payment.dueDate || null,
+          idempotencyKey: saleIdempotencyKey,
+          signature: clientSignature || undefined,
+          casiersDelivered,
+          casiersReturned,
+          gpsLat: gpsLat ?? null,
+          gpsLng: gpsLng ?? null,
+        });
+        if (client.id && client.id !== "divers") {
+          recordClientVisit({
+            clientId: client.id,
+            sellerId: seller.id,
+            agencyId: agency?.id,
+            outcome: "SALE",
+            saleId: invoice?.id || undefined,
+            gpsLat: gpsLat ?? null,
+            gpsLng: gpsLng ?? null,
+          }).catch(() => {});
+
+          // Alert management if sale is on credit
+          if (payment.method === "CREDIT") {
+            fetch("/api/telegram/alert", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                title: `💳 Vente à Crédit Enregistrée — ${client.name}`,
+                type: "VENTE_CREDIT",
+                severity: (client.balance || 0) > 1000 ? "warning" : "info",
+                agency: agency?.name || agency?.code || "-",
+                user: seller.full_name || seller.seller_code,
+                message: `Client: ${client.name} (#${client.code})\nMontant Vente: ${cartTotal.toFixed(2)} DH\nAncien Solde: ${(client.balance || 0).toFixed(2)} DH\nNouveau Solde Est.: ${((client.balance || 0) + cartTotal).toFixed(2)} DH`,
+              }),
+            }).catch(() => {});
+          }
+        }
+        setLastInvoice(invoice);
+        setShowReceipt(true);
+        setCart([]);
+        setClientSignature(null);
+        setCashGiven("");
+        setAppliedPromos([]);
+        setTotalSavingsDH(0);
+        setCreditUnlockedBySupervisor(false);
+        setCasiersDelivered(0);
+        setCasiersReturned(0);
+        setPayment({
+          method: "ESPECE",
+          regAmount: 0,
+          checkNumber: "",
+          dueDate: "",
+        });
+        setView("catalog");
+      }
+    } catch (e) {
+      toast.error(
+        e instanceof Error
+          ? e.message
+          : isAr
+          ? "فشل تنفيذ العملية"
+          : "Échec de l'opération"
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }, [seller, client, cart, payment, agency, cartTotal, clientSignature, isAr]);
+
+  const paymentMethodLabel = (m: PaymentMethod) => {
+    if (!isAr) return m;
+    if (m === "ESPECE") return "نقداً";
+    if (m === "CHEQ/EFF") return "شيك / كمبيالة";
+    return "كريدي (آجل)";
+  };
+
+  /* ---------------- Receipt Modal ---------------- */
+  const buildReceiptData = (): ThermalReceiptData | null => {
+    if (!lastInvoice) return null;
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+    const timeStr = now.toLocaleTimeString("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    return {
+      invoiceNumber: lastInvoice.invoice_number,
+      header: "SALGES — Distribution & POS",
+      clientCode: lastInvoice.client.code,
+      clientName: lastInvoice.client.name,
+      items: lastInvoice.items.map((it) => ({
+        code: it.product?.code || it.product_id,
+        designation: it.product?.designation || "",
+        quantity: it.quantity,
+        unitPrice: it.unit_price,
+        total: it.total,
+      })),
+      totalArticles: lastInvoice.items.reduce((s, it) => s + it.quantity, 0),
+      total: lastInvoice.total,
+      discount: lastInvoice.discount,
+      paymentMethod: lastInvoice.payment_method,
+      paymentAmount: lastInvoice.reg_amount,
+      balanceDue: lastInvoice.balance_due,
+      sellerCode: lastInvoice.seller.seller_code,
+      sellerName: lastInvoice.seller.full_name,
+      casiersDelivered: lastInvoice.casiers_delivered,
+      casiersReturned: lastInvoice.casiers_returned,
+      casiersBalance: lastInvoice.casiers_balance_after,
+      date: dateStr,
+      time: timeStr,
+      signature: lastInvoice.signature || null,
+      footer: isAr
+        ? "SALGES — شكراً لثقتكم"
+        : "SALGES — Merci de votre confiance",
+    };
+  };
+
+  const handlePrintBluetooth = async () => {
+    const data = buildReceiptData();
+    if (!data) return;
+    try {
+      await printViaWebBluetooth(data);
+      toast.success(isAr ? "تم الإرسال للطابعة" : "Envoyé à l'imprimante");
+    } catch {
+      toast.error(isAr ? "فشل الطباعة" : "Échec de l'impression");
+    }
+  };
+
+  const handlePrintWindow = () => {
+    const data = buildReceiptData();
+    if (!data) return;
+    openPrintWindow(data);
+  };
+
+  const handleShareWhatsApp = () => {
+    if (!lastInvoice) return;
+    const msg = buildInvoiceWhatsAppMessage(lastInvoice, isAr);
+    const url = getWhatsAppUrl(lastInvoice.client.phone, msg);
+    window.open(url, "_blank");
+  };
+
+  const renderReceipt = () => {
+    if (!lastInvoice) return null;
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+    const timeStr = now.toLocaleTimeString("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    return (
+      <Dialog open={showReceipt} onOpenChange={setShowReceipt}>
+        <DialogContent className="max-w-[360px] font-pda">
+          <DialogHeader>
+            <DialogTitle className="text-center text-lg font-bold">
+              {isAr ? "وصل تسليم SALGES" : "Bon de Livraison SALGES"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="rounded border border-zinc-300 bg-white p-4 text-xs leading-tight">
+            <p className="text-center font-bold">
+              {isAr ? "** نسخة وصل **" : "**Duplicata**"}
+            </p>
+            <p className="text-center font-bold">SALGES.COM</p>
+            <p className="text-center">
+              {isAr ? "رقم :" : "N :"} {lastInvoice.invoice_number}
+            </p>
+            <p className="text-center">
+              {isAr ? "الزبون :" : "Client :"} {lastInvoice.client.name}
+            </p>
+            <p className="text-center">
+              {isAr ? "الرمز :" : "Code:"} {lastInvoice.client.code}
+            </p>
+            <hr className="my-2 border-zinc-300" />
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-zinc-300">
+                  <th className="pb-1 pr-2">
+                    {isAr ? "المنتج" : "Désignation"}
+                  </th>
+                  <th className="pb-1 pr-2 text-center">
+                    {isAr ? "الكمية" : "QT"}
+                  </th>
+                  <th className="pb-1 text-right">{isAr ? "الثمن" : "*PU"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lastInvoice.items.map((it) => (
+                  <tr key={it.id}>
+                    <td className="py-0.5 pr-2">
+                      {it.product?.designation ?? it.product_id}
+                    </td>
+                    <td className="py-0.5 pr-2 text-center">{it.quantity}</td>
+                    <td className="py-0.5 text-right">{fmt(it.unit_price)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <hr className="my-2 border-zinc-300" />
+            <p className="text-center font-bold text-base">
+              {isAr ? "المجموع :" : "Total :"} {fmt(lastInvoice.total)}
+            </p>
+            {(lastInvoice.casiers_delivered !== undefined || lastInvoice.casiers_returned !== undefined || lastInvoice.casiers_balance_after !== undefined) && (
+              <div className="mt-2 pt-1.5 border-t border-dashed border-zinc-300 text-[11px] text-zinc-700 bg-blue-50/50 p-1.5 rounded">
+                <p className="font-bold text-center text-blue-900 mb-0.5">
+                  {isAr ? "📦 الصناديق البلاستيكية" : "📦 Emballages & Casiers"}
+                </p>
+                <div className="flex justify-between font-mono text-[11px]">
+                  <span>{isAr ? "مسلّمة:" : "Livrés:"} <strong>{lastInvoice.casiers_delivered ?? 0}</strong></span>
+                  <span>{isAr ? "مسترجعة:" : "Rendus:"} <strong>{lastInvoice.casiers_returned ?? 0}</strong></span>
+                  <span>{isAr ? "الرصيد:" : "Solde:"} <strong className="text-blue-700">{lastInvoice.casiers_balance_after ?? 0}</strong></span>
+                </div>
+              </div>
+            )}
+            <p className="mt-2">
+              {isAr ? "البائع :" : "Vendeur :"}{" "}
+              {lastInvoice.seller.seller_code}
+            </p>
+            <p>
+              {dateStr} {timeStr}
+            </p>
+            {lastInvoice.signature && (
+              <div className="mt-2 pt-2 border-t border-dashed border-zinc-300 text-center">
+                <p className="text-[10px] text-zinc-500 font-semibold mb-1">
+                  {isAr ? "توقيع الزبون (إلكتروني)" : "Émargement Client (Digital)"}
+                </p>
+                <img
+                  src={lastInvoice.signature}
+                  alt="Signature"
+                  className="mx-auto max-h-12 border border-zinc-200 rounded bg-white p-0.5 object-contain"
+                />
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="grid grid-cols-2 gap-2 sm:flex">
+            <Button
+              type="button"
+              onClick={handlePrintBluetooth}
+              className="flex items-center justify-center gap-1.5 rounded bg-sky-700 px-3 py-2 text-xs font-bold text-white"
+            >
+              Bluetooth
+            </Button>
+            <Button
+              type="button"
+              onClick={handlePrintWindow}
+              className="flex items-center justify-center gap-1.5 rounded bg-zinc-800 px-3 py-2 text-xs font-bold text-white"
+            >
+              58mm / 80mm
+            </Button>
+            <Button
+              type="button"
+              onClick={handleShareWhatsApp}
+              className="flex items-center justify-center gap-1.5 rounded bg-[#25D366] hover:bg-[#20bd5a] px-3 py-2 text-xs font-bold text-white shadow-2xs"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              WhatsApp
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setShowReceipt(false)}
+              className="flex items-center justify-center gap-1.5 rounded bg-green-600 px-3 py-2 text-xs font-bold text-white"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              {isAr ? "موافق" : "OK"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  };
+
+  /* ---------------- Auto-login fallback ---------------- */
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    if (!seller) {
+      login(
+        {
+          id: "11111111-1111-1111-1111-111111111174",
+          full_name: "MOUTIA MOHAMED",
+          seller_code: "174",
+        },
+        {
+          id: "11111111-0000-0000-0000-000000000174",
+          code: "174",
+          name: "MOUTIA MOHAMED",
+        }
+      );
+    }
+  }, [seller, login]);
+
+  if (!mounted || !seller) {
+    return (
+      <div className="flex h-screen flex-col bg-[#f2f4f7]">
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-sm text-zinc-500">
+            {isAr ? "جاري التحميل..." : "Chargement..."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  /* ================================================================== */
+  /*  VIEW 1: FULL-SCREEN CLIENT PICKER (Matches Photo 4)               */
+  /* ================================================================== */
+  if (view === "clients") {
+    return (
+      <div dir="ltr" className="flex min-h-screen flex-col bg-[#eef1f4]">
+        <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0">
+          {/* Top White Bar with Back Arrow & Green Storefront Icon */}
+          <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-4 py-2.5 border-b border-zinc-200/80 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setView("catalog")}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+              title={isAr ? "رجوع" : "Retour"}
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/")}
+              className="flex h-8 w-8 items-center justify-center text-[#1aa61a] cursor-pointer"
+              title="SALGES"
+            >
+              <Landmark className="h-5 w-5 stroke-[2.2]" />
+            </button>
+          </header>
+
+          {/* Search & Sector Filter Area (Matches Photo 4 / media_1792861246477_bc5e66fa.jpg) */}
+          <div className="p-2.5 space-y-2 bg-[#eef1f4]">
+            {/* Row 1: Blue SCAN Button + Search Input */}
+            <div className="flex items-stretch gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  toast.info(
+                    isAr ? "مسح رمز QR للزبون..." : "Scan QR Client activé..."
+                  )
+                }
+                className="w-24 shrink-0 rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold text-sm shadow-xs flex items-center justify-center cursor-pointer"
+              >
+                {isAr ? "مسح QR" : "SCAN"}
+              </button>
+
+              <div className="flex-1 rounded-xl border border-zinc-200/90 bg-white px-3.5 py-2.5 shadow-2xs flex items-center gap-2.5">
+                <Search className="h-4 w-4 text-zinc-700 shrink-0 stroke-[2.2]" />
+                <input
+                  type="text"
+                  value={clientSearchText}
+                  onChange={(e) => setClientSearchText(e.target.value)}
+                  placeholder={isAr ? "الاسم، العنوان، القطاع..." : "Nom, Adr, Sect"}
+                  className="w-full text-sm text-zinc-800 placeholder:text-zinc-600 outline-none bg-transparent"
+                />
+              </div>
+            </div>
+
+            {/* Row 2: Gray MapPin Button + Secteurs Selector with bottom border */}
+            <div className="flex items-stretch gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  toast.info(
+                    isAr
+                      ? "تم الترتيب حسب الموقع الجغرافي GPS"
+                      : "Trié par proximité GPS"
+                  )
+                }
+                className="w-24 shrink-0 rounded-xl bg-[#9ca5ad] hover:bg-[#8b949c] text-white/75 py-2.5 flex items-center justify-center shadow-2xs cursor-pointer"
+              >
+                <MapPin className="h-5 w-5 fill-white/60 text-[#9ca5ad]" />
+              </button>
+
+              <div className="flex-1 rounded-xl border border-zinc-200/90 bg-white px-3.5 pt-2 pb-2.5 shadow-2xs flex items-center">
+                <select
+                  value={selectedSectorFilter}
+                  onChange={(e) => setSelectedSectorFilter(e.target.value)}
+                  className="w-full border-b border-zinc-600 pb-1 text-sm text-zinc-700 bg-transparent outline-none appearance-none cursor-pointer"
+                >
+                  <option value="all">{isAr ? "جميع القطاعات" : "Secteurs"}</option>
+                  {availableSectors.map((sec) => (
+                    <option key={sec} value={sec}>
+                      {sec}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Client Cards List (Matches Photo 4 / media_1792861246477_bc5e66fa.jpg) */}
+          <div className="flex-1 overflow-y-auto px-2.5 pb-6 space-y-2.5">
+            {loadingClients ? (
+              <p className="py-10 text-center text-sm text-zinc-500">
+                {isAr ? "جاري تحميل الزبناء..." : "Chargement des clients..."}
+              </p>
+            ) : filteredClients.length === 0 ? (
+              <p className="py-10 text-center text-sm text-zinc-500">
+                {isAr ? "لا يوجد زبناء" : "Aucun client trouvé"}
+              </p>
+            ) : (
+              filteredClients.map((c) => (
+                <div
+                  key={c.id}
+                  onClick={() => handleSelectClient(c)}
+                  className="rounded-xl border border-zinc-200/90 bg-white p-2.5 shadow-2xs flex items-center gap-3.5 cursor-pointer active:scale-[0.99] transition"
+                >
+                  {/* Left Gray Image Placeholder Square */}
+                  <div className="h-16 w-16 shrink-0 rounded-lg bg-[#dfe3e8] flex items-center justify-center text-zinc-800">
+                    <ImageIcon className="h-6 w-6 stroke-[2]" />
+                  </div>
+
+                  {/* Right Client Info */}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    {/* Bright Green Highlight Strip with Client Name */}
+                    <div className="bg-[#10a310] px-2 py-0.5">
+                      <p className="truncate text-[15px] font-semibold text-zinc-950 leading-tight">
+                        {c.name}
+                      </p>
+                    </div>
+
+                    {/* Note / Address Line (dir="auto" aligns pure Arabic right & Latin left) */}
+                    <p
+                      dir="auto"
+                      className="truncate text-[13px] text-[#8c7a6b] px-0.5 leading-snug"
+                    >
+                      {c.notes || c.address || c.code}
+                    </p>
+
+                    {/* Credit Status & Debt Badges */}
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      {c.is_cash_only && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                          <Ban className="h-2.5 w-2.5" />
+                          {isAr ? "كاش فقط" : "Comptant"}
+                        </span>
+                      )}
+                      {c.is_credit_blocked && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                          <Lock className="h-2.5 w-2.5" />
+                          {isAr ? "دين محظور" : "Bloqué"}
+                        </span>
+                      )}
+                      {c.balance > 0 ? (
+                        <span
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                            c.credit_limit && c.balance > c.credit_limit
+                              ? "bg-rose-100 text-rose-800 border border-rose-300"
+                              : "bg-amber-100 text-amber-800 border border-amber-300"
+                          }`}
+                        >
+                          <ShieldAlert className="h-2.5 w-2.5" />
+                          {isAr ? `دين: ${fmt(c.balance)} DH` : `Solde: ${fmt(c.balance)} DH`}
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {isAr ? "خالص ✓" : "À jour ✓"}
+                        </span>
+                      )}
+                      {c.credit_limit ? (
+                        <span className="text-[10px] text-zinc-500 font-mono">
+                          {isAr ? `سقف: ${c.credit_limit} DH` : `Plafond: ${c.credit_limit} DH`}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {/* Phone & Orange Sector Line */}
+                    <div className="flex items-center justify-between gap-2 text-[13px] pt-0.5">
+                      <span className="font-medium text-zinc-800 shrink-0">
+                        {c.phone || "0000"}
+                      </span>
+                      <span className="truncate text-[#e66712] font-medium">
+                        {isAr ? "القطاع :" : "Secteur :"} {c.sector?.name || "ART.N: شارع الحسن الثاني"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ================================================================== */
+  /*  VIEW 2: CHECKOUT / PANIER                                         */
+  /* ================================================================== */
+  if (view === "checkout") {
+    return (
+      <div dir="ltr" className="flex min-h-screen flex-col bg-[#f2f4f7]">
+        <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0 bg-white">
+          <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setView("catalog")}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <h2 className="text-base font-bold text-zinc-900">
+                {isAr ? "سلة المشتريات" : "Panier"}
+              </h2>
+            </div>
+            <LanguageToggle />
+          </div>
+
+          <div className="flex-1 space-y-2 overflow-auto p-3">
+            {cart.map((line) => {
+              const totalLine = TOTAL_LINE(
+                line.quantity,
+                line.unitPrice,
+                line.discount
+              );
+              return (
+                <div
+                  key={line.product.id}
+                  className={`flex items-center gap-3 rounded-xl border p-3 shadow-2xs ${
+                    line.isPromo
+                      ? "border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/20"
+                      : "border-zinc-200 bg-white"
+                  }`}
+                >
+                  <ProductIllustration
+                    code={line.product.code}
+                    imageUrl={line.product.image_url}
+                    size="sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="truncate text-sm font-bold text-zinc-900">
+                        {line.product.code} {line.product.designation}
+                      </p>
+                      {line.isPromo && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                          <Gift className="h-2.5 w-2.5" />
+                          {isAr ? "مجاني" : "GRATUIT"}
+                        </span>
+                      )}
+                    </div>
+                    {line.isPromo ? (
+                      <p className="text-xs text-emerald-700 font-semibold mt-0.5">
+                        {line.quantity} × 0,00 DH = <span className="font-bold">0,00 DH</span>{" "}
+                        <span className="text-[11px] text-zinc-500 font-normal">
+                          ({line.promoTitle || (isAr ? "عرض ترويجي" : "Promo")})
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="text-xs text-zinc-600">
+                        {line.quantity} × {fmtPu(line.unitPrice)}{" "}
+                        {line.discount > 0 ? `(-${line.discount}%)` : ""} ={" "}
+                        <span className="font-bold text-sky-700">
+                          {fmt(totalLine)} DH
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {line.isPromo ? (
+                      <span className="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold font-mono border border-emerald-200">
+                        +{line.quantity}
+                      </span>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateCartQty(
+                              line.product.id,
+                              Math.max(1, line.quantity - 1)
+                            )
+                          }
+                          className="h-7 w-7 rounded border border-zinc-300 text-xs font-bold hover:bg-zinc-100"
+                        >
+                          -
+                        </button>
+                        <span className="w-8 text-center text-sm font-bold">
+                          {line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateCartQty(
+                              line.product.id,
+                              Math.min(line.truckStock, line.quantity + 1)
+                            )
+                          }
+                          className="h-7 w-7 rounded border border-zinc-300 text-xs font-bold hover:bg-zinc-100"
+                        >
+                          +
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveFromCart(line.product.id)}
+                      className="ml-1 h-7 w-7 rounded bg-red-50 text-red-600 hover:bg-red-100"
+                      title={isAr ? "حذف" : "Supprimer"}
+                    >
+                      <X className="mx-auto h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="space-y-3 border-t border-zinc-200 bg-zinc-50 p-3">
+            {totalSavingsDH > 0 && (
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 flex items-center justify-between text-emerald-900 shadow-2xs">
+                <div className="flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4 text-emerald-600" />
+                  <div>
+                    <p className="text-xs font-bold">
+                      {isAr ? "وفورات العروض والمجانيات:" : "Économies promotions & gratuités:"}
+                    </p>
+                    <p className="text-[11px] text-emerald-700">
+                      {appliedPromos
+                        .map((p) => `+${p.freeQuantity} ${p.rewardDesignation.split("(")[0].trim()}`)
+                        .join(" • ")}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-sm font-mono font-black text-emerald-700">
+                  +{fmt(totalSavingsDH)} DH
+                </span>
+              </div>
+            )}
+            <div className="flex items-center justify-between rounded-lg bg-zinc-200 px-4 py-2">
+              <span className="text-sm font-semibold text-zinc-700">
+                {isAr ? "المجموع :" : "Total :"}
+              </span>
+              <span className="text-lg font-bold text-red-600">
+                {fmt(cartTotal)} DH
+              </span>
+            </div>
+
+            <div className="flex gap-2">
+              {(["ESPECE", "CHEQ/EFF", "CREDIT"] as PaymentMethod[]).map(
+                (m) => {
+                  const isBlockedCredit = m === "CREDIT" && creditEvaluation.isBlocked && !creditUnlockedBySupervisor;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => {
+                        if (isBlockedCredit) {
+                          setShowSupervisorModal(true);
+                          return;
+                        }
+                        setPayment((p) => ({ ...p, method: m }));
+                      }}
+                      className={`flex-1 flex items-center justify-center gap-1 rounded-lg border-2 px-2 py-2 text-xs font-bold transition cursor-pointer ${
+                        payment.method === m
+                          ? "border-[#2196f3] bg-sky-50 text-[#0b57d0]"
+                          : isBlockedCredit
+                          ? "border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100/60"
+                          : "border-zinc-200 bg-white text-zinc-600"
+                      }`}
+                    >
+                      {isBlockedCredit ? (
+                        <span className="flex items-center gap-1">
+                          <Lock className="h-3 w-3 text-rose-600" />
+                          <span>{paymentMethodLabel(m)}</span>
+                        </span>
+                      ) : (
+                        <span>
+                          {payment.method === m ? "☑" : "☐"} {paymentMethodLabel(m)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                }
+              )}
+            </div>
+
+            {/* Supervisor Override Active Banner */}
+            {payment.method === "CREDIT" && creditUnlockedBySupervisor && (
+              <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-xs text-emerald-900 flex items-center justify-between shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span className="font-bold">
+                    {isAr ? "تم فك حظر الدين استثنائياً بإذن المشرف ✓" : "Déblocage exceptionnel validé par Superviseur ✓"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreditUnlockedBySupervisor(false);
+                    setPayment((p) => ({ ...p, method: "ESPECE" }));
+                  }}
+                  className="text-[11px] underline text-zinc-600 hover:text-zinc-900"
+                >
+                  {isAr ? "إلغاء" : "Annuler"}
+                </button>
+              </div>
+            )}
+
+            {payment.method === "CREDIT" && (
+              <div
+                className={`rounded-lg border p-2.5 text-xs flex items-start gap-2 shadow-2xs ${
+                  creditEvaluation.isBlocked
+                    ? "border-rose-300 bg-rose-50 text-rose-900"
+                    : client.balance > 0
+                    ? "border-amber-300 bg-amber-50 text-amber-900"
+                    : "border-blue-200 bg-blue-50 text-blue-900"
+                }`}
+              >
+                <ShieldAlert
+                  className={`h-4 w-4 shrink-0 mt-0.5 ${
+                    creditEvaluation.isBlocked
+                      ? "text-rose-600"
+                      : client.balance > 0
+                      ? "text-amber-600"
+                      : "text-blue-600"
+                  }`}
+                />
+                <div>
+                  <p className="font-bold">
+                    {creditEvaluation.isBlocked
+                      ? (isAr ? "تنبيه تجاوز السقف / الحظر:" : "Alerte Dépassement Plafond :")
+                      : client.balance > 0
+                      ? (isAr ? "تنبيه: الزبون عليه دين سابق!" : "Attention: Client avec solde impayé!")
+                      : (isAr ? "بيع بالدين (كريدي)" : "Vente à Crédit")}
+                  </p>
+                  <p className="mt-0.5 text-[11px] opacity-90 leading-relaxed">
+                    {isAr
+                      ? `الرصيد السابق: ${fmt(client.balance)} DH — سقف الائتمان: ${
+                          client.credit_limit ? `${fmt(client.credit_limit)} DH` : "غير محدد"
+                        } — إجمالي الدين سيصبح: ${fmt(client.balance + cartTotal)} DH.`
+                      : `Solde actuel: ${fmt(client.balance)} DH — Plafond: ${
+                          client.credit_limit ? `${fmt(client.credit_limit)} DH` : "Non défini"
+                        } — Nouveau solde: ${fmt(client.balance + cartTotal)} DH.`}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {payment.method === "ESPECE" && (
+              <div className="space-y-2 rounded-xl bg-white border border-zinc-200 p-3 shadow-2xs">
+                <div className="flex items-center justify-between text-xs font-bold text-zinc-700">
+                  <span>{isAr ? "المبلغ المستلم من الزبون نقداً:" : "Espèces reçues du client :"}</span>
+                  <span className="text-[11px] text-zinc-500 font-normal font-mono">
+                    {isAr ? `المطلوب: ${fmt(cartTotal)} DH` : `Dû: ${fmt(cartTotal)} DH`}
+                  </span>
+                </div>
+
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    placeholder={isAr ? "المبلغ المستلم (مثلاً 200)" : "Montant reçu (ex: 200)"}
+                    value={cashGiven}
+                    onChange={(e) => {
+                      const valStr = e.target.value;
+                      setCashGiven(valStr);
+                      const num = parseFloat(valStr) || 0;
+                      setPayment((p) => ({
+                        ...p,
+                        regAmount: Math.min(num, cartTotal),
+                      }));
+                    }}
+                    className="h-10 flex-1 rounded-lg border border-zinc-300 bg-white px-3 font-mono text-base font-bold text-zinc-900"
+                    step="0.01"
+                  />
+                  <Button
+                    type="button"
+                    className="h-10 rounded-lg bg-orange-500 hover:bg-orange-600 px-3.5 text-xs font-bold text-white shadow-2xs cursor-pointer"
+                    onClick={() => {
+                      setCashGiven(String(cartTotal));
+                      setPayment((p) => ({ ...p, regAmount: cartTotal }));
+                    }}
+                  >
+                    {isAr ? "المبلغ بالضبط" : "Exact"}
+                  </Button>
+                </div>
+
+                {/* Quick denomination buttons */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[10px] text-zinc-400">{isAr ? "فئات سريعة:" : "Raccourcis:"}</span>
+                  {[
+                    Math.ceil(cartTotal / 10) * 10,
+                    Math.ceil(cartTotal / 50) * 50,
+                    100,
+                    200,
+                  ]
+                    .filter((val, idx, arr) => val >= cartTotal && arr.indexOf(val) === idx && val > 0)
+                    .map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setCashGiven(String(preset));
+                          setPayment((p) => ({ ...p, regAmount: Math.min(preset, cartTotal) }));
+                        }}
+                        className="px-2 py-0.5 rounded-md border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-[11px] font-bold text-zinc-700 shadow-2xs transition active:scale-95 cursor-pointer font-mono"
+                      >
+                        {preset} DH
+                      </button>
+                    ))}
+                </div>
+
+                {/* Dynamic Change Calculator Box */}
+                {parseFloat(cashGiven) > cartTotal && (
+                  <div className="mt-2 rounded-xl border border-emerald-300 bg-emerald-50/90 p-2.5 text-emerald-950 shadow-2xs animate-in fade-in slide-in-from-top-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-base leading-none">💰</span>
+                        <span className="text-xs font-bold text-emerald-900">
+                          {isAr ? "الباقي الواجب إرجاعه للزبون (الصرف):" : "Monnaie à rendre :"}
+                        </span>
+                      </div>
+                      <span className="text-base font-black font-mono text-emerald-700">
+                        {fmt(parseFloat(cashGiven) - cartTotal)} DH
+                      </span>
+                    </div>
+
+                    {/* Breakdown of notes & coins */}
+                    <div className="mt-1.5 pt-1.5 border-t border-emerald-200/80 flex flex-wrap items-center gap-1 text-[10px]">
+                      <span className="text-emerald-700 font-medium">
+                        {isAr ? "الفئات المقترحة للصرف:" : "Détail conseillé:"}
+                      </span>
+                      {calculateChangeBreakdown(parseFloat(cashGiven) - cartTotal).map((den) => (
+                        <span
+                          key={den.value}
+                          className="px-1.5 py-0.5 rounded bg-white border border-emerald-300 font-bold text-emerald-900 font-mono shadow-2xs"
+                        >
+                          {den.count} × {den.value} DH
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {parseFloat(cashGiven) > 0 && parseFloat(cashGiven) < cartTotal && (
+                  <div className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900 flex items-center justify-between font-mono">
+                    <span>{isAr ? "باقي مسجل كدين:" : "Reste dû (Crédit) :"}</span>
+                    <span className="font-bold text-rose-600">{fmt(cartTotal - parseFloat(cashGiven))} DH</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {payment.method === "CHEQ/EFF" && (
+              <div className="space-y-2">
+                <Input
+                  placeholder={isAr ? "رقم الشيك" : "N° Chèque"}
+                  value={payment.checkNumber}
+                  onChange={(e) =>
+                    setPayment((p) => ({ ...p, checkNumber: e.target.value }))
+                  }
+                  className="h-9 rounded border border-zinc-300 bg-white px-3 text-sm"
+                />
+                <Input
+                  type="date"
+                  value={payment.dueDate}
+                  onChange={(e) =>
+                    setPayment((p) => ({ ...p, dueDate: e.target.value }))
+                  }
+                  className="h-9 rounded border border-zinc-300 bg-white px-3 text-sm"
+                />
+              </div>
+            )}
+
+            {/* Emballages & Casiers Danone Widget */}
+            <div className="rounded-xl border border-blue-200 dark:border-blue-900/50 bg-gradient-to-br from-blue-50/70 to-indigo-50/50 dark:from-blue-950/20 dark:to-zinc-900 p-3.5 space-y-3 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Boxes className="h-4 w-4 text-blue-600 shrink-0" />
+                  <h3 className="text-xs font-bold text-blue-900 dark:text-blue-200">
+                    {isAr ? "الصناديق البلاستيكية" : "Emballages & Casiers Danone"}
+                  </h3>
+                </div>
+                <span className="text-[11px] font-mono font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded-full border border-blue-200">
+                  {isAr ? `الرصيد السابق: ${prevCasierBalance}` : `Solde initial: ${prevCasierBalance}`}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {/* Livrés */}
+                <div className="p-2 bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 space-y-1">
+                  <label className="text-[10px] text-zinc-500 font-bold block uppercase">
+                    {isAr ? "مسلّمة للمحل" : "Casiers Livrés"}
+                  </label>
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setCasiersDelivered((v) => Math.max(0, v - 1))}
+                      className="h-7 w-7 rounded bg-zinc-100 dark:bg-zinc-700 text-xs font-bold hover:bg-zinc-200"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      min="0"
+                      value={casiersDelivered}
+                      onChange={(e) => setCasiersDelivered(Math.max(0, parseInt(e.target.value) || 0))}
+                      className="w-12 text-center font-mono font-bold text-sm bg-transparent border-0 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCasiersDelivered((v) => v + 1)}
+                      className="h-7 w-7 rounded bg-zinc-100 dark:bg-zinc-700 text-xs font-bold hover:bg-zinc-200"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Restitués / Rendus */}
+                <div className="p-2 bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 space-y-1">
+                  <label className="text-[10px] text-zinc-500 font-bold block uppercase">
+                    {isAr ? "مسترجعة فارغة" : "Casiers Rendus"}
+                  </label>
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setCasiersReturned((v) => Math.max(0, v - 1))}
+                      className="h-7 w-7 rounded bg-zinc-100 dark:bg-zinc-700 text-xs font-bold hover:bg-zinc-200"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      min="0"
+                      value={casiersReturned}
+                      onChange={(e) => setCasiersReturned(Math.max(0, parseInt(e.target.value) || 0))}
+                      className="w-12 text-center font-mono font-bold text-sm bg-transparent border-0 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCasiersReturned((v) => v + 1)}
+                      className="h-7 w-7 rounded bg-zinc-100 dark:bg-zinc-700 text-xs font-bold hover:bg-zinc-200"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Net Result */}
+              <div className="flex items-center justify-between text-xs pt-0.5 px-1 text-zinc-600 dark:text-zinc-300">
+                <span>
+                  {isAr ? "الفارق بهذه الزيارة:" : "Mouvement net:"}
+                  <strong className="font-mono ml-1">{netCasierMvt > 0 ? `+${netCasierMvt}` : netCasierMvt}</strong>
+                </span>
+                <span className="font-bold text-blue-900 dark:text-blue-200">
+                  {isAr ? "الرصيد الجديد:" : "Nouveau solde:"}{" "}
+                  <strong className="font-mono text-sm underline text-blue-700 dark:text-blue-400">
+                    {newCasierBalance} {isAr ? "صندوق" : "casiers"}
+                  </strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Signature émargement client */}
+            <div className="pt-1">
+              <SignaturePad
+                onSave={setClientSignature}
+                onClear={() => setClientSignature(null)}
+                isAr={isAr}
+                height={100}
+              />
+            </div>
+
+            <Button
+              type="button"
+              disabled={submitting}
+              onClick={handleValidateSale}
+              className="h-12 w-full rounded-xl bg-[#2196f3] text-base font-bold text-white hover:bg-[#1e88e5] disabled:opacity-60"
+            >
+              {submitting
+                ? isAr
+                  ? "جاري الحفظ..."
+                  : "En cours..."
+                : isAr
+                ? "تأكيد البيع (Valider)"
+                : "Validé"}
+            </Button>
+          </div>
+        </div>
+        {renderReceipt()}
+      </div>
+    );
+  }
+
+  /* ================================================================== */
+  /*  VIEW 3: VENTE CLIENT CATALOG (Matches Photos 1, 3, and 5)         */
+  /* ================================================================== */
+  return (
+    <div dir="ltr" className="flex h-screen flex-col bg-[#f2f4f7]">
+      <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0 bg-[#f2f4f7] relative">
+        {/* ========== TOP TITLE BAR: "Vente Client" ========== */}
+        <header className="shrink-0 bg-white px-4 py-3 border-b border-zinc-200/80 flex items-center justify-between">
+          <div
+            onClick={() => router.push("/")}
+            className="flex items-center gap-2 cursor-pointer"
+          >
+            <h1 className="text-lg font-bold text-zinc-700">
+              {isAr ? "بيع للزبون" : "Vente Client"}
+            </h1>
+          </div>
+          <LanguageToggle />
+        </header>
+
+        {/* ========== CLIENT BAR + FILTER BAR ========== */}
+        <div className="shrink-0 px-2.5 pt-2.5 pb-1.5 space-y-2 bg-[#f2f4f7]">
+          {/* Row 1: Client Underline Box + Orange Eye + Dark User + Dark UserPlus (Matches Photos 1, 3, 5) */}
+          <div className="flex items-center gap-3">
+            <div
+              onClick={() => setView("clients")}
+              className="flex-1 rounded-xl border border-zinc-200/90 bg-white px-3.5 pt-3.5 pb-2.5 shadow-2xs cursor-pointer"
+            >
+              <div className="border-b border-zinc-600 min-h-[20px] text-sm font-bold text-zinc-900 truncate flex items-center justify-between gap-1">
+                <span className="truncate">{client.name}</span>
+                {creditEvaluation.isBlocked && (
+                  <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                    <Lock className="h-2.5 w-2.5" />
+                    {isAr ? "محظور ائتمانياً" : "Crédit Bloqué"}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Red Eye Icon for Visite */}
+            <button
+              type="button"
+              onClick={() => setShowClientEyeModal(true)}
+              className="flex h-10 w-10 items-center justify-center text-[#e53935] hover:bg-red-50 active:scale-95 rounded-full transition cursor-pointer"
+              title={isAr ? "تحديد ومتابعة الزيارة" : "Définir / Enregistrer la visite"}
+            >
+              <Eye className="h-6 w-6 stroke-[2.3]" />
+            </button>
+
+            {/* Dark User Icon (BTN CLIENT -> media_1792861296303_e8976b3b.png) -> Opens Full-Screen Client Picker */}
+            <button
+              type="button"
+              onClick={() => setView("clients")}
+              className="flex h-10 w-10 items-center justify-center text-[#1f262d] hover:bg-zinc-200/70 active:scale-95 rounded-full transition cursor-pointer"
+              title={isAr ? "اختيار الزبون" : "Sélectionner un client"}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-6 w-6 fill-[#1f262d]"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="7.5" r="4.2" />
+                <path d="M4 19.5c0-3.6 3.6-5.8 8-5.8s8 2.2 8 5.8v.8H4v-.8z" />
+              </svg>
+            </button>
+
+            {/* Dark UserPlus Icon (+👤 -> media_1792861340506_6477950a.png) -> Opens Ajouter Client (/clients/new) */}
+            <button
+              type="button"
+              onClick={() => router.push("/clients/new")}
+              className="flex h-10 w-10 items-center justify-center text-[#1f262d] hover:bg-zinc-200/70 active:scale-95 rounded-full transition cursor-pointer"
+              title={isAr ? "إضافة زبون" : "Ajouter Client"}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-6 w-6 fill-[#1f262d]"
+                aria-hidden="true"
+              >
+                <circle cx="14" cy="7.5" r="3.8" />
+                <path d="M7 19.5c0-3.2 3.1-5.2 7-5.2s7 2 7 5.2v.8H7v-.8z" />
+                <path
+                  d="M4.5 8v5M2 10.5h5"
+                  stroke="#1f262d"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+
+          {/* Row Danone Active Promotions Banner */}
+          <button
+            type="button"
+            onClick={() => setShowPromotionsModal(true)}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/15 via-orange-500/20 to-amber-500/15 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs font-bold transition hover:bg-amber-100/60 active:scale-[0.99] shadow-2xs"
+          >
+            <span className="flex items-center gap-2">
+              <span className="p-1 rounded-lg bg-amber-500 text-white shadow-xs">
+                <Gift className="h-3.5 w-3.5 animate-pulse" />
+              </span>
+              <span>
+                {isAr
+                  ? "🎁 عروض ومجانيات دانون السارية اليوم (اضغط للمعاينة)"
+                  : "🎁 Promotions & Gratuités Danone du jour"}
+              </span>
+            </span>
+            <span className="flex items-center gap-1.5 text-[11px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-mono shadow-xs">
+              <Sparkles className="h-3 w-3" />
+              <span>{promotionRules.filter((r) => r.isActive).length} {isAr ? "عروض" : "promos"}</span>
+            </span>
+          </button>
+
+          {/* 1-Click Quick Reorder & Smart Suggested Order Bar */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => handleApplyQuickOrder("LAST_ORDER")}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold shadow-2xs active:scale-[0.98] transition cursor-pointer"
+              title={
+                isAr
+                  ? "تعبئة السلة بآخر طلبية معتادة لهذا الزبون بضغطة زر"
+                  : "Remplir le panier avec la dernière commande du client"
+              }
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+              <span className="truncate">
+                {isAr ? "تكرار آخر فاتورة" : "Répéter Dernière Vente"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleApplyQuickOrder("SMART_SUGGESTED")}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs font-bold shadow-xs active:scale-[0.98] transition cursor-pointer"
+              title={
+                isAr
+                  ? "اقتراح تشكيلة دانون المثالية للزبون حسب السحب والمخزون المتاح"
+                  : "Suggestion automatique d'assortiment Danone selon le profil client"
+              }
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+              <span className="truncate">
+                {isAr ? "الطلب المقترح الذكي ✨" : "Commande Suggérée ✨"}
+              </span>
+            </button>
+          </div>
+
+          {/* Row 2: [FAM] [🔍 Article] [Prix Toggle Switch] [Blue Grid Button] (Matches Photos 1, 3, 5) */}
+          <div className="flex items-center gap-2">
+            {/* FAM Button */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowFamDropdown((v) => !v)}
+                className="rounded-xl border border-zinc-200/90 bg-white px-3 py-2.5 shadow-2xs cursor-pointer"
+              >
+                <span className="block border-b border-zinc-600 px-1 pb-0.5 text-sm font-medium text-zinc-800">
+                  {familyFilter === "all" ? (isAr ? "العائلة" : "FAM") : familyFilter.slice(0, 4)}
+                </span>
+              </button>
+
+              {showFamDropdown && (
+                <div className="absolute left-0 top-full z-40 mt-1 w-44 rounded-xl border border-zinc-200 bg-white py-1 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFamilyFilter("all");
+                      setShowFamDropdown(false);
+                    }}
+                    className={`block w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-sky-50 ${
+                      familyFilter === "all"
+                        ? "bg-sky-100 text-sky-900 font-bold"
+                        : "text-zinc-700"
+                    }`}
+                  >
+                    {isAr ? "جميع العائلات" : "Toutes les familles (FAM)"}
+                  </button>
+                  {families.map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => {
+                        setFamilyFilter(f);
+                        setShowFamDropdown(false);
+                      }}
+                      className={`block w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-sky-50 ${
+                        familyFilter === f
+                          ? "bg-sky-100 text-sky-900 font-bold"
+                          : "text-zinc-700"
+                      }`}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 🔍 Article Input Box + 📷 Barcode Camera Scanner */}
+            <div className="flex-1 rounded-xl border border-zinc-200/90 bg-white px-2.5 py-1.5 shadow-2xs flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 border-b border-zinc-600 pb-0.5 flex-1 min-w-0">
+                <Search className="h-4 w-4 text-zinc-700 shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isAr ? "بحث عن مادة..." : "Article"}
+                  className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-700 outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBarcodeScanner(true)}
+                className="p-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 transition active:scale-95 cursor-pointer shrink-0 border border-sky-200"
+                title={isAr ? "مسح باركود المنتج بالكاميرا" : "Scanner code-barres par caméra"}
+              >
+                <ScanBarcode className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Prix Toggle Switch (Photo 1 = ON Blue, Photo 3 = OFF Gray) */}
+            <div
+              onClick={() => setShowPrice((v) => !v)}
+              className="flex items-center gap-2 px-1 cursor-pointer select-none"
+              title={
+                isAr ? "إظهار / إخفاء السعر والمخزون" : "Afficher / Masquer Prix"
+              }
+            >
+              <span className="text-xs font-semibold text-zinc-800">
+                {isAr ? "السعر" : "Prix"}
+              </span>
+              <div
+                className={`relative h-5 w-10 rounded-full transition-colors ${
+                  showPrice ? "bg-[#90caf9]" : "bg-zinc-400"
+                }`}
+              >
+                <span
+                  className={`absolute top-1/2 -translate-y-1/2 h-6 w-6 rounded-full shadow-xs transition-all ${
+                    showPrice
+                      ? "right-0 bg-[#1565c0]"
+                      : "left-0 bg-[#555555]"
+                  }`}
+                />
+              </div>
+            </div>
+
+            {/* Blue Circle Grid/List Toggle Button */}
+            <button
+              type="button"
+              onClick={() =>
+                setViewMode((m) => (m === "list" ? "grid" : "list"))
+              }
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2b8cbe] text-white shadow-xs hover:bg-[#2378a4] active:scale-95 transition cursor-pointer"
+              title={
+                viewMode === "list"
+                  ? isAr
+                    ? "عرض الشبكة"
+                    : "Vue Grille"
+                  : isAr
+                  ? "عرض القائمة"
+                  : "Vue Liste"
+              }
+            >
+              <LayoutGrid className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* ========== PRODUCTS LIST / GRID AREA ========== */}
+        <div className="flex-1 overflow-y-auto px-2.5 pt-1 pb-24">
+          {loadingProducts ? (
+            <div className="py-12 text-center text-sm text-zinc-500">
+              {isAr ? "جاري تحميل المواد..." : "Chargement des articles..."}
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="py-12 text-center text-sm text-zinc-500">
+              {isAr ? "لا توجد مواد مطابقة" : "Aucun article trouvé"}
+            </div>
+          ) : viewMode === "list" ? (
+            /* ========== LIST VIEW (Matches Photos 1 & 3) ========== */
+            <div className="space-y-2.5">
+              {filteredProducts.map((item) => {
+                const up = UNIT_PRICE(item.product, priceType);
+                const inCart = cart.find(
+                  (l) => l.product.id === item.product.id
+                );
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => setSelectedTruckItem(item)}
+                    className={`flex items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-3 shadow-2xs cursor-pointer active:scale-[0.99] transition ${
+                      inCart
+                        ? "border-[#2196f3] ring-1 ring-[#2196f3]/30"
+                        : "border-zinc-200/80"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                      <ProductIllustration
+                        code={item.product.code}
+                        imageUrl={item.product.image_url}
+                        size="sm"
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-semibold text-zinc-900">
+                          {item.product.code}&nbsp;&nbsp;
+                          {item.product.designation}
+                        </p>
+                        {/* Show PU / Stock / Ref when Prix toggle is ON (Photo 1), hide when OFF (Photo 3) */}
+                        {showPrice && (
+                          <p className="mt-1 text-xs font-medium text-[#7c6f64] truncate">
+                            {isAr ? "الثمن :" : "PU :"} {fmtPu(up)}{" "}
+                            {isAr ? "المخزون :" : "Stock :"} {item.stock}{" "}
+                            {isAr ? "المرجع :" : "Ref :"}{" "}
+                            {item.product.ref || ""}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 flex items-center gap-1.5">
+                      {inCart && (
+                        <span className="rounded-full bg-[#2196f3] px-2 py-0.5 text-xs font-bold text-white">
+                          {inCart.quantity}
+                        </span>
+                      )}
+                      <CardboardBoxIcon className="h-7 w-7" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            /* ========== 2-COLUMN GRID VIEW (Matches Photo 5 & media_1792862934923_6632e2df.jpg) ========== */
+            <div className="grid grid-cols-2 gap-2.5">
+              {filteredProducts.map((item) => {
+                const up = UNIT_PRICE(item.product, priceType);
+                const inCart = cart.find(
+                  (l) => l.product.id === item.product.id
+                );
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => setSelectedTruckItem(item)}
+                    className={`flex flex-col items-center rounded-xl border bg-white p-3 shadow-2xs cursor-pointer transition ${
+                      inCart
+                        ? "border-[#2196f3] ring-1 ring-[#2196f3]/30"
+                        : "border-zinc-200/80"
+                    }`}
+                  >
+                    <div className="my-1 flex h-24 w-full items-center justify-center">
+                      <ProductIllustration
+                        code={item.product.code}
+                        imageUrl={item.product.image_url}
+                        size="lg"
+                      />
+                    </div>
+
+                    <p className="mt-1 w-full truncate text-center text-sm font-semibold text-zinc-900">
+                      {item.product.code}&nbsp;{item.product.designation}
+                    </p>
+
+                    {/* When Prix switch is ON (media_1792862934923_6632e2df.jpg), show PU: 3,70 in blue */}
+                    {showPrice && (
+                      <p className="mt-0.5 text-sm font-semibold text-zinc-600 text-center">
+                        {isAr ? "الثمن:" : "PU:"}{" "}
+                        <span className="text-[#2196f3] font-bold">
+                          {fmt(up)}
+                        </span>
+                      </p>
+                    )}
+
+                    <p className="mt-0.5 text-[11px] font-medium text-[#8d7b68] truncate w-full text-center">
+                      {isAr ? "المخزون :" : "Stock :"} {item.stock}{" "}
+                      {isAr ? "المرجع :" : "Ref :"} {item.product.ref || ""}
+                    </p>
+
+                    <div className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-zinc-800">
+                      <CardboardBoxIcon className="h-5 w-5" />
+                      <span>x {item.product.packaging_qty}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTruckItem(item);
+                      }}
+                      className="mt-2.5 w-full rounded-lg bg-[#2196f3] hover:bg-[#1e88e5] py-2 text-center text-sm font-semibold text-white shadow-2xs transition cursor-pointer"
+                    >
+                      {inCart
+                        ? `${isAr ? "في السلة" : "Panier"} (${inCart.quantity})`
+                        : isAr
+                        ? "إضافة (Ajouter)"
+                        : "Ajouter"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* ========== BOTTOM STICKY CART CARD (Matches Photos 1, 3, 5) ========== */}
+        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 p-2.5 bg-gradient-to-t from-[#f2f4f7] via-[#f2f4f7] to-transparent">
+          <button
+            type="button"
+            onClick={() => {
+              if (cart.length > 0) {
+                setView("checkout");
+              } else {
+                toast.info(
+                  isAr
+                    ? "السلة فارغة — اضغط على أي مادة لإضافتها"
+                    : "Le panier est vide — touchez un article pour l'ajouter"
+                );
+              }
+            }}
+            className="w-full rounded-2xl border border-zinc-200/90 bg-white px-7 py-4 shadow-md flex items-center justify-between cursor-pointer active:scale-[0.99] transition"
+          >
+            <span className="text-2xl font-medium text-[#2196f3]">
+              {cartArticles}
+            </span>
+            <span className="text-lg font-medium text-zinc-800">
+              {isAr ? "مواد في السلة" : "articles dans le panier"}
+            </span>
+            <span className="w-4" />
+          </button>
+        </div>
+
+        {/* ========== QUANTITY MODAL ========== */}
+        <QuantityModal
+          item={selectedTruckItem}
+          priceType={priceType}
+          isAr={isAr}
+          onClose={() => setSelectedTruckItem(null)}
+          onAddToCart={handleAddToCart}
+        />
+
+        {/* ========== CLIENT VISIT MODAL (زر العين الأحمر لتحديد ومتابعة الزيارة) ========== */}
+        {showClientEyeModal && (
+          <div
+            dir={isAr ? "rtl" : "ltr"}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 animate-in fade-in duration-200"
+          >
+            <div className="bg-white rounded-2xl w-full max-w-sm max-h-[92vh] overflow-hidden shadow-2xl border border-zinc-200 flex flex-col">
+              {/* Header */}
+              <div className="bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white p-3.5 flex items-center justify-between shrink-0 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                    <Eye className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm leading-tight flex items-center gap-1.5">
+                      <span>{isAr ? "تحديد ومتابعة الزيارة" : "Gestion de la Visite"}</span>
+                    </h3>
+                    <p className="text-[11px] text-rose-100 opacity-90 truncate max-w-[210px]">
+                      {client.name || (isAr ? "لم يتم تحديد زبون" : "Aucun client")} {client.code ? `(#${client.code})` : ""}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowClientEyeModal(false)}
+                  className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Body */}
+              {!client.name || client.id === "divers" ? (
+                <div className="p-6 text-center space-y-4">
+                  <div className="w-14 h-14 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center shadow-inner">
+                    <Eye className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-zinc-800 text-sm">
+                      {isAr ? "لم يتم اختيار زبون بعد" : "Aucun client sélectionné"}
+                    </h4>
+                    <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
+                      {isAr
+                        ? "يرجى اختيار زبون أولاً من قائمة الزبائن لتسجيل زيارة ميدانية أو تحديد جدول ومواعيد الزيارات"
+                        : "Veuillez d'abord sélectionner un client pour définir ou enregistrer sa visite"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowClientEyeModal(false);
+                      setView("clients");
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-xs cursor-pointer shadow-xs transition active:scale-[0.98]"
+                  >
+                    {isAr ? "اختيار زبون الآن" : "Sélectionner un client"}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs text-zinc-800">
+                  {/* Client Summary & Current Visit Status Banner */}
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Store className="w-4 h-4 text-zinc-600 shrink-0" />
+                        <span className="font-bold text-zinc-900 text-xs truncate max-w-[190px]">
+                          {client.name}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-semibold text-zinc-600 bg-white border border-zinc-200 px-2 py-0.5 rounded-md">
+                        #{client.code}
+                      </span>
+                    </div>
+
+                    {/* Status Badge */}
+                    <div className="pt-1 flex items-center gap-2">
+                      {visitEvaluation?.status === "VISITED_TODAY" ? (
+                        <div className="flex-1 bg-emerald-100/80 border border-emerald-300 text-emerald-900 px-2.5 py-1.5 rounded-lg flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <div>
+                            <span className="font-bold block text-[11px]">
+                              {isAr ? "تمت الزيارة اليوم (أخضر)" : "Visité aujourd'hui"}
+                            </span>
+                            <span className="text-[10px] text-emerald-700">
+                              {client.last_visit_outcome === "SALE"
+                                ? isAr ? "مع عملية بيع BL" : "Avec vente"
+                                : client.notes || (isAr ? "زيارة موثقة" : "Visite enregistrée")}
+                            </span>
+                          </div>
+                        </div>
+                      ) : visitEvaluation?.status === "OVERDUE" ? (
+                        <div className="flex-1 bg-red-100/90 border border-red-300 text-red-900 px-2.5 py-1.5 rounded-lg flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                          <div>
+                            <span className="font-bold block text-[11px]">
+                              {isAr
+                                ? `متأخر عن الزيارة (منذ ${visitEvaluation.daysSinceLastVisit} يوم)`
+                                : `Visite en retard (${visitEvaluation.daysSinceLastVisit} j)`}
+                            </span>
+                            <span className="text-[10px] text-red-700">
+                              {isAr ? "يتطلب زيارة عاجلة" : "Visite requise"}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex-1 bg-blue-50 border border-blue-200 text-blue-900 px-2.5 py-1.5 rounded-lg flex items-center gap-2">
+                          <Clock className="w-4 h-4 text-blue-600 shrink-0" />
+                          <div>
+                            <span className="font-bold block text-[11px]">
+                              {visitEvaluation?.statusLabelAr || (isAr ? "مبرمج للزيارة" : "Programmé")}
+                            </span>
+                            <span className="text-[10px] text-blue-700">
+                              {client.sector?.name || (isAr ? "قطاع الزبون" : "Secteur")}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Quick details row */}
+                    <div className="grid grid-cols-2 gap-2 text-[11px] text-zinc-600 pt-1">
+                      <div>
+                        <span className="text-zinc-500">{isAr ? "الرصيد: " : "Solde: "}</span>
+                        <strong className={client.balance > 0 ? "text-rose-600 font-bold" : "text-zinc-900"}>
+                          {fmt(client.balance)} DH {client.balance > 0 && "⚠️"}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-zinc-500">{isAr ? "التسعيرة: " : "Tarif: "}</span>
+                        <strong className="text-zinc-900">
+                          {priceType === "gros" ? (isAr ? "جملة" : "Gros") : (isAr ? "تقسيط" : "Détail")}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sub Tabs Selector */}
+                  <div className="flex rounded-xl bg-zinc-100 p-1 border border-zinc-200">
+                    <button
+                      type="button"
+                      onClick={() => setVisitTab("record")}
+                      className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                        visitTab === "record"
+                          ? "bg-white text-zinc-900 shadow-xs"
+                          : "text-zinc-600 hover:text-zinc-900"
+                      }`}
+                    >
+                      <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>{isAr ? "تسجيل زيارة" : "Enregistrer"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisitTab("schedule")}
+                      className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                        visitTab === "schedule"
+                          ? "bg-white text-zinc-900 shadow-xs"
+                          : "text-zinc-600 hover:text-zinc-900"
+                      }`}
+                    >
+                      <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+                      <span>{isAr ? "تحديد المواعيد" : "Fréquence"}</span>
+                    </button>
+                  </div>
+
+                  {/* TAB 1: RECORD VISIT */}
+                  {visitTab === "record" && (
+                    <div className="space-y-3 animate-in fade-in duration-150">
+                      {/* Direct Sale Option */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowClientEyeModal(false);
+                          toast.info(
+                            isAr
+                              ? "متابعة البيع (سيتم توثيق الزيارة تلقائياً كـ بيع ناجح)"
+                              : "Vente directe sélectionnée"
+                          );
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-950 flex items-center justify-between text-right cursor-pointer transition shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <ShoppingBag className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <span className="font-bold block text-xs text-emerald-950">
+                              {isAr ? "متابعة البيع الآن (فاتورة BL)" : "Visite avec Vente (BL)"}
+                            </span>
+                            <span className="text-[10px] text-emerald-700">
+                              {isAr ? "توثيق الزيارة كـ (بيع ناجح أخضر)" : "Enregistrer comme vente réussie"}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronRight className={`w-4 h-4 text-emerald-600 shrink-0 ${isAr ? "rotate-180" : ""}`} />
+                      </button>
+
+                      <div className="flex items-center gap-2 text-zinc-400 py-0.5">
+                        <div className="flex-1 h-px bg-zinc-200" />
+                        <span className="text-[10px] font-medium text-zinc-500">
+                          {isAr ? "أو تسجيل زيارة بدون بيع" : "Ou visite sans vente"}
+                        </span>
+                        <div className="flex-1 h-px bg-zinc-200" />
+                      </div>
+
+                      {/* Reasons Grid */}
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-zinc-700 block text-[11px]">
+                          {isAr ? "سبب عدم الشراء / عدم البيع:" : "Motif de non-achat:"}
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {NO_SALE_REASONS.map((r) => (
+                            <button
+                              key={r.id}
+                              type="button"
+                              onClick={() => setSelectedVisitReason(r.labelAr)}
+                              className={`p-2 rounded-lg border text-right transition flex items-center justify-between cursor-pointer text-[11px] leading-tight ${
+                                selectedVisitReason === r.labelAr
+                                  ? "border-red-600 bg-red-50 text-red-950 font-bold shadow-2xs"
+                                  : "border-zinc-200 hover:bg-zinc-50 text-zinc-700"
+                              }`}
+                            >
+                              <span className="truncate">{isAr ? r.labelAr : r.labelFr}</span>
+                              {selectedVisitReason === r.labelAr && (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-red-600 shrink-0 ml-1" />
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Custom Note */}
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-zinc-600 block">
+                          {isAr ? "ملاحظة إضافية (اختياري):" : "Note additionnelle:"}
+                        </label>
+                        <input
+                          type="text"
+                          value={visitCustomNote}
+                          onChange={(e) => setVisitCustomNote(e.target.value)}
+                          placeholder={isAr ? "مثال: يطلب الزيارة غداً صباحاً..." : "Observation..."}
+                          className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs outline-none focus:border-red-500 bg-white"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={savingVisit}
+                        onClick={handleConfirmNoSaleVisit}
+                        className="w-full py-2.5 rounded-xl bg-zinc-900 hover:bg-black disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition active:scale-[0.99]"
+                      >
+                        {savingVisit ? (
+                          <Clock className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        )}
+                        <span>{isAr ? "تأكيد تسجيل الزيارة (أخضر)" : "Valider la visite"}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* TAB 2: SCHEDULE & FREQUENCY */}
+                  {visitTab === "schedule" && (
+                    <div className="space-y-3 animate-in fade-in duration-150">
+                      {/* Frequency Dropdown */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-zinc-700 text-[11px] font-semibold">
+                          <span>{isAr ? "نظام وتكرار الزيارة:" : "Fréquence de visite:"}</span>
+                          <span className="text-blue-600 font-normal">
+                            {editVisitDays.length} {isAr ? "أيام أسبوعياً" : "j/sem"}
+                          </span>
+                        </div>
+                        <select
+                          value={editFrequency}
+                          onChange={(e) => handleFrequencyChange(e.target.value as VisitFrequencyCode)}
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs text-zinc-800 outline-none focus:border-blue-500 cursor-pointer"
+                        >
+                          {VISIT_FREQUENCY_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {isAr ? opt.labelAr : opt.labelFr}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Weekly Day Pills */}
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] text-zinc-700 font-semibold block">
+                          {isAr ? "أيام الزيارة المحددة في الأسبوع:" : "Jours programmés:"}
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {([1, 2, 3, 4, 5, 6] as DayOfWeek[]).map((day) => {
+                            const isSelected = editVisitDays.includes(day);
+                            return (
+                              <button
+                                key={day}
+                                type="button"
+                                onClick={() => toggleVisitDay(day)}
+                                className={`py-2 px-1.5 rounded-lg border text-center transition cursor-pointer text-xs flex items-center justify-center gap-1 ${
+                                  isSelected
+                                    ? "bg-blue-600 border-blue-600 text-white font-bold shadow-2xs"
+                                    : "bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100"
+                                }`}
+                              >
+                                {isSelected && <CheckCircle2 className="w-3 h-3 shrink-0" />}
+                                <span>{isAr ? DAY_NAMES_AR[day] : DAY_NAMES_FR[day]}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={savingSchedule}
+                        onClick={handleSaveVisitSchedule}
+                        className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition active:scale-[0.99]"
+                      >
+                        {savingSchedule ? (
+                          <Clock className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Calendar className="w-4 h-4" />
+                        )}
+                        <span>{isAr ? "حفظ وتحديث نظام الزيارة" : "Enregistrer la fréquence"}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Modal Footer */}
+              <div className="p-3 bg-zinc-50 border-t border-zinc-200 flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowClientEyeModal(false)}
+                  className="px-4 py-2 rounded-xl bg-white border border-zinc-300 hover:bg-zinc-100 text-zinc-700 font-semibold text-xs cursor-pointer transition"
+                >
+                  {isAr ? "إغلاق" : "Fermer"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <ActivePromotionsModal
+          open={showPromotionsModal}
+          onClose={() => setShowPromotionsModal(false)}
+          promotions={promotionRules}
+          isAr={isAr}
+        />
+
+        <SupervisorOverrideModal
+          open={showSupervisorModal}
+          onClose={() => setShowSupervisorModal(false)}
+          evaluation={creditEvaluation}
+          clientName={client.name || "#clients divers"}
+          onUnlockCredit={() => {
+            setCreditUnlockedBySupervisor(true);
+            setPayment((p) => ({ ...p, method: "CREDIT" }));
+            setShowSupervisorModal(false);
+            toast.success(
+              isAr
+                ? "تم فك حظر الدين استثنائياً بإذن المشرف ✓"
+                : "Crédit débloqué exceptionnellement ✓"
+            );
+          }}
+          onSwitchToCash={() => {
+            setPayment((p) => ({ ...p, method: "ESPECE", regAmount: cartTotal }));
+            setCashGiven(String(cartTotal));
+            setShowSupervisorModal(false);
+          }}
+          isAr={isAr}
+        />
+
+        <FastBarcodeScanner
+          open={showBarcodeScanner}
+          onClose={() => setShowBarcodeScanner(false)}
+          onScan={handleBarcodeScanned}
+          isAr={isAr}
+          recentScanLabel={recentScannedLabel}
+        />
+
+        {renderReceipt()}
+      </div>
+    </div>
+  );
+}
+
+export default function VenteClientPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-screen items-center justify-center bg-[#f2f4f7]">
+          <p className="text-sm text-zinc-500">...</p>
+        </div>
+      }
+    >
+      <VenteClientInner />
+    </Suspense>
+  );
+}

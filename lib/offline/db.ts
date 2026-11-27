@@ -1,0 +1,356 @@
+import { openDB, type DBSchema, type IDBPDatabase } from "idb"
+
+export interface OfflineProduct {
+  id: string
+  code: string
+  designation: string
+  pu: number
+  ref: string | null
+  packaging_qty: number
+  stock: number
+  category: string | null
+  image_url: string | null
+  truck_stock: number
+  synced_at: string
+}
+
+export interface OfflineClient {
+  id: string
+  code: string
+  name: string
+  phone: string | null
+  ice: string | null
+  address: string | null
+  balance: number
+  prix_type: string
+  sector_id: string | null
+  sector_name: string | null
+  synced_at: string
+}
+
+export interface OfflineSaleQueueItem {
+  id: string
+  sale_id: string
+  seller_id: string
+  agency_id: string
+  client_id: string
+  client_name: string
+  client_code: string
+  items: {
+    productId: string
+    productCode: string
+    designation: string
+    quantity: number
+    unitPrice: number
+    discount: number
+    totalLine: number
+  }[]
+  payment_method: string
+  reg_amount: number
+  discount: number
+  total: number
+  check_number: string | null
+  due_date: string | null
+  status: "pending" | "syncing" | "completed" | "failed"
+  error_message: string | null
+  retry_count: number
+  temporary_invoice_number: string
+  signature?: string | null
+  casiers_delivered?: number
+  casiers_returned?: number
+  casiers_balance_after?: number
+  created_at: string
+  updated_at: string
+}
+
+export interface OfflineMovement {
+  id: string
+  type: string
+  product_id: string
+  product_code: string
+  product_designation: string
+  quantity: number
+  previous_stock: number
+  new_stock: number
+  reference_id: string | null
+  notes: string | null
+  created_at: string
+  synced_at: string | null
+}
+
+interface SalgesOfflineDB extends DBSchema {
+  offline_products: {
+    key: string
+    value: OfflineProduct
+    indexes: {
+      "by-synced": string
+      "by-code": string
+    }
+  }
+  offline_clients: {
+    key: string
+    value: OfflineClient
+    indexes: {
+      "by-synced": string
+      "by-code": string
+    }
+  }
+  sales_sync_queue: {
+    key: string
+    value: OfflineSaleQueueItem
+    indexes: {
+      "by-status": string
+      "by-created": string
+      "by-seller": string
+    }
+  }
+  offline_movements: {
+    key: string
+    value: OfflineMovement
+    indexes: {
+      "by-synced": string
+      "by-created": string
+    }
+  }
+}
+
+let dbPromise: Promise<IDBPDatabase<SalgesOfflineDB>> | null = null
+
+function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
+  if (!dbPromise) {
+    dbPromise = openDB<SalgesOfflineDB>("salges-offline", 1, {
+      upgrade(db) {
+        const productStore = db.createObjectStore("offline_products", { keyPath: "id" })
+        productStore.createIndex("by-synced", "synced_at")
+        productStore.createIndex("by-code", "code")
+
+        const clientStore = db.createObjectStore("offline_clients", { keyPath: "id" })
+        clientStore.createIndex("by-synced", "synced_at")
+        clientStore.createIndex("by-code", "code")
+
+        const queueStore = db.createObjectStore("sales_sync_queue", { keyPath: "id" })
+        queueStore.createIndex("by-status", "status")
+        queueStore.createIndex("by-created", "created_at")
+        queueStore.createIndex("by-seller", "seller_id")
+
+        const movementStore = db.createObjectStore("offline_movements", { keyPath: "id" })
+        movementStore.createIndex("by-synced", "synced_at")
+        movementStore.createIndex("by-created", "created_at")
+      },
+      blocked() {
+        console.warn("[DB] Database upgrade blocked")
+      },
+      blocking() {
+        console.warn("[DB] Database upgrade blocking")
+      },
+    })
+  }
+  return dbPromise
+}
+
+export async function clearAllOfflineData(): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction(
+    ["offline_products", "offline_clients", "sales_sync_queue", "offline_movements"],
+    "readwrite"
+  )
+  await Promise.all([
+    tx.objectStore("offline_products").clear(),
+    tx.objectStore("offline_clients").clear(),
+    tx.objectStore("sales_sync_queue").clear(),
+    tx.objectStore("offline_movements").clear(),
+  ])
+  await tx.done
+}
+
+export async function getPendingSyncCount(): Promise<number> {
+  const db = await getDB()
+  const tx = db.transaction("sales_sync_queue", "readonly")
+  const store = tx.objectStore("sales_sync_queue")
+  const index = store.index("by-status")
+  return index.count("pending")
+}
+
+export async function addSaleToSyncQueue(item: Omit<OfflineSaleQueueItem, "id" | "created_at" | "updated_at" | "retry_count" | "status" | "error_message">): Promise<string> {
+  const db = await getDB()
+  const now = new Date().toISOString()
+  const id = `offline_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+  const tempInvoiceNumber = `TEMP-${Date.now().toString(36).toUpperCase()}`
+
+  const record: OfflineSaleQueueItem = {
+    ...item,
+    id,
+    status: "pending",
+    error_message: null,
+    retry_count: 0,
+    temporary_invoice_number: tempInvoiceNumber,
+    created_at: now,
+    updated_at: now,
+  }
+
+  const tx = db.transaction("sales_sync_queue", "readwrite")
+  await tx.objectStore("sales_sync_queue").put(record)
+  await tx.done
+
+  if ("SyncManager" in window) {
+    try {
+      const swReg = await navigator.serviceWorker.ready
+      const registration = swReg as unknown as ServiceWorkerRegistration & {
+        sync: { register: (tag: string) => Promise<void> }
+      }
+      await registration.sync.register("sync-pending-sales")
+    } catch {
+      console.warn("[DB] Background sync registration failed")
+    }
+  }
+
+  return id
+}
+
+export async function getPendingSales(): Promise<OfflineSaleQueueItem[]> {
+  const db = await getDB()
+  const tx = db.transaction("sales_sync_queue", "readonly")
+  const store = tx.objectStore("sales_sync_queue")
+  const index = store.index("by-status")
+  const items = await index.getAll("pending")
+  return items.sort((a, b) => a.created_at.localeCompare(b.created_at))
+}
+
+export async function updateSaleQueueStatus(
+  id: string,
+  status: OfflineSaleQueueItem["status"],
+  errorMessage: string | null = null
+): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction("sales_sync_queue", "readwrite")
+  const store = tx.objectStore("sales_sync_queue")
+  const record = await store.get(id)
+  if (!record) return
+
+  record.status = status
+  record.error_message = errorMessage
+  record.updated_at = new Date().toISOString()
+  if (status === "pending" && record.retry_count !== undefined) {
+    record.retry_count += 1
+  }
+  await store.put(record)
+  await tx.done
+}
+
+export async function removeSaleFromQueue(id: string): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction("sales_sync_queue", "readwrite")
+  await tx.objectStore("sales_sync_queue").delete(id)
+  await tx.done
+}
+
+export async function getAllSyncQueueItems(): Promise<OfflineSaleQueueItem[]> {
+  const db = await getDB()
+  const tx = db.transaction("sales_sync_queue", "readonly")
+  return tx.objectStore("sales_sync_queue").getAll()
+}
+
+export async function cacheProducts(products: OfflineProduct[]): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction("offline_products", "readwrite")
+  const store = tx.objectStore("offline_products")
+  const now = new Date().toISOString()
+  await Promise.all(
+    products.map((p) =>
+      store.put({ ...p, synced_at: now })
+    )
+  )
+  await tx.done
+}
+
+export async function getCachedProducts(): Promise<OfflineProduct[]> {
+  const db = await getDB()
+  const tx = db.transaction("offline_products", "readonly")
+  return tx.objectStore("offline_products").getAll()
+}
+
+export async function updateOfflineProductTruckStock(
+  productId: string,
+  quantityDeducted: number
+): Promise<{ previousStock: number; newStock: number }> {
+  const db = await getDB()
+  const tx = db.transaction("offline_products", "readwrite")
+  const store = tx.objectStore("offline_products")
+  const product = await store.get(productId)
+  if (product) {
+    const previousStock = typeof product.truck_stock === "number" ? product.truck_stock : 0
+    const newStock = Math.max(0, previousStock - quantityDeducted)
+    product.truck_stock = newStock
+    product.synced_at = new Date().toISOString()
+    await store.put(product)
+    await tx.done
+    return { previousStock, newStock }
+  }
+  await tx.done
+  return { previousStock: 0, newStock: 0 }
+}
+
+export async function cacheClients(clients: OfflineClient[]): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction("offline_clients", "readwrite")
+  const store = tx.objectStore("offline_clients")
+  const now = new Date().toISOString()
+  await Promise.all(
+    clients.map((c) =>
+      store.put({ ...c, synced_at: now })
+    )
+  )
+  await tx.done
+}
+
+export async function getCachedClients(): Promise<OfflineClient[]> {
+  const db = await getDB()
+  const tx = db.transaction("offline_clients", "readonly")
+  return tx.objectStore("offline_clients").getAll()
+}
+
+export async function updateOfflineClientBalance(clientId: string, balanceIncrement: number): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction("offline_clients", "readwrite")
+  const store = tx.objectStore("offline_clients")
+  const client = await store.get(clientId)
+  if (client) {
+    client.balance = (client.balance || 0) + balanceIncrement
+    await store.put(client)
+  }
+  await tx.done
+}
+
+export async function addOfflineMovement(movement: Omit<OfflineMovement, "id" | "created_at" | "synced_at">): Promise<void> {
+  const db = await getDB()
+  const now = new Date().toISOString()
+  const id = `mov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+  const record: OfflineMovement = {
+    ...movement,
+    id,
+    created_at: now,
+    synced_at: null,
+  }
+  const tx = db.transaction("offline_movements", "readwrite")
+  await tx.objectStore("offline_movements").put(record)
+  await tx.done
+}
+
+export async function getUnsyncedMovements(): Promise<OfflineMovement[]> {
+  const db = await getDB()
+  const tx = db.transaction("offline_movements", "readonly")
+  const all = await tx.objectStore("offline_movements").getAll()
+  return all.filter((m) => !m.synced_at)
+}
+
+export async function markMovementSynced(id: string): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction("offline_movements", "readwrite")
+  const store = tx.objectStore("offline_movements")
+  const record = await store.get(id)
+  if (record) {
+    record.synced_at = new Date().toISOString()
+    await store.put(record)
+  }
+  await tx.done
+}

@@ -1,0 +1,840 @@
+'use server'
+
+import { createClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+import {
+  deductSharedTruckStockForSale,
+  lookupSharedClient,
+  readSharedPosOperations,
+  readSharedPosSales,
+  recordSharedPosSaleAndClientBalance,
+  resolvePosArticleMeta,
+  resolvePosSellerContext,
+} from '@/lib/shared-truck-store'
+import type {
+  CreateSaleInput,
+  Invoice,
+  PaymentMethod,
+  SaleItemInput,
+  SaleItem,
+  Client,
+  Seller,
+} from '@/lib/types/sales'
+
+function toNum(v: unknown, fallback = 0): number {
+  const n = typeof v === 'number' ? v : parseFloat(String(v))
+  return Number.isFinite(n) ? n : fallback
+}
+
+function asRecord(v: unknown): Record<string, unknown> {
+  return (v as Record<string, unknown>) || {}
+}
+
+function asString(v: unknown, fallback = ''): string {
+  return typeof v === 'string' ? v : fallback
+}
+
+// In-memory idempotency cache (prevents duplicate sales across retries)
+const PROCESSED_IDEMPOTENCY_MAP = new Map<string, { invoice: Invoice; timestamp: number }>()
+
+function cleanupOldIdempotencyKeys() {
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000
+  for (const [key, value] of PROCESSED_IDEMPOTENCY_MAP.entries()) {
+    if (value.timestamp < cutoff) {
+      PROCESSED_IDEMPOTENCY_MAP.delete(key)
+    }
+  }
+}
+
+export async function createSale(input: CreateSaleInput): Promise<Invoice> {
+  if (!input.items || input.items.length === 0) {
+    throw new Error('لا توجد عناصر في الفاتورة')
+  }
+
+  // Idempotency check: if this sale was already processed, return existing invoice
+  const key = input.idempotencyKey || input.temporaryInvoiceNumber
+  if (key && PROCESSED_IDEMPOTENCY_MAP.has(key)) {
+    const cached = PROCESSED_IDEMPOTENCY_MAP.get(key)
+    if (cached) {
+      return cached.invoice
+    }
+  }
+
+  const sellerId = input.sellerId || '11111111-1111-1111-1111-111111111105'
+
+  try {
+    const supabase = await createClient()
+
+    const pItems = input.items.map((item: SaleItemInput) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+      unitPrice: toNum(item.unitPrice),
+      discount: toNum(item.discount, 0),
+      totalLine: toNum(item.totalLine, item.quantity * item.unitPrice),
+    }))
+
+    const { data: result, error: rpcError } = await supabase.rpc('create_pda_sale', {
+      p_seller_id: sellerId,
+      p_client_id: input.clientId,
+      p_payment_method: input.paymentMethod,
+      p_reg_amount: toNum(input.regAmount),
+      p_items: pItems,
+      p_discount: toNum(input.discount, 0),
+      p_check_number: input.checkNumber || null,
+      p_due_date: input.dueDate || null,
+    })
+
+    if (!rpcError && result) {
+      const saleData = result as Record<string, unknown>
+
+      const { data: sale, error: saleError } = await supabase
+        .from('sales')
+        .select(
+          `
+          id,
+          invoice_number,
+          total,
+          discount,
+          reg_amount,
+          payment_method,
+          check_number,
+          due_date,
+          created_at,
+          seller:profiles!seller_id(full_name, seller_code, phone),
+          client:clients!client_id(id, name, code, phone, ice, address, balance, prix_type, sector:sectors!sector_id(id, code, name))
+        `
+        )
+        .eq('id', saleData.id)
+        .single()
+
+      if (!saleError && sale) {
+        const { data: items } = await supabase
+          .from('sale_items')
+          .select(
+            `
+            id,
+            sale_id,
+            product_id,
+            quantity,
+            unit_price,
+            discount,
+            total,
+            product:products!product_id(code, designation, ref)
+          `
+          )
+          .eq('sale_id', saleData.id)
+
+        const sellerRecord = asRecord(sale.seller)
+        const mappedSeller: Seller = {
+          id: sellerId,
+          agency_id: '',
+          full_name: asString(sellerRecord.full_name, 'SAID KENCHOUR'),
+          seller_code: asString(sellerRecord.seller_code, '105'),
+          phone: asString(sellerRecord.phone, '0536 60 00 45'),
+        }
+
+        const clientRecord = asRecord(sale.client)
+        const sectorRecord = asRecord(clientRecord.sector)
+        const mappedClient: Client = {
+          id: asString(clientRecord.id) || input.clientId,
+          agency_id: '',
+          sector_id: asString(sectorRecord.id) || null,
+          code: asString(clientRecord.code, '999'),
+          name: asString(clientRecord.name, '#clients divers'),
+          phone: asString(clientRecord.phone) || null,
+          ice: asString(clientRecord.ice) || null,
+          address: asString(clientRecord.address) || null,
+          balance: toNum(clientRecord.balance),
+          prix_type: (asString(clientRecord.prix_type, 'detail') as Client['prix_type']),
+          notes: null,
+          is_active: true,
+          created_at: '',
+          updated_at: '',
+          sector: sectorRecord.id
+            ? {
+                id: asString(sectorRecord.id),
+                code: asString(sectorRecord.code),
+                name: asString(sectorRecord.name),
+              }
+            : null,
+        }
+
+        const mappedItems: SaleItem[] = (items || []).map((item) => {
+          const productRecord = asRecord(item.product)
+          return {
+            id: item.id,
+            sale_id: item.sale_id,
+            product_id: item.product_id,
+            quantity: item.quantity,
+            unit_price: toNum(item.unit_price),
+            discount: toNum(item.discount, 0),
+            total: toNum(item.total),
+            product: productRecord.code
+              ? {
+                  code: asString(productRecord.code),
+                  designation: asString(productRecord.designation),
+                  ref: asString(productRecord.ref) || null,
+                }
+              : null,
+          }
+        })
+
+        const invoice: Invoice = {
+          id: sale.id,
+          invoice_number: sale.invoice_number,
+          header: 'Central Danone *Depositaire Rif *',
+          seller: mappedSeller,
+          client: mappedClient,
+          items: mappedItems,
+          payment: {
+            method: (sale.payment_method as PaymentMethod) || input.paymentMethod,
+            regAmount: toNum(sale.reg_amount),
+            checkNumber: asString(sale.check_number) || null,
+            dueDate: asString(sale.due_date) || null,
+            total: toNum(sale.total),
+            balanceDue: toNum(sale.total) - toNum(sale.reg_amount),
+          },
+          total: toNum(sale.total),
+          discount: toNum(sale.discount, 0),
+          reg_amount: toNum(sale.reg_amount),
+          balance_due: toNum(sale.total) - toNum(sale.reg_amount),
+          payment_method: (sale.payment_method as PaymentMethod) || input.paymentMethod,
+          check_number: asString(sale.check_number) || null,
+          due_date: asString(sale.due_date) || null,
+          signature: input.signature || ((sale as any).signature as string) || null,
+          casiers_delivered: input.casiersDelivered ?? 0,
+          casiers_returned: input.casiersReturned ?? 0,
+          casiers_balance_after: (mappedClient.casiers_balance ?? 0) + ((input.casiersDelivered ?? 0) - (input.casiersReturned ?? 0)),
+          created_at: sale.created_at,
+        }
+
+        if (key) {
+          cleanupOldIdempotencyKeys()
+          PROCESSED_IDEMPOTENCY_MAP.set(key, { invoice, timestamp: Date.now() })
+        }
+
+        const sellerCtx = await resolvePosSellerContext(sellerId, mappedSeller.seller_code)
+        await deductSharedTruckStockForSale(
+          sellerCtx.sellerCode,
+          mappedItems.map((mi) => ({
+            productId: mi.product_id,
+            code: mi.product?.code,
+            designation: mi.product?.designation,
+            unitPrice: mi.unit_price,
+            quantity: mi.quantity,
+          }))
+        )
+        await recordSharedPosSaleAndClientBalance({
+          saleId: invoice.id,
+          invoiceNumber: invoice.invoice_number,
+          idempotencyKey: key || null,
+          sellerCode: mappedSeller.seller_code || sellerCtx.sellerCode,
+          sellerName: mappedSeller.full_name || sellerCtx.sellerName,
+          clientId: mappedClient.id,
+          clientCode: mappedClient.code,
+          clientName: mappedClient.name,
+          paymentMethod: invoice.payment_method,
+          checkNumber: invoice.check_number,
+          dueDate: invoice.due_date,
+          items: mappedItems.map((mi) => ({
+            code: mi.product?.code || mi.product_id,
+            ref: mi.product?.ref || null,
+            designation: mi.product?.designation || mi.product_id,
+            prix: mi.unit_price,
+            qte: mi.quantity,
+            total: mi.total,
+          })),
+          total: invoice.total,
+          received: invoice.reg_amount,
+          balanceDue: invoice.balance_due,
+          casiersDelivered: invoice.casiers_delivered,
+          casiersReturned: invoice.casiers_returned,
+          createdAt: invoice.created_at,
+        })
+
+        revalidatePath('/sales')
+        revalidatePath('/sales/new')
+        revalidatePath('/invoices')
+
+        return invoice
+      }
+    }
+  } catch (err) {
+    console.warn('Supabase RPC offline in createSale, persisting via shared SALGES store:', err)
+  }
+
+  // Resilient shared-file persistence fallback (works seamlessly across SALGES_pos & SALGES_Desktop)
+  const now = new Date()
+  const sellerCtx = await resolvePosSellerContext(sellerId)
+  const invoiceNumber =
+    input.temporaryInvoiceNumber ||
+    `BL${sellerCtx.sellerCode}-${String(Date.now()).slice(-6)}`
+  const totalAmount = input.items.reduce(
+    (s, it) => s + (it.totalLine ?? (it.quantity * toNum(it.unitPrice) - toNum(it.discount, 0))),
+    0
+  )
+  const discount = toNum(input.discount, 0)
+  const finalTotal = Math.max(0, Math.round((totalAmount - discount) * 100) / 100)
+  const regAmount = toNum(input.regAmount, 0)
+  const balanceDue =
+    input.paymentMethod === 'CREDIT'
+      ? Math.max(0, Math.round((finalTotal - regAmount) * 100) / 100)
+      : Math.max(0, Math.round((finalTotal - regAmount) * 100) / 100)
+
+  const sharedClient = await lookupSharedClient(input.clientId)
+  const fallbackClient: Client = sharedClient
+    ? {
+        ...sharedClient,
+        balance: Math.round((sharedClient.balance + balanceDue) * 100) / 100,
+      }
+    : {
+        id: input.clientId,
+        agency_id: sellerCtx.agencyId || `11111111-0000-0000-0000-000000000${sellerCtx.sellerCode.padStart(3, '0').slice(-3)}`,
+        sector_id: null,
+        code: input.clientId === 'divers' ? '999' : String(input.clientId),
+        name: input.clientId === 'divers' ? '#clients divers (Clients Camion)' : 'Client Comptoir',
+        phone: null,
+        ice: null,
+        address: null,
+        balance: balanceDue,
+        prix_type: 'detail',
+        notes: null,
+        is_active: true,
+        created_at: now.toISOString(),
+        updated_at: now.toISOString(),
+      }
+
+  const fallbackSeller: Seller = {
+    id: sellerCtx.sellerId,
+    agency_id: sellerCtx.agencyId,
+    full_name: sellerCtx.sellerName,
+    seller_code: sellerCtx.sellerCode,
+    phone: '0536 60 00 45',
+  }
+
+  const saleId = `sale-${Date.now()}`
+  const mappedSaleItems: SaleItem[] = input.items.map((it, idx) => {
+    const meta = resolvePosArticleMeta(it.productId, undefined, it.unitPrice)
+    return {
+      id: `item-${idx}-${Date.now()}`,
+      sale_id: saleId,
+      product_id: it.productId,
+      quantity: it.quantity,
+      unit_price: it.unitPrice,
+      discount: it.discount,
+      total: it.totalLine || it.quantity * it.unitPrice,
+      product: {
+        code: meta.code,
+        designation: meta.designation,
+        ref: meta.ref,
+      },
+    }
+  })
+
+  await deductSharedTruckStockForSale(
+    sellerCtx.sellerCode,
+    mappedSaleItems.map((mi) => ({
+      productId: mi.product_id,
+      code: mi.product?.code,
+      designation: mi.product?.designation,
+      unitPrice: mi.unit_price,
+      quantity: mi.quantity,
+    }))
+  )
+
+  const sharedSaved = await recordSharedPosSaleAndClientBalance({
+    saleId,
+    invoiceNumber,
+    idempotencyKey: key || null,
+    sellerCode: sellerCtx.sellerCode,
+    sellerName: sellerCtx.sellerName,
+    clientId: fallbackClient.id,
+    clientCode: fallbackClient.code,
+    clientName: fallbackClient.name,
+    paymentMethod: input.paymentMethod,
+    checkNumber: input.checkNumber || null,
+    dueDate: input.dueDate || null,
+    items: mappedSaleItems.map((mi) => ({
+      code: mi.product?.code || mi.product_id,
+      ref: mi.product?.ref || null,
+      designation: mi.product?.designation || mi.product_id,
+      prix: mi.unit_price,
+      qte: mi.quantity,
+      total: mi.total,
+    })),
+    total: finalTotal,
+    received: regAmount,
+    balanceDue,
+    casiersDelivered: input.casiersDelivered ?? 0,
+    casiersReturned: input.casiersReturned ?? 0,
+    createdAt: now.toISOString(),
+  })
+
+  if (input.requireRemotePersistence && !sharedSaved) {
+    throw new Error('Impossible d\'enregistrer la vente sur le serveur (Supabase et stockage partagé indisponibles)')
+  }
+
+  const invoice: Invoice = {
+    id: saleId,
+    invoice_number: invoiceNumber,
+    header: 'Central Danone *Depositaire Rif *',
+    seller: fallbackSeller,
+    client: fallbackClient,
+    items: mappedSaleItems,
+    payment: {
+      method: input.paymentMethod,
+      regAmount,
+      checkNumber: input.checkNumber || null,
+      dueDate: input.dueDate || null,
+      total: finalTotal,
+      balanceDue,
+    },
+    total: finalTotal,
+    discount,
+    reg_amount: regAmount,
+    balance_due: balanceDue,
+    payment_method: input.paymentMethod,
+    check_number: input.checkNumber || null,
+    due_date: input.dueDate || null,
+    signature: input.signature || null,
+    casiers_delivered: input.casiersDelivered ?? 0,
+    casiers_returned: input.casiersReturned ?? 0,
+    casiers_balance_after:
+      (fallbackClient.casiers_balance ?? 0) +
+      ((input.casiersDelivered ?? 0) - (input.casiersReturned ?? 0)),
+    created_at: now.toISOString(),
+  }
+
+  if (key) {
+    cleanupOldIdempotencyKeys()
+    PROCESSED_IDEMPOTENCY_MAP.set(key, { invoice, timestamp: Date.now() })
+  }
+
+  revalidatePath('/sales')
+  revalidatePath('/sales/new')
+  revalidatePath('/invoices')
+
+  return invoice
+}
+
+export async function getSaleById(id: string): Promise<Invoice | null> {
+  try {
+    const supabase = await createClient()
+
+    const { data: sale, error: saleError } = await supabase
+      .from('sales')
+      .select(
+        `
+        id,
+        invoice_number,
+        total,
+        discount,
+        reg_amount,
+        payment_method,
+        check_number,
+        due_date,
+        created_at,
+        seller:profiles!seller_id(full_name, seller_code, phone),
+        client:clients!client_id(id, name, code, phone, ice, address, balance, prix_type, sector:sectors!sector_id(id, code, name))
+      `
+      )
+      .eq('id', id)
+      .single()
+
+    if (!saleError && sale) {
+      const { data: items, error: itemsError } = await supabase
+        .from('sale_items')
+        .select(
+          `
+          id,
+          sale_id,
+          product_id,
+          quantity,
+          unit_price,
+          discount,
+          total,
+          product:products!product_id(code, designation, ref)
+        `
+        )
+        .eq('sale_id', id)
+
+      if (!itemsError) {
+        const sellerRecord = asRecord(sale.seller)
+        const mappedSeller: Seller = {
+          id: '',
+          agency_id: '',
+          full_name: asString(sellerRecord.full_name),
+          seller_code: asString(sellerRecord.seller_code),
+          phone: asString(sellerRecord.phone) || null,
+        }
+
+        const clientRecord = asRecord(sale.client)
+        const sectorRecord = asRecord(clientRecord.sector)
+        const mappedClient: Client = {
+          id: asString(clientRecord.id) || '',
+          agency_id: '',
+          sector_id: asString(sectorRecord.id) || null,
+          code: asString(clientRecord.code),
+          name: asString(clientRecord.name),
+          phone: asString(clientRecord.phone) || null,
+          ice: asString(clientRecord.ice) || null,
+          address: asString(clientRecord.address) || null,
+          balance: toNum(clientRecord.balance),
+          prix_type: (asString(clientRecord.prix_type, 'detail') as Client['prix_type']),
+          notes: null,
+          is_active: true,
+          created_at: '',
+          updated_at: '',
+          sector: sectorRecord.id
+            ? {
+                id: asString(sectorRecord.id),
+                code: asString(sectorRecord.code),
+                name: asString(sectorRecord.name),
+              }
+            : null,
+        }
+
+        const mappedItems: SaleItem[] = (items || []).map((item) => {
+          const productRecord = asRecord(item.product)
+          return {
+            id: item.id,
+            sale_id: item.sale_id,
+            product_id: item.product_id,
+            quantity: item.quantity,
+            unit_price: toNum(item.unit_price),
+            discount: toNum(item.discount, 0),
+            total: toNum(item.total),
+            product: productRecord.id
+              ? {
+                  code: asString(productRecord.code),
+                  designation: asString(productRecord.designation),
+                  ref: asString(productRecord.ref) || null,
+                }
+              : null,
+          }
+        })
+
+        return {
+          id: sale.id,
+          invoice_number: sale.invoice_number,
+          header: 'Central Danone *Depositaire Rif *',
+          seller: mappedSeller,
+          client: mappedClient,
+          items: mappedItems,
+          payment: {
+            method: sale.payment_method as PaymentMethod,
+            regAmount: toNum(sale.reg_amount),
+            checkNumber: asString(sale.check_number) || null,
+            dueDate: asString(sale.due_date) || null,
+            total: toNum(sale.total),
+            balanceDue: toNum(sale.total) - toNum(sale.reg_amount),
+          },
+          total: toNum(sale.total),
+          discount: toNum(sale.discount, 0),
+          reg_amount: toNum(sale.reg_amount),
+          balance_due: toNum(sale.total) - toNum(sale.reg_amount),
+          payment_method: sale.payment_method as PaymentMethod,
+          check_number: asString(sale.check_number) || null,
+          due_date: asString(sale.due_date) || null,
+          created_at: sale.created_at,
+        }
+      }
+    }
+  } catch {
+    // fallback to shared POS sales
+  }
+
+  const tickets = await readSharedPosSales()
+  const ticket = tickets.find((t) => String(t.saleId) === id || String(t.id) === id)
+  if (!ticket) return null
+
+  const ctx = await resolvePosSellerContext()
+  const method = (String(ticket.paymentMode || 'ESPECE') as PaymentMethod)
+  const total = Number(ticket.total || 0)
+  const regAmount = Number(ticket.received ?? total)
+  const balanceDue = Math.max(0, total - regAmount)
+
+  return {
+    id: String(ticket.saleId || ticket.id),
+    invoice_number: String(ticket.id),
+    header: 'Central Danone *Depositaire Rif *',
+    seller: {
+      id: ctx.sellerId,
+      agency_id: ctx.agencyId,
+      full_name: ctx.sellerName,
+      seller_code: String(ticket.sellerCode || ctx.sellerCode),
+      phone: null,
+    },
+    client: {
+      id: String(ticket.clientId || 'divers'),
+      agency_id: ctx.agencyId,
+      sector_id: null,
+      code: String(ticket.clientCode || ticket.clientId || '999'),
+      name: String(ticket.client || 'Client'),
+      phone: null,
+      ice: null,
+      address: null,
+      balance: balanceDue,
+      prix_type: 'detail',
+      notes: null,
+      is_active: true,
+      created_at: String(ticket.createdAt || ''),
+      updated_at: String(ticket.createdAt || ''),
+      sector: null,
+    },
+    items: (Array.isArray(ticket.items) ? ticket.items : []).map((it: any, idx: number) => ({
+      id: `item-${idx}`,
+      sale_id: String(ticket.saleId || ticket.id),
+      product_id: `prod-${it.code}`,
+      quantity: Number(it.qte || 0),
+      unit_price: Number(it.prix || 0),
+      discount: 0,
+      total: Number(it.total || 0),
+      product: {
+        code: String(it.code || ''),
+        designation: String(it.designation || it.code || ''),
+        ref: it.ref ? String(it.ref) : null,
+      },
+    })),
+    payment: {
+      method,
+      regAmount,
+      checkNumber: ticket.checkNumber ? String(ticket.checkNumber) : null,
+      dueDate: ticket.dueDate ? String(ticket.dueDate) : null,
+      total,
+      balanceDue,
+    },
+    total,
+    discount: 0,
+    reg_amount: regAmount,
+    balance_due: balanceDue,
+    payment_method: method,
+    check_number: ticket.checkNumber ? String(ticket.checkNumber) : null,
+    due_date: ticket.dueDate ? String(ticket.dueDate) : null,
+    created_at: String(ticket.createdAt || new Date().toISOString()),
+  }
+}
+
+export async function getSales() {
+  try {
+    const supabase = await createClient()
+
+    const { data, error } = await supabase
+      .from('sales')
+      .select(
+        `
+        id,
+        invoice_number,
+        total,
+        discount,
+        reg_amount,
+        payment_method,
+        check_number,
+        due_date,
+        created_at,
+        client:clients!client_id(name, code),
+        seller:profiles!seller_id(full_name)
+      `
+      )
+      .order('created_at', { ascending: false })
+
+    if (!error && data && data.length > 0) {
+      return data
+    }
+  } catch {
+    // fallback to shared POS sales
+  }
+
+  const ctx = await resolvePosSellerContext()
+  const tickets = await readSharedPosSales(ctx.sellerCode)
+  return tickets.map((t) => ({
+    id: String(t.saleId || t.id),
+    invoice_number: String(t.id),
+    total: Number(t.total || 0),
+    discount: 0,
+    reg_amount: Number(t.received ?? t.total ?? 0),
+    payment_method: String(t.paymentMode || 'ESPECE'),
+    check_number: t.checkNumber || null,
+    due_date: t.dueDate || null,
+    created_at: String(t.createdAt || new Date().toISOString()),
+    client: { name: String(t.client || 'Client'), code: String(t.clientCode || '999') },
+    seller: { full_name: ctx.sellerName },
+  }))
+}
+
+let salesSupabaseCooldownUntil = 0
+
+export async function getSalesHistory(startDate?: string, endDate?: string) {
+  if (Date.now() >= salesSupabaseCooldownUntil) {
+    try {
+      const supabase = await createClient()
+
+      let query = supabase
+        .from('sales')
+        .select(
+          `
+          id,
+          invoice_number,
+          total,
+          created_at,
+          client:clients!client_id(name, code, address, notes),
+          seller:profiles!seller_id(full_name, seller_code)
+        `
+        )
+        .order('created_at', { ascending: false })
+
+      if (startDate) {
+        query = query.gte('created_at', `${startDate}T00:00:00`)
+      }
+      if (endDate) {
+        query = query.lte('created_at', `${endDate}T23:59:59`)
+      }
+
+      const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
+        setTimeout(() => resolve({ data: null, error: new Error('timeout') }), 350)
+      )
+
+      const { data, error } = await Promise.race([query, timeoutPromise])
+
+      if (!error && data && data.length > 0) {
+        return data
+      }
+      salesSupabaseCooldownUntil = Date.now() + 60000
+    } catch {
+      salesSupabaseCooldownUntil = Date.now() + 60000
+    }
+  }
+
+  // Fallback to shared POS sales file
+  const ctx = await resolvePosSellerContext()
+  const tickets = await readSharedPosSales(ctx.sellerCode)
+  return tickets
+    .filter((t) => {
+      const d = String(t.createdAt || '').slice(0, 10)
+      if (startDate && d && d < startDate) return false
+      if (endDate && d && d > endDate) return false
+      return true
+    })
+    .map((t) => ({
+      id: String(t.saleId || t.id),
+      invoice_number: String(t.id),
+      total: Number(t.total || 0),
+      created_at: String(t.createdAt || new Date().toISOString()),
+      client: {
+        name: String(t.client || 'Client'),
+        code: String(t.clientCode || t.clientId || '999'),
+        address: null,
+        notes: null,
+      },
+      seller: {
+        full_name: ctx.sellerName,
+        seller_code: ctx.sellerCode,
+      },
+    }))
+}
+
+export async function getFinancialMovements(startDate?: string, endDate?: string) {
+  try {
+    const supabase = await createClient()
+
+    let query = supabase
+      .from('financial_movements')
+      .select('*')
+      .order('date', { ascending: true })
+
+    if (startDate) {
+      query = query.gte('date', `${startDate}T00:00:00`)
+    }
+    if (endDate) {
+      query = query.lte('date', `${endDate}T23:59:59`)
+    }
+
+    const { data, error } = await query
+
+    if (!error && data && data.length > 0) {
+      const rows = data as Record<string, unknown>[]
+      let cumulative = 0
+      return rows.map((row) => {
+        const amount = toNum(row.amount)
+        cumulative += amount
+        return {
+          id: String(row.id),
+          type: String(row.type ?? ''),
+          amount,
+          description: row.description ? String(row.description) : null,
+          reference_id: row.reference_id ? String(row.reference_id) : null,
+          reference_type: row.reference_type ? String(row.reference_type) : null,
+          date: String(row.date ?? ''),
+          created_at: String(row.created_at ?? ''),
+          solde: cumulative,
+        }
+      })
+    }
+  } catch {
+    // fallback to shared POS sales + operations
+  }
+
+  const ctx = await resolvePosSellerContext()
+  const [tickets, ops] = await Promise.all([
+    readSharedPosSales(ctx.sellerCode),
+    readSharedPosOperations(ctx.sellerCode),
+  ])
+
+  const combined: Array<{
+    id: string
+    type: string
+    amount: number
+    description: string | null
+    reference_id: string | null
+    reference_type: string | null
+    date: string
+    created_at: string
+  }> = []
+
+  for (const t of tickets) {
+    const dt = String(t.createdAt || new Date().toISOString())
+    const dOnly = dt.slice(0, 10)
+    if (startDate && dOnly < startDate) continue
+    if (endDate && dOnly > endDate) continue
+    const rec = Number(t.received ?? t.total ?? 0)
+    if (rec > 0) {
+      combined.push({
+        id: `mvt-${t.id}`,
+        type: 'VENTE',
+        amount: rec,
+        description: `Vente ${t.id} — ${t.client || 'Client'} (${t.paymentMode || 'ESPECE'})`,
+        reference_id: String(t.id),
+        reference_type: 'SALE',
+        date: dt,
+        created_at: dt,
+      })
+    }
+  }
+
+  for (const op of ops) {
+    const dOnly = String(op.date || op.createdAt).slice(0, 10)
+    if (startDate && dOnly < startDate) continue
+    if (endDate && dOnly > endDate) continue
+    const signedAmount =
+      op.opType === 'EXPENSE' || op.opType === 'RETURN'
+        ? -Math.abs(Number(op.amount || 0))
+        : Math.abs(Number(op.amount || 0))
+    combined.push({
+      id: op.id,
+      type: op.opType,
+      amount: signedAmount,
+      description: op.label || op.category || op.opType,
+      reference_id: op.id,
+      reference_type: op.opType,
+      date: op.createdAt,
+      created_at: op.createdAt,
+    })
+  }
+
+  combined.sort((a, b) => a.date.localeCompare(b.date))
+  let cumulative = 0
+  return combined.map((row) => {
+    cumulative += row.amount
+    return { ...row, solde: cumulative }
+  })
+}

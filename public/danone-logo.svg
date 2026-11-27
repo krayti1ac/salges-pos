@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 100" width="240" height="100">
+  <!-- CENTRALE text -->
+  <text x="120" y="32" font-family="'Segoe UI', Arial, sans-serif" font-size="20" font-weight="900" fill="#0077b6" text-anchor="middle" letter-spacing="3">CENTRALE</text>
+  
+  <!-- Arabic text سنترال -->
+  <text x="120" y="47" font-family="'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#0077b6" text-anchor="middle">ســنـــتــــرال</text>
+  
+  <!-- DANONE text -->
+  <text x="120" y="74" font-family="'Segoe UI', Arial, sans-serif" font-size="30" font-weight="900" fill="#03045e" text-anchor="middle" letter-spacing="2">DANONE</text>
+  
+  <!-- Red smile curve -->
+  <path d="M 65 82 Q 120 96 175 82" stroke="#e63946" stroke-width="4.5" fill="none" stroke-linecap="round" />
+</svg>
+

@@ -1,0 +1,111 @@
+-- ============================================================
+-- Migration: create_sale_rpc
+-- Purpose: Creates the atomic create_sale() RPC function
+--          and a sequence for invoice numbering.
+-- Run this in Supabase SQL Editor (or via supabase db push).
+-- ============================================================
+
+-- 1. Create sequence for invoice numbers
+CREATE SEQUENCE IF NOT EXISTS public.invoice_number_seq
+  START WITH 1000000
+  INCREMENT BY 1
+  MINVALUE 1000000
+  OWNED BY NOTHING;
+
+-- 2. Atomic RPC: creates a sale and all related records in one transaction
+CREATE OR REPLACE FUNCTION public.create_sale(
+  p_client_id     UUID,
+  p_seller_id     UUID,
+  p_payment_method TEXT,
+  p_reg_amount    NUMERIC,
+  p_items         JSONB,   -- array of {productId, quantity}
+  p_discount      NUMERIC DEFAULT 0
+)
+RETURNS JSON
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_sale_id        UUID;
+  v_invoice_number TEXT;
+  v_total          NUMERIC := 0;
+  v_item           JSONB;
+  v_product        RECORD;
+  v_stock_after    INTEGER;
+BEGIN
+  -- Lock all involved products to prevent race conditions
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
+    SELECT id, stock, price, discount INTO v_product
+    FROM public.products
+    WHERE id = (v_item->>'productId')::UUID
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'المنتج % غير موجود', v_item->>'productId';
+    END IF;
+
+    IF v_product.stock < (v_item->>'quantity')::INTEGER THEN
+      RAISE EXCEPTION 'الكمية المطلوبة من المنتج % تتجاوز المخزون المتاح (%)',
+        v_item->>'productId', v_product.stock;
+    END IF;
+
+    v_total := v_total + v_product.price * (v_item->>'quantity')::INTEGER;
+  END LOOP;
+
+  -- Generate invoice number from sequence
+  v_invoice_number := 'N: ' || nextval('public.invoice_number_seq');
+
+  -- Insert sale
+  INSERT INTO public.sales (client_id, seller_id, total, discount, reg_amount, payment_method, invoice_number)
+  VALUES (p_client_id, p_seller_id, v_total, p_discount, p_reg_amount, p_payment_method, v_invoice_number)
+  RETURNING id INTO v_sale_id;
+
+  -- Insert sale items and update stock
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
+    INSERT INTO public.sale_items (sale_id, product_id, quantity, price, subtotal)
+    VALUES (
+      v_sale_id,
+      (v_item->>'productId')::UUID,
+      (v_item->>'quantity')::INTEGER,
+      (SELECT price FROM public.products WHERE id = (v_item->>'productId')::UUID),
+      (SELECT price FROM public.products WHERE id = (v_item->>'productId')::UUID) * (v_item->>'quantity')::INTEGER
+    );
+
+    -- Update stock
+    UPDATE public.products
+    SET stock = stock - (v_item->>'quantity')::INTEGER
+    WHERE id = (v_item->>'productId')::UUID;
+
+    -- Log stock movement
+    INSERT INTO public.stock_movements (product_id, type, quantity, reference_id, notes)
+    VALUES (
+      (v_item->>'productId')::UUID,
+      'sale',
+      (v_item->>'quantity')::INTEGER,
+      v_sale_id,
+      'فاتورة ' || v_invoice_number
+    );
+  END LOOP;
+
+  -- Update client balance if credit or partial
+  IF p_payment_method = 'credit' OR v_total > p_reg_amount THEN
+    UPDATE public.clients
+    SET balance = balance + (v_total - p_reg_amount)
+    WHERE id = p_client_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'id',             v_sale_id,
+    'invoice_number', v_invoice_number,
+    'total',          v_total,
+    'reg_amount',     p_reg_amount,
+    'payment_method', p_payment_method,
+    'client_id',      p_client_id,
+    'seller_id',      p_seller_id,
+    'created_at',     now()
+  );
+END;
+$$;
+
+-- Grant execute to authenticated and anon roles (adjust for your setup)
+GRANT EXECUTE ON FUNCTION public.create_sale(UUID, UUID, TEXT, NUMERIC, JSONB, NUMERIC)
+  TO authenticated, anon;

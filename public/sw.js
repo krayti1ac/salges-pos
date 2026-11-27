@@ -1,0 +1,116 @@
+// SALGES Mobile POS - Production Offline Service Worker v4.0
+const CACHE_NAME = 'salges-pos-v4';
+const OFFLINE_URL = '/offline.html';
+
+const PRECACHE_ASSETS = [
+  '/',
+  OFFLINE_URL,
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/danone-logo.svg',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
+        console.warn('[SW] Precache partial error:', err);
+      });
+    })
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => {
+      return Promise.all(
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
+      );
+    })
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+
+  // Skip non-GET requests and Next.js HMR/WebSocket
+  if (req.method !== 'GET' || url.pathname.startsWith('/_next/webpack-hmr')) {
+    return;
+  }
+
+  // Handle navigation requests (HTML pages)
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cachedPage = await cache.match(req);
+        if (cachedPage) return cachedPage;
+        const offlinePage = await cache.match(OFFLINE_URL);
+        return offlinePage || new Response('Hors-ligne', { status: 503 });
+      })
+    );
+    return;
+  }
+
+  // Cache static assets (CSS, JS, Fonts, Images)
+  if (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.match(/\.(png|jpg|jpeg|svg|webp|woff2|woff|ttf|css|js)$/)
+  ) {
+    event.respondWith(
+      caches.match(req).then((cachedResponse) => {
+        if (cachedResponse) {
+          // Fetch updated version in background
+          fetch(req)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.status === 200) {
+                caches.open(CACHE_NAME).then((c) => c.put(req, networkResponse));
+              }
+            })
+            .catch(() => {});
+          return cachedResponse;
+        }
+
+        return fetch(req)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const copy = networkResponse.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+            }
+            return networkResponse;
+          })
+          .catch(() => new Response('', { status: 504 }));
+      })
+    );
+    return;
+  }
+
+  // Network-first for everything else
+  event.respondWith(
+    fetch(req).catch(async () => {
+      const cached = await caches.match(req);
+      return cached || new Response('Offline', { status: 503 });
+    })
+  );
+});
+
+// Background sync trigger
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'sync-pending-sales') {
+    event.waitUntil(
+      self.clients.matchAll().then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({ type: 'TRIGGER_BACKGROUND_SYNC' });
+        });
+      })
+    );
+  }
+});
