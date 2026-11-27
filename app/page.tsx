@@ -25,6 +25,7 @@ import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import PdaHeader from "@/components/layout/PdaHeader";
 import type { Translations } from "@/lib/i18n/translations";
+import { APP_VERSION } from "@/lib/app-version";
 
 type TranslationKey = keyof Translations;
 
@@ -277,7 +278,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <span className="shrink-0 rounded-xl bg-sky-50 border border-sky-200 px-2.5 py-1 text-[10px] font-extrabold text-[#0059b3] font-mono">
-            PDA PRO
+            PDA v{APP_VERSION}
           </span>
         </div>
 

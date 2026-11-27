@@ -8,6 +8,7 @@ import { useLanguage } from "@/lib/context/LanguageContext";
 import LanguageToggle from "@/components/common/LanguageToggle";
 import { getAuthorizedAgenciesForUser, authenticateSeller } from "@/lib/actions/clients";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
+import { APP_VERSION, APP_BUILD_NUMBER, APP_VERSION_UPDATED_AT } from "@/lib/app-version";
 
 interface AgencyOption {
   id: string;
@@ -207,6 +208,42 @@ export default function LoginView() {
     }
   };
 
+  const handleCheckUpdate = async () => {
+    try {
+      const res = await fetch("/api/version", { cache: "no-store" });
+      if (res.ok) {
+        const remote = (await res.json()) as {
+          version?: string;
+          build?: number;
+          updatedAt?: string;
+        };
+        if (
+          remote?.version &&
+          (remote.version !== APP_VERSION || Number(remote.build || 0) > APP_BUILD_NUMBER)
+        ) {
+          if (typeof window !== "undefined" && "caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            await reg?.update();
+          }
+          window.location.reload();
+          return;
+        }
+      }
+    } catch {
+      // fallback to local version info modal
+    }
+
+    setInfoModalMessage(
+      isAr
+        ? `تطبيق SALGES Mobile v${APP_VERSION} (بناء #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT}) محدّث إلى آخر إصدار.`
+        : `SALGES Mobile v${APP_VERSION} (Build #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT}) est à jour.`
+    );
+  };
+
   // Filter agencies for the modal
   const filteredAgencies = agencies.filter((a) => {
     if (!searchAgency.trim()) return true;
@@ -222,7 +259,12 @@ export default function LoginView() {
       {/* Top App Bar */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-4 py-3 shadow-2xs border-b border-zinc-100">
         <div className="flex items-center gap-3">
-          <span className="text-lg font-bold text-zinc-900">V102.7</span>
+          <span
+            className="text-lg font-bold text-zinc-900 font-mono"
+            title={`Build #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT}`}
+          >
+            v{APP_VERSION}
+          </span>
           <LanguageToggle />
         </div>
 
@@ -240,13 +282,9 @@ export default function LoginView() {
           {/* Device / Update Icon Button */}
           <button
             type="button"
-            onClick={() =>
-              setInfoModalMessage(
-                isAr
-                  ? "تطبيق SALGES Mobile V102.7 محدّث إلى آخر إصدار."
-                  : "SALGES Mobile V102.7 est à jour."
-              )
-            }
+            onClick={() => {
+              void handleCheckUpdate();
+            }}
             title={isAr ? "تحديث التطبيق" : "Mise à jour"}
             className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 active:scale-95 transition cursor-pointer"
           >

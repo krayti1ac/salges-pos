@@ -14,6 +14,7 @@ import { useLanguage } from "@/lib/context/LanguageContext";
 import LanguageToggle from "@/components/common/LanguageToggle";
 import { getAgenciesForLogin } from "@/lib/actions/clients";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
+import { APP_VERSION, APP_BUILD_NUMBER, APP_VERSION_UPDATED_AT } from "@/lib/app-version";
 
 const DEFAULT_DEVICE_ID = "f90e37894f10b642ve";
 const PRINTER_STORAGE_KEY = "salges_pos_printer_config";
@@ -441,7 +442,7 @@ export default function MobileSettingsPage() {
               <div className="rounded border border-dashed border-zinc-300 bg-zinc-50 p-3 font-mono text-xs text-zinc-800 space-y-1">
                 <p className="text-center font-bold text-sm">SALGES.COM</p>
                 <p className="text-center text-[11px] text-zinc-500">
-                  {isAr ? "الإصدار 102.7" : "Version 102.7"} · {printerConfig.printerModel} ({printerConfig.printMode})
+                  {isAr ? `الإصدار v${APP_VERSION}` : `Version v${APP_VERSION}`} · {printerConfig.printerModel} ({printerConfig.printMode})
                 </p>
                 <hr className="border-dashed border-zinc-300 my-1.5" />
                 <p>
@@ -504,7 +505,7 @@ export default function MobileSettingsPage() {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-md mx-auto px-4 pt-2 pb-8 space-y-5">
-        {/* Top Brand Card: SALGES.COM Version 102.7 */}
+        {/* Top Brand Card: SALGES.COM Dynamic Version */}
         <div className="rounded-2xl bg-white p-4 shadow-2xs border border-zinc-100 flex items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0284c7] via-[#2563eb] to-[#6d28d9] text-white font-black text-[11px] tracking-tight shadow-xs">
             SALGES
@@ -513,8 +514,10 @@ export default function MobileSettingsPage() {
             <h2 className="text-lg font-bold tracking-tight text-[#0b57d0]">
               SALGES.COM
             </h2>
-            <p className="text-xs font-medium text-zinc-500 mt-0.5">
-              {isAr ? "الإصدار 102.7" : "Version 102.7"}
+            <p className="text-xs font-medium text-zinc-500 mt-0.5 font-mono">
+              {isAr
+                ? `الإصدار v${APP_VERSION} (بناء #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT})`
+                : `Version v${APP_VERSION} (Build #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT})`}
             </p>
           </div>
         </div>

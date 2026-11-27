@@ -36,7 +36,7 @@ export function proxy(req: NextRequest) {
   }
 
   if (pathname.startsWith('/api')) {
-    if (pathname.startsWith('/api/auth')) return NextResponse.next()
+    if (pathname.startsWith('/api/auth') || pathname === '/api/version') return NextResponse.next()
     // Telegram webhooks may use their own secret; allow through here and enforce in-route when configured.
     if (pathname === '/api/telegram/alert') return NextResponse.next()
     return session ? NextResponse.next() : unauthorizedApiResponse()

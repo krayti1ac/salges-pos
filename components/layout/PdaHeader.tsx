@@ -25,6 +25,7 @@ import {
   syncPendingSales,
   initializeOfflineData,
 } from "@/lib/offline/syncManager";
+import { APP_VERSION, APP_BUILD_NUMBER } from "@/lib/app-version";
 
 export default function PdaHeader() {
   const { seller, agency, logout } = useSeller();
@@ -143,6 +144,9 @@ export default function PdaHeader() {
                 </p>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   {agency?.name || "SALGES Danone"} (#{shortSellerCode})
+                </p>
+                <p className="text-[10px] font-mono text-sky-700 mt-0.5">
+                  v{APP_VERSION} • Build #{APP_BUILD_NUMBER}
                 </p>
               </div>
               <button
