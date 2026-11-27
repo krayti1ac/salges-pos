@@ -1,6 +1,6 @@
 {
   "name": "salges-mobile-pos",
-  "version": "3.0.1",
+  "version": "3.0.3",
   "private": true,
   "scripts": {
     "prepare": "node scripts/auto-version.mjs --install-hook",
@@ -15,7 +15,8 @@
     "version:auto": "node scripts/auto-version.mjs",
     "version:patch": "node scripts/auto-version.mjs --patch",
     "version:minor": "node scripts/auto-version.mjs --minor",
-    "version:major": "node scripts/auto-version.mjs --major"
+    "version:major": "node scripts/auto-version.mjs --major",
+    "icons:generate": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

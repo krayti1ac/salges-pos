@@ -1,8 +1,16 @@
 {
-  "version": "3.0.1",
-  "build": 2,
+  "version": "3.0.3",
+  "build": 4,
   "updatedAt": "2026-11-27",
   "history": [
+    {
+      "version": "3.0.3",
+      "build": 4,
+      "bumpType": "patch",
+      "date": "2026-11-27",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+    },
     {
       "version": "3.0.1",
       "build": 2,
@@ -158,8 +166,8 @@
       "lines": 696
     },
     "app/layout.tsx": {
-      "hash": "3fdadce72fc88502a6d478ceb6b7a98bf51f80dc1c8a29edff061951ee5deed2",
-      "lines": 64
+      "hash": "84a978c2e993645c64f4b8dd5b1e69ce850a1b53a9f1e00c82ae218a9ffccdf9",
+      "lines": 74
     },
     "app/loading.tsx": {
       "hash": "13b59d5baa0d5d2df86fa5164be44b6617c386f722838fa781980b9c071d6859",
@@ -278,7 +286,7 @@
       "lines": 114
     },
     "components/pwa/SWRegistrar.tsx": {
-      "hash": "edc5653f1eb578c5de3f1756bc256af6f2a3e8e5a4655686d5d68d442fc0a968",
+      "hash": "2afdbe372a7923d27f38c9591f5fa8263a12b34292f76da2721855e37699402b",
       "lines": 90
     },
     "components/qr-scanner.tsx": {
@@ -514,7 +522,7 @@
       "lines": 6
     },
     "proxy.ts": {
-      "hash": "413e187fa3c4dae0473167b783ccfe40e83cede1c341d7451bc60ed8947fd77b",
+      "hash": "3c26f3a6107adc691859e64a55e16f9cffe2ef7bc7418068b6670f6fd7aae150",
       "lines": 51
     },
     "vercel.json": {
@@ -522,7 +530,7 @@
       "lines": 6
     },
     "package.json#config": {
-      "hash": "df106468e737b42369c5a7b10ac126a52a82dc4edc188cc4355f2f00629a2496",
+      "hash": "8ed0c5310771b8fda0e1e3c1fce92346df12d94f5e7c4595edae3140b6543194",
       "lines": 1
     }
   }

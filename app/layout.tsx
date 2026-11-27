@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/lib/context/LanguageContext";
 import { ThemeProvider } from "@/lib/context/ThemeContext";
 import { Toaster } from "sonner";
 import SWRegistrar from "@/components/pwa/SWRegistrar";
+import { APP_VERSION } from "@/lib/app-version";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -22,6 +23,15 @@ export const metadata: Metadata = {
   title: "SALGES - المنظومة الذكية للتوزيع والمبيعات",
   description: "SALGES ERP & Mobile POS — Système intelligent de gestion des ventes et distribution",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: `/icon.svg?v=${APP_VERSION}`, type: "image/svg+xml" },
+      { url: `/icon-192.png?v=${APP_VERSION}`, sizes: "192x192", type: "image/png" },
+      { url: `/icon-512.png?v=${APP_VERSION}`, sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: `/favicon.ico?v=${APP_VERSION}`,
+    apple: `/apple-touch-icon.png?v=${APP_VERSION}`,
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

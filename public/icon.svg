@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="posBgGrad" x1="32" y1="20" x2="480" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+    <radialGradient id="posGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 100) rotate(45) scale(310)">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#7DD3FC" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="posRim" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.22" />
+    </linearGradient>
+  </defs>
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#posBgGrad)" />
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#posGlow)" />
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="none" stroke="url(#posRim)" stroke-width="5" />
+  <g transform="translate(256 256) scale(0.84) translate(-256 -256)">
+    <rect x="144" y="68" width="224" height="376" rx="38" fill="#FFFFFF" />
+    <rect x="226" y="84" width="60" height="10" rx="5" fill="#94A3B8" />
+    <rect x="166" y="108" width="180" height="268" rx="18" fill="#0F172A" />
+    <rect x="192" y="138" width="128" height="18" rx="9" fill="#38BDF8" />
+    <rect x="192" y="172" width="92" height="14" rx="7" fill="#7DD3FC" />
+    <circle cx="256" cy="276" r="52" fill="#10B981" />
+    <path d="M232 276L249 293L282 258" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="256" cy="410" r="14" fill="#2563EB" />
+  </g>
+</svg>

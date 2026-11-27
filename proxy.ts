@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { SELLER_SESSION_COOKIE, verifySellerSessionToken } from '@/lib/auth/seller-session'
 
