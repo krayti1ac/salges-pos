@@ -6,6 +6,7 @@ import {
   adjustSharedTruckStockMovement,
   DEFAULT_TRUCK_CATALOG,
   getSharedSellerTruckItems,
+  getSharedYocomCatalog,
   resolvePosSellerContext,
 } from '@/lib/shared-truck-store'
 import type {
@@ -425,6 +426,49 @@ export async function getInventoryValuation(sellerId: string): Promise<Inventory
     totalStock: items.reduce((sum, i) => sum + i.stock, 0),
     items,
   }
+}
+
+export async function getExchangeCatalogProducts(sellerId?: string): Promise<TruckInventoryItem[]> {
+  const [truckItems, yocomCatalog] = await Promise.all([
+    getTruckInventory(sellerId || '11111111-1111-1111-1111-111111111105'),
+    getSharedYocomCatalog().catch(() => []),
+  ])
+  const byCode = new Map<string, TruckInventoryItem>()
+  for (const ti of truckItems) {
+    byCode.set(ti.product.code.toUpperCase(), ti)
+  }
+
+  const nowIso = new Date().toISOString()
+  for (const yp of yocomCatalog) {
+    const key = yp.code.toUpperCase()
+    if (!byCode.has(key)) {
+      byCode.set(key, {
+        id: `cat-${yp.code}`,
+        seller_id: sellerId || '105',
+        product_id: `prod-${yp.code}`,
+        stock: 0,
+        product: {
+          id: `prod-${yp.code}`,
+          code: yp.code,
+          designation: yp.designation,
+          pu: yp.pu,
+          ref: yp.ref,
+          packaging_qty: yp.packaging_qty || 12,
+          category: yp.category || 'DANONE',
+          image_url: null,
+          stock: 0,
+          valeur: 0,
+          agency_id: '11111111-0000-0000-0000-000000000105',
+          created_at: nowIso,
+          updated_at: nowIso,
+        },
+      })
+    }
+  }
+
+  return Array.from(byCode.values()).sort((a, b) =>
+    a.product.code.localeCompare(b.product.code, undefined, { numeric: true })
+  )
 }
 
 export async function getProductsForSelect() {

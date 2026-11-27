@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createSale } from '@/lib/actions/sales'
-import type { PaymentMethod, SaleItemInput } from '@/lib/types/sales'
+import type { PaymentMethod, SaleExchangeItemInput, SaleItemInput } from '@/lib/types/sales'
 import { requireSellerSessionApi } from '@/lib/auth/require-seller-session'
 import { getSharedFilePath, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
 import { resolvePosArticleMeta } from '@/lib/shared-truck-store'
@@ -19,6 +19,8 @@ export async function POST(req: Request) {
       paymentMethod,
       regAmount,
       discount,
+      exchangeItems,
+      exchangeTotal,
       checkNumber,
       dueDate,
       temporaryInvoiceNumber,
@@ -51,6 +53,28 @@ export async function POST(req: Request) {
       }
     })
 
+    const parsedExchangeItems: SaleExchangeItemInput[] = Array.isArray(exchangeItems)
+      ? exchangeItems
+          .filter((ex: Record<string, unknown>) => Number(ex?.quantity) > 0)
+          .map((ex: Record<string, unknown>) => {
+            const quantity = Number(ex.quantity)
+            const unitPrice = Number(ex.unitPrice) || 0
+            return {
+              productId: String(ex.productId || ex.code || ''),
+              code: ex.code ? String(ex.code) : undefined,
+              ref: ex.ref ? String(ex.ref) : null,
+              designation: ex.designation ? String(ex.designation) : undefined,
+              quantity,
+              unitPrice,
+              totalLine: Number.isFinite(Number(ex.totalLine))
+                ? Number(ex.totalLine)
+                : quantity * unitPrice,
+              reason: String(ex.reason || 'DLC / Périmé'),
+              dlcDate: ex.dlcDate ? String(ex.dlcDate) : null,
+            }
+          })
+      : []
+
     const idempotencyKey = queueId || temporaryInvoiceNumber
 
     const invoice = await createSale({
@@ -60,6 +84,8 @@ export async function POST(req: Request) {
       paymentMethod: (paymentMethod as PaymentMethod) || 'ESPECE',
       regAmount: Number(regAmount) || 0,
       discount: Number(discount) || 0,
+      exchangeItems: parsedExchangeItems,
+      exchangeTotal: Number(exchangeTotal) || 0,
       checkNumber: checkNumber || null,
       dueDate: dueDate || null,
       idempotencyKey,
@@ -105,6 +131,18 @@ export async function POST(req: Request) {
           }
         }),
         total: Number(invoice.total || 0),
+        grossTotal: Number(invoice.gross_total ?? invoice.total ?? 0),
+        exchangeTotal: Number(invoice.exchange_total ?? 0),
+        exchangeItems: (invoice.exchange_items || []).map((ex) => ({
+          code: ex.code,
+          ref: ex.ref || null,
+          designation: ex.designation,
+          prix: ex.unit_price,
+          qte: ex.quantity,
+          total: ex.total,
+          reason: ex.reason,
+          dlcDate: ex.dlc_date || null,
+        })),
         received: Number(invoice.reg_amount ?? regAmount ?? 0),
         balanceDue: Number(invoice.balance_due ?? 0),
         rendu: 0,

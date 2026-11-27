@@ -107,8 +107,23 @@ export default function ThermalReceipt({ open, onOpenChange, data }: ThermalRece
     for (const it of data.items) {
       msg += `▪ ${it.designation || it.code}\n   └ *${it.quantity}* × ${it.unitPrice.toFixed(2)} = *${it.total.toFixed(2)} DH*\n`
     }
+    const exTotal = Number(data.exchangeTotal || 0)
+    if ((data.exchangeItems && data.exchangeItems.length > 0) || exTotal > 0) {
+      msg += `━━━━━━━━━━━━━━━━━━━━\n`
+      msg += `♻️ *Change / Avaries déduits (-):*\n`
+      for (const ex of data.exchangeItems || []) {
+        msg += `▪ -${ex.designation || ex.code}\n   └ *-${ex.quantity}* × ${ex.unitPrice.toFixed(2)} = *-${ex.total.toFixed(2)} DH*${ex.reason ? ` (${ex.reason})` : ""}\n`
+      }
+    }
     msg += `━━━━━━━━━━━━━━━━━━━━\n`
-    msg += `💰 *TOTAL TTC:* *${data.total.toFixed(2)} DH*\n`
+    if (exTotal > 0) {
+      const brut = Number(data.grossTotal ?? data.total + exTotal)
+      msg += `🧾 *Total Brut:* ${brut.toFixed(2)} DH\n`
+      msg += `♻️ *Change Déduit:* -${exTotal.toFixed(2)} DH\n`
+      msg += `💰 *NET À PAYER:* *${data.total.toFixed(2)} DH*\n`
+    } else {
+      msg += `💰 *TOTAL TTC:* *${data.total.toFixed(2)} DH*\n`
+    }
     if (data.discount > 0) {
       msg += `🏷️ *Remise:* ${data.discount.toFixed(2)} DH\n`
     }
@@ -174,11 +189,37 @@ export default function ThermalReceipt({ open, onOpenChange, data }: ThermalRece
           </table>
 
           <div className="my-2 border-t border-dotted border-zinc-400" />
+          {(data.exchangeItems && data.exchangeItems.length > 0) || (data.exchangeTotal || 0) > 0 ? (
+            <div className="my-1.5 text-[11px] text-rose-700">
+              <div className="font-bold border-b border-rose-200 pb-0.5 mb-1">
+                {isAr ? "التبديل / التوالف المخصومة (-):" : "Change / Avaries deduits (-):"}
+              </div>
+              {(data.exchangeItems || []).map((ex, i) => (
+                <div key={i} className="flex justify-between gap-1">
+                  <span className="truncate">{ex.code} {ex.designation}</span>
+                  <span className="shrink-0 font-bold">-{ex.quantity} × {formatAmount(ex.unitPrice)} = -{formatAmount(ex.total)}</span>
+                </div>
+              ))}
+              <div className="my-1.5 border-t border-dotted border-zinc-400" />
+            </div>
+          ) : null}
           <div className="text-center font-bold text-sm">
             ****************************************
           </div>
+          {(data.exchangeTotal || 0) > 0 && (
+            <>
+              <div className="text-center font-bold text-xs text-zinc-600">
+                {isAr ? "المجموع قبل التبديل :" : "Total Brut :"} {formatAmount(data.grossTotal ?? data.total + (data.exchangeTotal || 0))}
+              </div>
+              <div className="text-center font-bold text-xs text-rose-700">
+                {isAr ? "قيمة التبديل المخصومة :" : "Change Deduit :"} -{formatAmount(data.exchangeTotal || 0)}
+              </div>
+            </>
+          )}
           <div className="text-center font-bold text-sm">
-            {isAr ? "المجموع :" : "Total :"} {formatAmount(data.total)}
+            {(data.exchangeTotal || 0) > 0
+              ? `${isAr ? "الصافي للأداء :" : "Net a Payer :"} ${formatAmount(data.total)}`
+              : `${isAr ? "المجموع :" : "Total :"} ${formatAmount(data.total)}`}
           </div>
           <div className="text-center font-bold text-xs">
             {isAr ? "مجموع الوحدات :" : "Total articles :"} {data.totalArticles}

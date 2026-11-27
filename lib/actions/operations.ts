@@ -443,40 +443,103 @@ export async function createExchange(input: {
 }
 
 export async function getExchanges() {
-  if (Date.now() < opsSupabaseCooldownUntil) return []
-  try {
-    const run = async () => {
-      const supabase = await createClient()
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
+  if (Date.now() >= opsSupabaseCooldownUntil) {
+    try {
+      const run = async () => {
+        const supabase = await createClient()
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
 
-      const { data, error } = await supabase
-        .from('product_exchanges')
-        .select(
+        const { data, error } = await supabase
+          .from('product_exchanges')
+          .select(
+            `
+            *,
+            returned_product:products!returned_product_id(code, designation),
+            replacement_product:products!replacement_product_id(code, designation),
+            client:clients!client_id(name, code)
           `
-          *,
-          returned_product:products!returned_product_id(code, designation),
-          replacement_product:products!replacement_product_id(code, designation),
-          client:clients!client_id(name, code)
-        `
-        )
-        .eq('seller_id', user?.id || '')
-        .order('created_at', { ascending: false })
+          )
+          .eq('seller_id', user?.id || '')
+          .order('created_at', { ascending: false })
 
-      if (error) return null
-      return (data as ProductExchange[]) || []
+        if (error) return null
+        return (data as ProductExchange[]) || []
+      }
+      const res = await Promise.race([
+        run(),
+        new Promise<null>((r) => setTimeout(() => r(null), 350)),
+      ])
+      if (res !== null && res.length > 0) return res
+      if (res === null) {
+        opsSupabaseCooldownUntil = Date.now() + 60000
+      }
+    } catch {
+      opsSupabaseCooldownUntil = Date.now() + 60000
     }
-    const res = await Promise.race([
-      run(),
-      new Promise<null>((r) => setTimeout(() => r(null), 350)),
-    ])
-    if (res !== null) return res
-    opsSupabaseCooldownUntil = Date.now() + 60000
-  } catch {
-    opsSupabaseCooldownUntil = Date.now() + 60000
   }
-  return []
+
+  // Fallback to shared POS operations (covers standalone exchanges + in-sale deducted exchanges)
+  try {
+    const sellerCtx = await resolvePosSellerContext()
+    const ops = await readSharedPosOperations(sellerCtx.sellerCode)
+    const exchangeOps = ops.filter((op) => op.opType === 'EXCHANGE')
+    const flattened: Array<Record<string, unknown>> = []
+
+    for (const op of exchangeOps) {
+      const opItems = Array.isArray(op.items) && op.items.length > 0 ? op.items : []
+      if (opItems.length === 0) {
+        flattened.push({
+          id: op.id,
+          seller_id: op.sellerId || sellerCtx.sellerId,
+          client_id: op.clientCode || '999',
+          returned_product_id: 'ART',
+          returned_qty: 0,
+          replacement_product_id: 'INVOICE',
+          replacement_qty: 0,
+          reason: op.label || null,
+          created_at: op.createdAt,
+          returned_product: {
+            code: 'CHG',
+            designation: op.label || 'Change / Avarie',
+          },
+          replacement_product: null,
+          client: op.clientName
+            ? { name: op.clientName, code: op.clientCode || '999' }
+            : null,
+        })
+        continue
+      }
+
+      opItems.forEach((it, idx) => {
+        const meta = resolvePosArticleMeta(it.code || it.ref || 'ART', it.designation)
+        flattened.push({
+          id: opItems.length > 1 ? `${op.id}-${idx}` : op.id,
+          seller_id: op.sellerId || sellerCtx.sellerId,
+          client_id: op.clientCode || '999',
+          returned_product_id: `prod-${meta.code}`,
+          returned_qty: Number(it.quantity) || 0,
+          replacement_product_id: op.payload?.deductedFromInvoice ? 'INVOICE' : `prod-${meta.code}`,
+          replacement_qty: 0,
+          reason: it.reason || op.label || null,
+          created_at: op.createdAt,
+          returned_product: {
+            code: meta.code,
+            designation: it.designation || meta.designation,
+          },
+          replacement_product: null,
+          client: op.clientName
+            ? { name: op.clientName, code: op.clientCode || '999' }
+            : null,
+        })
+      })
+    }
+
+    return flattened
+  } catch {
+    return []
+  }
 }
 
 export async function createReturn(input: {
@@ -591,7 +654,7 @@ export async function createReturn(input: {
   await adjustSharedTruckStockMovement(
     sellerCtx.sellerCode,
     retMeta.code,
-    isHealthy ? Math.abs(input.quantity) : 0,
+    Math.abs(input.quantity),
     isHealthy ? 'RETURN_HEALTHY' : 'RETURN_DAMAGED'
   )
 

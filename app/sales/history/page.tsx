@@ -36,10 +36,22 @@ interface HistorySaleItem {
   total: number;
 }
 
+interface HistorySaleExchangeItem {
+  code?: string;
+  designation?: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  reason?: string;
+}
+
 interface HistorySale {
   id: string;
   invoice_number: string;
   total: number;
+  gross_total?: number;
+  exchange_total?: number;
+  exchange_items?: HistorySaleExchangeItem[];
   payment_method?: string;
   reg_amount?: number;
   created_at: string;
@@ -118,6 +130,16 @@ export default function SalesHistoryPage() {
       id: String(off.id),
       invoice_number: `BL-${String(off.id).slice(-6).toUpperCase()}`,
       total: Number(off.total) || 0,
+      gross_total: Number(off.gross_total ?? Number(off.total || 0) + Number(off.exchange_total || 0)),
+      exchange_total: Number(off.exchange_total) || 0,
+      exchange_items: (off.exchange_items || []).map((ex: any) => ({
+        code: ex.code || ex.productId,
+        designation: ex.designation || `Article ${ex.code || ""}`,
+        quantity: Number(ex.quantity) || 0,
+        unitPrice: Number(ex.unitPrice) || 0,
+        total: Number(ex.totalLine) || 0,
+        reason: ex.reason || "DLC / Périmé",
+      })),
       payment_method: off.payment_method || off.paymentMethod || "ESPECE",
       reg_amount: Number(off.reg_amount ?? off.regAmount) || 0,
       created_at: new Date(off.created_at || off.createdAt || 0).toISOString(),
@@ -222,6 +244,16 @@ export default function SalesHistoryPage() {
         sale.items && sale.items.length > 0
           ? sale.items.reduce((sum, i) => sum + i.quantity, 0)
           : 1,
+      exchangeItems: (sale.exchange_items || []).map((ex) => ({
+        code: ex.code || "CHG",
+        designation: ex.designation || "Article",
+        quantity: ex.quantity,
+        unitPrice: ex.unitPrice,
+        total: ex.total,
+        reason: ex.reason,
+      })),
+      grossTotal: sale.gross_total ?? sale.total + Number(sale.exchange_total || 0),
+      exchangeTotal: Number(sale.exchange_total || 0),
       total: sale.total,
       discount: 0,
       paymentMethod: sale.payment_method || "ESPECE",
@@ -251,12 +283,19 @@ export default function SalesHistoryPage() {
   };
 
   const handleShareWhatsApp = (sale: HistorySale) => {
+    const exchangeTotal = Number(sale.exchange_total || 0);
     const lines = [
       `🧾 *CENTRALE DANONE — SALGES*`,
       `📄 *Bon de Livraison :* ${sale.invoice_number}`,
       `👤 *Client :* ${sale.client?.name || "---"} (#${sale.client?.code || ""})`,
       `📅 *Date :* ${formatDate(sale.created_at)}`,
       `💳 *Mode :* ${sale.payment_method || "ESPECE"}`,
+      ...(exchangeTotal > 0
+        ? [
+            `🧾 *Total Brut :* ${formatAmount(sale.gross_total ?? sale.total + exchangeTotal)} DH`,
+            `♻️ *Change Déduit :* -${formatAmount(exchangeTotal)} DH`,
+          ]
+        : []),
       `💰 *Total Net :* *${formatAmount(sale.total)} DH*`,
       `🚚 *Vendeur :* ${sale.seller?.full_name || seller?.full_name || ""}`,
     ].join("\n");
@@ -554,6 +593,36 @@ export default function SalesHistoryPage() {
                   ))}
                   <hr className="border-dashed border-zinc-300" />
                 </div>
+              )}
+
+              {((selectedSale.exchange_items && selectedSale.exchange_items.length > 0) || (selectedSale.exchange_total || 0) > 0) && (
+                <div className="space-y-1 py-1 text-rose-700">
+                  <p className="text-[10px] font-bold">
+                    {isAr ? "التبديل المخصوم (-):" : "Change déduit (-):"}
+                  </p>
+                  {(selectedSale.exchange_items || []).map((ex, idx) => (
+                    <div key={idx} className="flex justify-between text-[11px]">
+                      <span className="truncate max-w-[180px]">
+                        -{ex.quantity}x {ex.designation || ex.code}
+                      </span>
+                      <span className="font-bold">-{formatAmount(ex.total)}</span>
+                    </div>
+                  ))}
+                  <hr className="border-dashed border-zinc-300" />
+                </div>
+              )}
+
+              {(selectedSale.exchange_total || 0) > 0 && (
+                <>
+                  <div className="flex justify-between text-[11px] text-zinc-600">
+                    <span>{isAr ? "المجموع قبل التبديل:" : "Total Brut:"}</span>
+                    <span>{formatAmount(selectedSale.gross_total ?? selectedSale.total + Number(selectedSale.exchange_total || 0))} DH</span>
+                  </div>
+                  <div className="flex justify-between text-[11px] font-bold text-rose-700">
+                    <span>{isAr ? "قيمة التبديل:" : "Change Déduit:"}</span>
+                    <span>-{formatAmount(selectedSale.exchange_total || 0)} DH</span>
+                  </div>
+                </>
               )}
 
               <div className="flex justify-between text-sm font-extrabold">

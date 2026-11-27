@@ -58,6 +58,15 @@ export interface ThermalReceiptItem {
   total: number
 }
 
+export interface ThermalReceiptExchangeItem {
+  code: string
+  designation: string
+  quantity: number
+  unitPrice: number
+  total: number
+  reason?: string
+}
+
 export interface ThermalReceiptData {
   invoiceNumber: string
   header: string
@@ -65,6 +74,9 @@ export interface ThermalReceiptData {
   clientName: string
   clientPhone?: string | null
   items: ThermalReceiptItem[]
+  exchangeItems?: ThermalReceiptExchangeItem[]
+  grossTotal?: number
+  exchangeTotal?: number
   totalArticles: number
   total: number
   discount: number
@@ -118,15 +130,44 @@ export function generateEscPosCommands(data: ThermalReceiptData): Uint8Array {
     commands.push(...encoder.encode(padToWidth(line2, LINE_WIDTH_58, "left")), 0x0a)
   }
 
+  const exchangeTotalVal = Number(data.exchangeTotal || 0)
+  if ((data.exchangeItems && data.exchangeItems.length > 0) || exchangeTotalVal > 0) {
+    commands.push(...encoder.encode(buildDivider(".")), 0x0a)
+    commands.push(...encoder.encode(padToWidth("--- CHANGE / AVARIES (-) ---", LINE_WIDTH_58, "left")), 0x0a)
+    for (const ex of data.exchangeItems || []) {
+      const exLine1 = padToWidth(`- ${ex.code} ${ex.designation}`, LINE_WIDTH_58, "left")
+      commands.push(...encoder.encode(exLine1), 0x0a)
+      const motifPart = ex.reason ? ` (${ex.reason.slice(0, 10)})` : ""
+      const exLine2 = `-${ex.quantity} * ${ex.unitPrice.toLocaleString("fr-FR")} = -${ex.total.toLocaleString("fr-FR")}${motifPart}`
+      commands.push(...encoder.encode(padToWidth(exLine2, LINE_WIDTH_58, "left")), 0x0a)
+    }
+  }
+
   commands.push(...encoder.encode(buildDivider(".")), 0x0a)
   commands.push(
     ...encoder.encode(`Total articles : ${data.totalArticles}`),
     0x0a
   )
-  commands.push(
-    ...encoder.encode(padToWidth(`Total : ${data.total.toLocaleString("fr-FR")}`, LINE_WIDTH_58, "left")),
-    0x0a
-  )
+  if (exchangeTotalVal > 0) {
+    const brutVal = Number(data.grossTotal ?? data.total + exchangeTotalVal)
+    commands.push(
+      ...encoder.encode(padToWidth(`Total Brut : ${brutVal.toLocaleString("fr-FR")}`, LINE_WIDTH_58, "left")),
+      0x0a
+    )
+    commands.push(
+      ...encoder.encode(padToWidth(`Change deduit : -${exchangeTotalVal.toLocaleString("fr-FR")}`, LINE_WIDTH_58, "left")),
+      0x0a
+    )
+    commands.push(
+      ...encoder.encode(padToWidth(`Net a Payer : ${data.total.toLocaleString("fr-FR")}`, LINE_WIDTH_58, "left")),
+      0x0a
+    )
+  } else {
+    commands.push(
+      ...encoder.encode(padToWidth(`Total : ${data.total.toLocaleString("fr-FR")}`, LINE_WIDTH_58, "left")),
+      0x0a
+    )
+  }
   if (data.discount > 0) {
     commands.push(
       ...encoder.encode(`Total Remise : ${data.discount.toLocaleString("fr-FR")}`),
@@ -211,9 +252,33 @@ export function generateReceiptText(data: ThermalReceiptData, lineWidth: number 
     lines.push(padToWidth(line2, lineWidth, "left"))
   }
 
+  const exchangeTotalVal = Number(data.exchangeTotal || 0)
+  if ((data.exchangeItems && data.exchangeItems.length > 0) || exchangeTotalVal > 0) {
+    lines.push(buildDottedDivider(lineWidth))
+    lines.push(padToWidth("--- CHANGE / AVARIES (-) ---", lineWidth, "left"))
+    for (const ex of data.exchangeItems || []) {
+      lines.push(padToWidth(`- ${ex.code} ${ex.designation}`, lineWidth, "left"))
+      const motifPart = ex.reason ? ` (${ex.reason.slice(0, 10)})` : ""
+      lines.push(
+        padToWidth(
+          `-${ex.quantity} * ${ex.unitPrice.toLocaleString("fr-FR")} = -${ex.total.toLocaleString("fr-FR")}${motifPart}`,
+          lineWidth,
+          "left"
+        )
+      )
+    }
+  }
+
   lines.push(buildDottedDivider(lineWidth))
   lines.push(`Total articles : ${data.totalArticles}`)
-  lines.push(padToWidth(`Total : ${data.total.toLocaleString("fr-FR")}`, lineWidth, "left"))
+  if (exchangeTotalVal > 0) {
+    const brutVal = Number(data.grossTotal ?? data.total + exchangeTotalVal)
+    lines.push(padToWidth(`Total Brut : ${brutVal.toLocaleString("fr-FR")}`, lineWidth, "left"))
+    lines.push(padToWidth(`Change deduit : -${exchangeTotalVal.toLocaleString("fr-FR")}`, lineWidth, "left"))
+    lines.push(padToWidth(`Net a Payer : ${data.total.toLocaleString("fr-FR")}`, lineWidth, "left"))
+  } else {
+    lines.push(padToWidth(`Total : ${data.total.toLocaleString("fr-FR")}`, lineWidth, "left"))
+  }
   if (data.discount > 0) {
     lines.push(`Total Remise : ${data.discount.toLocaleString("fr-FR")}`)
   }

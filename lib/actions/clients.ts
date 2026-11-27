@@ -6,6 +6,11 @@ import type { Client, Sector } from '@/lib/types/sales'
 import { getUserAuthorizedAgenciesList } from '@/lib/user-agencies'
 import { getCandidateFilePaths, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
 import { setSellerSessionCookie } from '@/lib/auth/seller-session'
+import {
+  findUserCredentialRecord,
+  verifyStoredUserLogin,
+  verifyUserPassword,
+} from '@/lib/user-credentials-store'
 
 const FALLBACK_AGENCIES = [
   { id: '11111111-0000-0000-0000-000000000027', code: '027', name: 'ABDELAILAH BOUKATCHA' },
@@ -92,31 +97,23 @@ export async function getAuthorizedAgenciesForUser(username: string): Promise<{ 
     return allAgencies
   }
 
-  // 1. Try reading from shared-user-agencies.json (created from desktop or seed)
-  let sharedMap: Record<string, Record<string, boolean>> | null = null
-  try {
-    const fs = await import('fs/promises')
-    const candidates = getCandidateFilePaths('shared-user-agencies.json')
-    for (const p of candidates) {
-      try {
-        const raw = await fs.readFile(p, 'utf-8')
-        if (raw) {
-          sharedMap = JSON.parse(raw)
-          break
-        }
-      } catch {}
-    }
-  } catch {}
+  // 1. Try reading from shared-user-agencies.json (Vercel Private Blob + local JSON)
+  const sharedMap = await readJsonSafely<Record<string, Record<string, boolean>>>(
+    getCandidateFilePaths('shared-user-agencies.json'),
+    {}
+  )
+  const credRecord = await findUserCredentialRecord(clean)
 
   const variants = [
     clean,
     clean.toLowerCase(),
+    clean.toUpperCase(),
     clean.replace(/^0+/, ''),
     clean.padStart(3, '0'),
-  ]
+  ].filter(Boolean)
 
   let userAgMap: Record<string, boolean> | null = null
-  if (sharedMap) {
+  if (sharedMap && typeof sharedMap === 'object') {
     for (const v of variants) {
       if (sharedMap[v]) {
         userAgMap = sharedMap[v]
@@ -125,18 +122,41 @@ export async function getAuthorizedAgenciesForUser(username: string): Promise<{ 
     }
   }
 
-  // If found in sharedMap, filter allAgencies where authorized is true
+  if ((!userAgMap || !Object.values(userAgMap).some(Boolean)) && credRecord?.authorizedAgencies) {
+    if (Object.values(credRecord.authorizedAgencies).some(Boolean)) {
+      userAgMap = credRecord.authorizedAgencies
+    }
+  }
+
+  // If found in sharedMap/credentials store, filter allAgencies where authorized is true
   if (userAgMap && Object.values(userAgMap).some(Boolean)) {
     const matched = allAgencies.filter((ag) => {
       const full = `${ag.code}:${ag.name}`
+      const fullSpaced = `${ag.code}: ${ag.name}`
       return Boolean(
         userAgMap![full] ||
-        userAgMap![ag.code] ||
-        userAgMap![ag.name] ||
-        Object.keys(userAgMap!).some((k) => k.startsWith(ag.code + ':') || k === ag.code)
+          userAgMap![fullSpaced] ||
+          userAgMap![ag.code] ||
+          userAgMap![ag.name] ||
+          Object.entries(userAgMap!).some(
+            ([k, val]) => Boolean(val) && (k.startsWith(ag.code + ':') || k === ag.code)
+          )
       )
     })
     if (matched.length > 0) return matched
+  }
+
+  if (credRecord?.defaultAgency) {
+    const def = credRecord.defaultAgency.trim()
+    const defCode = def.includes(':') ? def.split(':')[0]?.trim() || def : def
+    const defName = def.includes(':') ? def.split(':').slice(1).join(':').trim() : def
+    const defMatched = allAgencies.filter(
+      (ag) =>
+        ag.code.toLowerCase() === defCode.toLowerCase() ||
+        ag.name.toLowerCase() === def.toLowerCase()
+    )
+    if (defMatched.length > 0) return defMatched
+    return [{ id: defCode, code: defCode, name: defName || def }]
   }
 
   // 2. Fallback to user-agencies logic
@@ -1641,9 +1661,12 @@ async function authenticateSellerInternal(
   const cleanCode = (sellerCode || '').trim().replace(/^dafouane\./i, '')
   const trimmedPass = (password || '').trim()
 
-  // 1. Fast seed check first so offline/LAN login is instantaneous (< 5ms)
-  const paddedKey = cleanCode.replace(/^0+/, '').padStart(3, '0')
-  const strippedKey = cleanCode.replace(/^0+/, '')
+  if (!cleanCode || !trimmedPass) {
+    return null
+  }
+
+  const paddedKey = /^\d+$/.test(cleanCode) ? cleanCode.replace(/^0+/, '').padStart(3, '0') : cleanCode
+  const strippedKey = /^\d+$/.test(cleanCode) ? cleanCode.replace(/^0+/, '') : cleanCode
   const seed =
     SEED_SELLERS[cleanCode] ||
     SEED_SELLERS[paddedKey] ||
@@ -1658,30 +1681,52 @@ async function authenticateSellerInternal(
         }
       : null)
 
-  const legacySeedAllowed = process.env.ALLOW_LEGACY_SEED_PASSWORDS === 'true'
-  const validLegacyPasswords = legacySeedAllowed
-    ? [cleanCode, `pda${cleanCode}`, '123', '1234', '123456', '0000', '1111', 'admin', 'salges', '']
-    : []
-  // Seed login requires an explicit legacy-password match and is disabled by default.
-  const seedPasswordOk = !!seed && legacySeedAllowed && validLegacyPasswords.includes(trimmedPass)
-
-  if (seed && seedPasswordOk) {
-    return {
-      seller: {
-        id: seed.id,
-        full_name: seed.full_name,
-        seller_code: cleanCode,
-        agency_id: seed.agency_id,
-      },
-      agency: {
-        id: seed.agency_id,
-        code: seed.agency_code,
-        name: seed.agency_name,
-      },
+  // 1. Priority 1: Shared user credentials store (Desktop -> Vercel Private Blob / shared-user-credentials.json)
+  try {
+    const credCheck = await verifyStoredUserLogin(cleanCode, trimmedPass)
+    if (credCheck.status === 'inactive' || credCheck.status === 'invalid_password') {
+      return null
     }
+    if (credCheck.status === 'verified' && credCheck.record) {
+      const rec = credCheck.record
+      const authAgencies = await getAuthorizedAgenciesForUser(rec.sellerCode || rec.username || cleanCode)
+      const firstAg = authAgencies[0]
+      let agency: { id: string; code: string; name: string }
+      if (firstAg) {
+        agency = firstAg
+      } else if (seed) {
+        agency = {
+          id: seed.agency_id,
+          code: seed.agency_code,
+          name: seed.agency_name,
+        }
+      } else if (rec.defaultAgency) {
+        const rawDef = rec.defaultAgency.trim()
+        const defCode = rawDef.includes(':') ? rawDef.split(':')[0]?.trim() || rawDef : rawDef
+        const defName = rawDef.includes(':') ? rawDef.split(':').slice(1).join(':').trim() : rawDef
+        const fbAg = FALLBACK_AGENCIES.find((a) => a.code.toLowerCase() === defCode.toLowerCase())
+        agency = fbAg || { id: defCode, code: defCode, name: defName || rawDef }
+      } else {
+        const fbAg = FALLBACK_AGENCIES.find((a) => a.code.toLowerCase() === cleanCode.toLowerCase())
+        agency = fbAg || FALLBACK_AGENCIES[0]
+      }
+
+      const resolvedSellerCode = rec.sellerCode || rec.username || cleanCode
+      return {
+        seller: {
+          id: seed?.id || `usr-${rec.username}`,
+          full_name: rec.fullName || seed?.full_name || cleanCode,
+          seller_code: resolvedSellerCode,
+          agency_id: agency.id,
+        },
+        agency,
+      }
+    }
+  } catch (err) {
+    console.warn('Shared credentials check skipped:', err)
   }
 
-  // 2. Try Supabase safely with timeout so offline / network failure never crashes
+  // 2. Priority 2: Try Supabase sellers table safely with timeout (offline / network failure never crashes)
   try {
     const supabase = await createClient()
 
@@ -1689,36 +1734,6 @@ async function authenticateSellerInternal(
       setTimeout(() => resolve({ data: null, error: new Error('timeout') }), 1200)
     )
 
-    // Try profiles table first
-    const profilePromise = supabase
-      .from('profiles')
-      .select('id, full_name, seller_code, agency_id, agency:agencies!agency_id(id, code, name)')
-      .eq('seller_code', cleanCode)
-      .maybeSingle()
-
-    const { data: profileData, error: profileErr } = await Promise.race([profilePromise, timeoutPromise])
-
-    if (!profileErr && profileData) {
-      // profiles table has no password field in this app; require a non-empty credential to avoid open access.
-      if (!trimmedPass) return null
-      const row = profileData as Record<string, unknown>
-      const agency = Array.isArray(row.agency) ? row.agency[0] : row.agency
-      return {
-        seller: {
-          id: String(row.id),
-          full_name: String(row.full_name || cleanCode),
-          seller_code: String(row.seller_code || cleanCode),
-          agency_id: String((agency as Record<string, unknown>)?.id || row.agency_id || '11111111-0000-0000-0000-000000000105'),
-        },
-        agency: {
-          id: String((agency as Record<string, unknown>)?.id || '11111111-0000-0000-0000-000000000105'),
-          code: String((agency as Record<string, unknown>)?.code || '105'),
-          name: String((agency as Record<string, unknown>)?.name || 'Central Danone *Depositaire Rif *'),
-        },
-      }
-    }
-
-    // Try sellers table
     const sellerPromise = supabase
       .from('sellers')
       .select('id, full_name, seller_code, password_hash, agency:agencies!agency_id(id, code, name)')
@@ -1730,7 +1745,11 @@ async function authenticateSellerInternal(
 
     if (!sellerErr && sellerData) {
       const row = sellerData as Record<string, unknown>
-      if (!row.password_hash || row.password_hash === trimmedPass) {
+      const rowHash = row.password_hash ? String(row.password_hash) : ''
+      if (rowHash && !verifyUserPassword(trimmedPass, rowHash)) {
+        return null
+      }
+      if (!rowHash || verifyUserPassword(trimmedPass, rowHash)) {
         const agency = Array.isArray(row.agency) ? row.agency[0] : row.agency
         return {
           seller: {
@@ -1751,7 +1770,13 @@ async function authenticateSellerInternal(
     console.warn('Supabase authentication offline/skipped:', err)
   }
 
-  // 3. Fallback: allow seed/offline only when credentials matched legacy seed policy
+  // 3. Priority 3: Legacy seed policy fallback (disabled unless ALLOW_LEGACY_SEED_PASSWORDS=true)
+  const legacySeedAllowed = process.env.ALLOW_LEGACY_SEED_PASSWORDS === 'true'
+  const validLegacyPasswords = legacySeedAllowed
+    ? [cleanCode, `pda${cleanCode}`, '123', '1234', '123456', '0000', '1111', 'admin', 'salges']
+    : []
+  const seedPasswordOk = !!seed && legacySeedAllowed && validLegacyPasswords.includes(trimmedPass)
+
   if (seed && seedPasswordOk) {
     return {
       seller: {

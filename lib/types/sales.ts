@@ -100,6 +100,31 @@ export interface SaleItem {
   } | null
 }
 
+export interface SaleExchangeItemInput {
+  productId: string
+  code?: string
+  ref?: string | null
+  designation?: string
+  quantity: number
+  unitPrice: number
+  totalLine: number
+  reason: string
+  dlcDate?: string | null
+}
+
+export interface SaleExchangeItem {
+  id: string
+  product_id: string
+  code: string
+  ref?: string | null
+  designation: string
+  quantity: number
+  unit_price: number
+  total: number
+  reason: string
+  dlc_date?: string | null
+}
+
 export interface PaymentSummary {
   method: PaymentMethod
   regAmount: number
@@ -118,6 +143,9 @@ export interface Invoice {
   items: SaleItem[]
   payment: PaymentSummary
   total: number
+  gross_total?: number
+  exchange_total?: number
+  exchange_items?: SaleExchangeItem[]
   discount: number
   reg_amount: number
   balance_due: number
@@ -140,6 +168,8 @@ export interface CreateSaleInput {
   paymentMethod: PaymentMethod
   regAmount: number
   discount?: number
+  exchangeItems?: SaleExchangeItemInput[]
+  exchangeTotal?: number
   checkNumber?: string | null
   dueDate?: string | null
   idempotencyKey?: string | null
@@ -158,6 +188,9 @@ export interface Sale {
   clientId: string
   sellerId: string
   total: number
+  grossTotal?: number
+  exchangeTotal?: number
+  exchangeItems?: SaleExchangeItem[]
   discount: number
   regAmount: number
   paymentMethod: string

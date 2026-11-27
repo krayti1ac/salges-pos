@@ -1,28 +1,65 @@
 import path from 'path'
 import fs from 'fs'
 import fsPromises from 'fs/promises'
+import os from 'os'
+
+function isDirWritableSync(dirPath: string): boolean {
+  try {
+    fs.accessSync(dirPath, fs.constants.W_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function getVercelTmpSharedDir(): string {
+  const tmpDir = path.join(os.tmpdir(), 'salges-shared')
+  try {
+    if (!fs.existsSync(tmpDir)) {
+      fs.mkdirSync(tmpDir, { recursive: true })
+    }
+  } catch {}
+  return tmpDir
+}
 
 /**
  * Returns the SALGES project root directory where shared json/excel files are stored.
  * Checks SALGES_ROOT_DIR env var first, then infers based on current process.cwd().
+ * Falls back cleanly to a writable /tmp directory on Vercel / read-only filesystems.
  */
 export function getSalgesRootDir(): string {
   if (process.env.SALGES_ROOT_DIR && fs.existsSync(process.env.SALGES_ROOT_DIR)) {
-    return path.resolve(process.env.SALGES_ROOT_DIR)
+    const resolved = path.resolve(process.env.SALGES_ROOT_DIR)
+    if (!process.env.VERCEL || isDirWritableSync(resolved)) {
+      return resolved
+    }
+  }
+
+  if (process.env.VERCEL) {
+    return getVercelTmpSharedDir()
   }
 
   const cwd = process.cwd()
   const base = path.basename(cwd)
 
+  let candidate: string
   if (base === 'SALGES_Desktop' || base === 'SALGES_pos') {
-    return path.resolve(cwd, '..')
+    candidate = path.resolve(cwd, '..')
+  } else if (
+    fs.existsSync(path.join(cwd, 'shared-clients-data.json')) ||
+    fs.existsSync(path.join(cwd, 'SALGES_Desktop')) ||
+    fs.existsSync(path.join(cwd, 'SALGES_pos'))
+  ) {
+    candidate = cwd
+  } else {
+    candidate = path.resolve(cwd, '..')
   }
 
-  if (fs.existsSync(path.join(cwd, 'shared-clients-data.json')) || fs.existsSync(path.join(cwd, 'SALGES_pos'))) {
-    return cwd
+  if (isDirWritableSync(candidate)) {
+    return candidate
   }
 
-  return path.resolve(cwd, '..')
+  return getVercelTmpSharedDir()
 }
 
 /**
@@ -58,6 +95,9 @@ export function getCandidateFilePaths(filename: string, desktopRelativeFallback?
 // High-speed in-memory JSON cache keyed by resolved path and file mtimeMs
 const jsonMemoryCache = new Map<string, { mtimeMs: number; data: unknown }>()
 
+// In-memory cache for Vercel Blob reads (short TTL for general shared data; 0ms for auth/permissions)
+const blobReadCache = new Map<string, { fetchedAt: number; data: unknown }>()
+
 // Per-file async mutex queue to prevent concurrent read-modify-write corruption within this process
 const fileWriteQueues = new Map<string, Promise<unknown>>()
 
@@ -77,121 +117,6 @@ export async function withFileLock<T>(targetPath: string, fn: () => Promise<T>):
       fileWriteQueues.delete(key)
     }
   }
-}
-
-/**
- * Reads JSON safely from candidates with mtimeMs-validated in-memory caching
- * and fallback to .bak copy if main file is corrupted.
- */
-export async function readJsonSafely<T>(paths: string[] | string, defaultValue: T): Promise<T> {
-  const candidateList = Array.isArray(paths) ? paths : [paths]
-  for (const p of candidateList) {
-    try {
-      const stat = await fsPromises.stat(p)
-      const cached = jsonMemoryCache.get(p)
-      if (cached && cached.mtimeMs === stat.mtimeMs) {
-        return cached.data as T
-      }
-
-      const raw = await fsPromises.readFile(p, 'utf-8')
-      if (raw && raw.trim()) {
-        const clean = raw.replace(/^\uFEFF/, '').trim()
-        const parsed = JSON.parse(clean)
-        jsonMemoryCache.set(p, { mtimeMs: stat.mtimeMs, data: parsed })
-        return parsed as T
-      }
-    } catch {
-      // If primary file failed, try .bak file if available
-      try {
-        const bakRaw = await fsPromises.readFile(`${p}.bak`, 'utf-8')
-        if (bakRaw && bakRaw.trim()) {
-          const cleanBak = bakRaw.replace(/^\uFEFF/, '').trim()
-          return JSON.parse(cleanBak) as T
-        }
-      } catch {}
-    }
-  }
-  return defaultValue
-}
-
-/**
- * Atomically writes JSON content via a temporary file + rename/copy to prevent partial writes and file corruption.
- * Serialized per target path via withFileLock.
- */
-export async function writeJsonAtomically(targetPath: string, data: unknown): Promise<boolean> {
-  return withFileLock(targetPath, async () => {
-    const randomSuffix = Math.random().toString(36).substring(2, 8)
-    const tmpPath = `${targetPath}.${Date.now()}.${randomSuffix}.tmp`
-    const bakPath = `${targetPath}.bak`
-
-    try {
-      const payload = typeof data === 'string' ? data : JSON.stringify(data, null, 2)
-
-      // 1. Write to temp file first
-      await fsPromises.writeFile(tmpPath, payload, 'utf-8')
-
-      // 2. Keep a quick backup of existing valid file if it exists
-      try {
-        await fsPromises.copyFile(targetPath, bakPath)
-      } catch {}
-
-      // 3. Atomically replace target file
-      try {
-        await fsPromises.rename(tmpPath, targetPath)
-      } catch {
-        // Fallback on Windows if rename is temporarily locked
-        await fsPromises.copyFile(tmpPath, targetPath)
-        await fsPromises.unlink(tmpPath).catch(() => {})
-      }
-
-      // 4. Refresh in-memory cache immediately
-      try {
-        const stat = await fsPromises.stat(targetPath)
-        const parsedData = typeof data === 'string' ? JSON.parse(data) : data
-        jsonMemoryCache.set(targetPath, { mtimeMs: stat.mtimeMs, data: parsedData })
-      } catch {
-        jsonMemoryCache.delete(targetPath)
-      }
-
-      return true
-    } catch (err) {
-      console.error(`[writeJsonAtomically] Failed writing ${targetPath}:`, err)
-      await fsPromises.unlink(tmpPath).catch(() => {})
-      return false
-    }
-  })
-}
-
-export async function updateJsonAtomically<T>(
-  targetPath: string,
-  defaultValue: T,
-  updater: (current: T) => T | Promise<T>
-): Promise<T> {
-  return withFileLock(targetPath, async () => {
-    const current = await readJsonSafely<T>(targetPath, defaultValue)
-    const next = await updater(current)
-    const randomSuffix = Math.random().toString(36).substring(2, 8)
-    const tmpPath = `${targetPath}.${Date.now()}.${randomSuffix}.tmp`
-    const bakPath = `${targetPath}.bak`
-    const payload = JSON.stringify(next, null, 2)
-    await fsPromises.writeFile(tmpPath, payload, 'utf-8')
-    try {
-      await fsPromises.copyFile(targetPath, bakPath)
-    } catch {}
-    try {
-      await fsPromises.rename(tmpPath, targetPath)
-    } catch {
-      await fsPromises.copyFile(tmpPath, targetPath)
-      await fsPromises.unlink(tmpPath).catch(() => {})
-    }
-    try {
-      const stat = await fsPromises.stat(targetPath)
-      jsonMemoryCache.set(targetPath, { mtimeMs: stat.mtimeMs, data: next })
-    } catch {
-      jsonMemoryCache.delete(targetPath)
-    }
-    return next
-  })
 }
 
 export const SHARED_DATA_FILES = [
@@ -233,4 +158,264 @@ export const SHARED_DATA_FILES = [
   'shared-operations-bancaires.json',
   'shared-remarques-visites.json',
   'shared-client-types.json',
+  'shared-user-credentials.json',
 ] as const
+
+const SHARED_FILES_SET = new Set<string>(SHARED_DATA_FILES)
+const NO_TTL_SHARED_FILES = new Set<string>([
+  'shared-user-credentials.json',
+  'shared-user-agencies.json',
+  'shared-permissions.json',
+])
+const BLOB_CACHE_TTL_MS = 2000
+
+let cachedLocalBlobToken: string | null | undefined
+
+function getBlobReadWriteToken(): string | null {
+  if (process.env.SALGES_DISABLE_BLOB === '1' || process.env.NODE_TEST_CONTEXT) {
+    return null
+  }
+  const envToken = process.env.BLOB_READ_WRITE_TOKEN?.trim()
+  if (envToken) {
+    return envToken
+  }
+  if (cachedLocalBlobToken !== undefined) {
+    return cachedLocalBlobToken
+  }
+  try {
+    const envPath = path.join(process.cwd(), '.env.local')
+    if (fs.existsSync(envPath)) {
+      const content = fs.readFileSync(envPath, 'utf-8')
+      const match = content.match(/^\s*BLOB_READ_WRITE_TOKEN\s*=\s*(.+)\s*$/m)
+      if (match?.[1]) {
+        const cleaned = match[1].trim().replace(/^['"]|['"]$/g, '')
+        if (cleaned) {
+          cachedLocalBlobToken = cleaned
+          return cleaned
+        }
+      }
+    }
+  } catch {}
+  cachedLocalBlobToken = null
+  return null
+}
+
+function isManagedSharedFile(filePath: string): boolean {
+  if (!getBlobReadWriteToken()) return false
+  const basename = path.basename(filePath)
+  if (!SHARED_FILES_SET.has(basename)) return false
+  const rootDir = path.resolve(getSalgesRootDir())
+  const fileDir = path.resolve(path.dirname(filePath))
+  return fileDir === rootDir
+}
+
+function getBlobPathname(filePath: string): string {
+  return `salges-shared/${path.basename(filePath)}`
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T | null> {
+  return Promise.race([
+    promise,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+  ])
+}
+
+async function readFromBlobSafely<T>(filePath: string): Promise<{ found: boolean; data?: T }> {
+  const token = getBlobReadWriteToken()
+  if (!token) return { found: false }
+
+  const basename = path.basename(filePath)
+  const blobPathname = getBlobPathname(filePath)
+  const ttl = NO_TTL_SHARED_FILES.has(basename) ? 0 : BLOB_CACHE_TTL_MS
+  if (ttl > 0) {
+    const cached = blobReadCache.get(blobPathname)
+    if (cached && Date.now() - cached.fetchedAt < ttl) {
+      return { found: true, data: cached.data as T }
+    }
+  }
+
+  try {
+    const { get } = await import('@vercel/blob')
+    const result = await withTimeout(
+      get(blobPathname, {
+        access: 'private',
+        token,
+        useCache: false,
+      }),
+      2500
+    )
+
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return { found: false }
+    }
+
+    const raw = await new Response(result.stream).text()
+    if (!raw || !raw.trim()) {
+      return { found: false }
+    }
+
+    const parsed = JSON.parse(raw.replace(/^\uFEFF/, '').trim()) as T
+    blobReadCache.set(blobPathname, { fetchedAt: Date.now(), data: parsed })
+
+    // Best-effort local disk cache update for offline fallback
+    try {
+      await fsPromises.mkdir(path.dirname(filePath), { recursive: true })
+      await fsPromises.writeFile(filePath, raw, 'utf-8')
+      const stat = await fsPromises.stat(filePath)
+      jsonMemoryCache.set(filePath, { mtimeMs: stat.mtimeMs, data: parsed })
+    } catch {}
+
+    return { found: true, data: parsed }
+  } catch {
+    return { found: false }
+  }
+}
+
+async function writeToBlobSafely(filePath: string, payload: string, parsedData: unknown): Promise<boolean> {
+  const token = getBlobReadWriteToken()
+  if (!token) return false
+
+  const blobPathname = getBlobPathname(filePath)
+  try {
+    const { put } = await import('@vercel/blob')
+    const putResult = await withTimeout(
+      put(blobPathname, payload, {
+        access: 'private',
+        token,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        contentType: 'application/json',
+      }),
+      3500
+    )
+    if (!putResult) {
+      return false
+    }
+    blobReadCache.set(blobPathname, { fetchedAt: Date.now(), data: parsedData })
+    return true
+  } catch (err) {
+    console.error(`[writeToBlobSafely] Failed writing ${blobPathname}:`, err)
+    return false
+  }
+}
+
+async function writeLocalFileBestEffort(targetPath: string, payload: string, parsedData: unknown): Promise<boolean> {
+  const randomSuffix = Math.random().toString(36).substring(2, 8)
+  const tmpPath = `${targetPath}.${Date.now()}.${randomSuffix}.tmp`
+  const bakPath = `${targetPath}.bak`
+
+  try {
+    await fsPromises.mkdir(path.dirname(targetPath), { recursive: true })
+    await fsPromises.writeFile(tmpPath, payload, 'utf-8')
+    try {
+      await fsPromises.copyFile(targetPath, bakPath)
+    } catch {}
+    try {
+      await fsPromises.rename(tmpPath, targetPath)
+    } catch {
+      await fsPromises.copyFile(tmpPath, targetPath)
+      await fsPromises.unlink(tmpPath).catch(() => {})
+    }
+    try {
+      const stat = await fsPromises.stat(targetPath)
+      jsonMemoryCache.set(targetPath, { mtimeMs: stat.mtimeMs, data: parsedData })
+    } catch {
+      jsonMemoryCache.delete(targetPath)
+    }
+    return true
+  } catch {
+    await fsPromises.unlink(tmpPath).catch(() => {})
+    return false
+  }
+}
+
+/**
+ * Reads JSON safely from Blob (for managed shared files when available) and local candidates,
+ * with mtimeMs-validated in-memory caching and fallback to .bak copy if main file is corrupted.
+ */
+export async function readJsonSafely<T>(paths: string[] | string, defaultValue: T): Promise<T> {
+  const candidateList = Array.isArray(paths) ? paths : [paths]
+
+  for (const p of candidateList) {
+    if (isManagedSharedFile(p)) {
+      const blobRes = await readFromBlobSafely<T>(p)
+      if (blobRes.found && blobRes.data !== undefined) {
+        return blobRes.data
+      }
+      break
+    }
+  }
+
+  for (const p of candidateList) {
+    try {
+      const stat = await fsPromises.stat(p)
+      const cached = jsonMemoryCache.get(p)
+      if (cached && cached.mtimeMs === stat.mtimeMs) {
+        return cached.data as T
+      }
+
+      const raw = await fsPromises.readFile(p, 'utf-8')
+      if (raw && raw.trim()) {
+        const clean = raw.replace(/^\uFEFF/, '').trim()
+        const parsed = JSON.parse(clean)
+        jsonMemoryCache.set(p, { mtimeMs: stat.mtimeMs, data: parsed })
+        return parsed as T
+      }
+    } catch {
+      // If primary file failed, try .bak file if available
+      try {
+        const bakRaw = await fsPromises.readFile(`${p}.bak`, 'utf-8')
+        if (bakRaw && bakRaw.trim()) {
+          const cleanBak = bakRaw.replace(/^\uFEFF/, '').trim()
+          return JSON.parse(cleanBak) as T
+        }
+      } catch {}
+    }
+  }
+  return defaultValue
+}
+
+/**
+ * Atomically writes JSON content via a temporary file + rename/copy (and syncs to Vercel Blob when configured).
+ * Serialized per target path via withFileLock.
+ */
+export async function writeJsonAtomically(targetPath: string, data: unknown): Promise<boolean> {
+  return withFileLock(targetPath, async () => {
+    try {
+      const payload = typeof data === 'string' ? data : JSON.stringify(data, null, 2)
+      const parsedData = typeof data === 'string' ? JSON.parse(data) : data
+
+      const localOk = await writeLocalFileBestEffort(targetPath, payload, parsedData)
+      const managed = isManagedSharedFile(targetPath)
+      const blobOk = managed ? await writeToBlobSafely(targetPath, payload, parsedData) : false
+
+      if (!localOk && !blobOk) {
+        console.error(`[writeJsonAtomically] Failed writing ${targetPath} (disk and blob both failed)`)
+        return false
+      }
+      return true
+    } catch (err) {
+      console.error(`[writeJsonAtomically] Failed writing ${targetPath}:`, err)
+      return false
+    }
+  })
+}
+
+export async function updateJsonAtomically<T>(
+  targetPath: string,
+  defaultValue: T,
+  updater: (current: T) => T | Promise<T>
+): Promise<T> {
+  return withFileLock(targetPath, async () => {
+    const current = await readJsonSafely<T>(targetPath, defaultValue)
+    const next = await updater(current)
+    const payload = JSON.stringify(next, null, 2)
+
+    await writeLocalFileBestEffort(targetPath, payload, next)
+    if (isManagedSharedFile(targetPath)) {
+      await writeToBlobSafely(targetPath, payload, next)
+    }
+
+    return next
+  })
+}

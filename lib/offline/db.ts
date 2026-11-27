@@ -48,6 +48,19 @@ export interface OfflineSaleQueueItem {
   payment_method: string
   reg_amount: number
   discount: number
+  gross_total?: number
+  exchange_total?: number
+  exchange_items?: {
+    productId: string
+    code?: string
+    ref?: string | null
+    designation?: string
+    quantity: number
+    unitPrice: number
+    totalLine: number
+    reason: string
+    dlcDate?: string | null
+  }[]
   total: number
   check_number: string | null
   due_date: string | null

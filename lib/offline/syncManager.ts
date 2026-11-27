@@ -152,6 +152,19 @@ export async function queueOfflineSale(
     paymentMethod: string
     regAmount: number
     discount: number
+    grossTotal?: number
+    exchangeTotal?: number
+    exchangeItems?: {
+      productId: string
+      code?: string
+      ref?: string | null
+      designation?: string
+      quantity: number
+      unitPrice: number
+      totalLine: number
+      reason: string
+      dlcDate?: string | null
+    }[]
     total: number
     checkNumber: string | null
     dueDate: string | null
@@ -174,6 +187,9 @@ export async function queueOfflineSale(
     payment_method: saleInput.paymentMethod,
     reg_amount: saleInput.regAmount,
     discount: saleInput.discount,
+    gross_total: saleInput.grossTotal,
+    exchange_total: saleInput.exchangeTotal ?? 0,
+    exchange_items: saleInput.exchangeItems ?? [],
     total: saleInput.total,
     check_number: saleInput.checkNumber,
     due_date: saleInput.dueDate,
@@ -239,6 +255,8 @@ async function attemptSync(
         paymentMethod: item.payment_method,
         regAmount: item.reg_amount,
         discount: item.discount,
+        exchangeTotal: item.exchange_total ?? 0,
+        exchangeItems: item.exchange_items ?? [],
         total: item.total,
         checkNumber: item.check_number,
         dueDate: item.due_date,

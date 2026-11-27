@@ -33,6 +33,8 @@ import {
   Ban,
   Boxes,
   RotateCcw,
+  PackageX,
+  Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -51,11 +53,12 @@ import { formatAmount } from "@/lib/utils";
 import type {
   Client,
   PaymentMethod,
+  SaleExchangeItemInput,
   SaleItemInput,
   Invoice,
 } from "@/lib/types/sales";
 import type { Product, TruckInventoryItem } from "@/lib/types/inventory";
-import { getTruckInventory } from "@/lib/actions/inventory";
+import { getExchangeCatalogProducts, getTruckInventory } from "@/lib/actions/inventory";
 import {
   getClientsByAgency,
   createQuickClient,
@@ -94,6 +97,7 @@ import {
 } from "@/lib/promotions/promotionEngine";
 import {
   evaluateClientCredit,
+  verifySupervisorOverridePin,
   type CreditEvaluation,
 } from "@/lib/credit/creditManager";
 import SupervisorOverrideModal from "@/components/credit/SupervisorOverrideModal";
@@ -101,6 +105,7 @@ import {
   generateClientOrderItems,
   saveClientOrderHistory,
 } from "@/lib/sales/suggestedOrderEngine";
+import { safeLocalStorageSetItem } from "@/lib/safe-storage";
 
 const NO_SALE_REASONS = [
   { id: "closed", labelAr: "المحل مغلق", labelFr: "Magasin fermé" },
@@ -141,6 +146,26 @@ interface CartLine {
   promoRuleId?: string;
   promoTitle?: string;
 }
+
+interface ExchangeCartLine {
+  product: Product;
+  quantity: number;
+  unitPrice: number;
+  discount?: number;
+  reason: string;
+  dlcDate?: string;
+}
+
+const DEFAULT_DAILY_CHANGE_QUOTA_DH = 300;
+const STORAGE_KEY_DAILY_EXCHANGES = "salges_daily_exchanges_v1";
+const POS_REMARQUES_CACHE_KEY = "salges_pos_remarques_cache";
+const DEFAULT_EXCHANGE_REASONS = [
+  { id: "DLC / Périmé", labelAr: "منتهي الصلاحية (DLC / Périmé)", labelFr: "DLC dépassée / Périmé" },
+  { id: "Gonflage / Bombage", labelAr: "انتفاخ العلبة (Gonflage)", labelFr: "Gonflage / Bombage" },
+  { id: "Casse Transport", labelAr: "كسر / تلف (Casse)", labelFr: "Casse / Écrasé" },
+  { id: "Défaut Opercule", labelAr: "ثقب الغطاء / تسرب (Opercule)", labelFr: "Défaut opercule / Fuite" },
+  { id: "Chaîne de Froid", labelAr: "مشكلة برودة (Chaîne froid)", labelFr: "Rupture chaîne de froid" },
+];
 
 interface PaymentInfo {
   method: PaymentMethod;
@@ -496,6 +521,195 @@ function QuantityModal({
 }
 
 /* ------------------------------------------------------------------ */
+/*  Exchange (Change / التبديل) Quantity Modal                         */
+/* ------------------------------------------------------------------ */
+
+interface ExchangeQuantityModalProps {
+  item: TruckInventoryItem | null;
+  existingLine?: ExchangeCartLine;
+  priceType: string;
+  reasons: Array<{ id: string; labelAr: string; labelFr: string }>;
+  isAr: boolean;
+  onClose: () => void;
+  onSave: (item: TruckInventoryItem, qty: number, unitPrice: number, reason: string, dlcDate?: string) => void;
+  onRemove?: (productId: string) => void;
+}
+
+function ExchangeQuantityModal({
+  item,
+  existingLine,
+  priceType,
+  reasons,
+  isAr,
+  onClose,
+  onSave,
+  onRemove,
+}: ExchangeQuantityModalProps) {
+  const [qty, setQty] = useState(1);
+  const [unitPriceStr, setUnitPriceStr] = useState("0");
+  const [reason, setReason] = useState(reasons[0]?.id || "DLC / Périmé");
+  const [dlcDate, setDlcDate] = useState("");
+
+  useEffect(() => {
+    if (item) {
+      const defaultPu = existingLine
+        ? existingLine.unitPrice
+        : UNIT_PRICE(item.product, priceType);
+      setQty(existingLine ? existingLine.quantity : 1);
+      setUnitPriceStr(String(defaultPu || 0));
+      setReason(existingLine?.reason || reasons[0]?.id || "DLC / Périmé");
+      setDlcDate(existingLine?.dlcDate || "");
+    }
+  }, [item, existingLine, priceType, reasons]);
+
+  if (!item) return null;
+
+  const packSize = Math.max(1, item.product.packaging_qty || 1);
+  const cartons = Math.floor(qty / packSize);
+  const parsedPu = Math.max(0, parseFloat(unitPriceStr) || 0);
+  const lineTotal = Math.round(qty * parsedPu * 100) / 100;
+
+  return (
+    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="text-base font-bold text-rose-800 flex items-center gap-2">
+            <PackageX className="h-5 w-5 text-rose-600 shrink-0" />
+            <span className="truncate">
+              {item.product.code} {item.product.designation}
+            </span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <p className="text-xs text-zinc-600">
+            {isAr ? "تبديل مخصوم من الفاتورة" : "Change déduit de la facture"}
+            &nbsp;|&nbsp;{isAr ? "التعبئة :" : "Colisage :"} x {packSize}
+          </p>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-[11px] font-semibold text-zinc-600">
+                {isAr ? `الصناديق (×${packSize})` : `Colis (×${packSize})`}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                value={cartons}
+                onChange={(e) => {
+                  const c = Math.max(0, parseInt(e.target.value) || 0);
+                  setQty(Math.max(1, c * packSize));
+                }}
+                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-zinc-600">
+                {isAr ? "الوحدات" : "Unités"}
+              </label>
+              <Input
+                type="number"
+                min={1}
+                value={qty}
+                onChange={(e) => setQty(Math.max(1, parseInt(e.target.value) || 1))}
+                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-bold text-rose-700"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-zinc-600">
+                {isAr ? "ثمن الوحدة" : "PU (DH)"}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={unitPriceStr}
+                onChange={(e) => setUnitPriceStr(e.target.value)}
+                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-semibold text-zinc-600 block">
+              {isAr ? "سبب التلف / الإرجاع (Motif):" : "Motif d'avarie :"}
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {reasons.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setReason(r.id)}
+                  className={`px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition ${
+                    reason === r.id
+                      ? "border-rose-600 bg-rose-50 text-rose-800"
+                      : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                  }`}
+                >
+                  {isAr ? r.labelAr : r.labelFr}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-zinc-600 block">
+              {isAr ? "تاريخ انتهاء الصلاحية DLC (اختياري):" : "Date DLC (optionnel) :"}
+            </label>
+            <Input
+              type="date"
+              value={dlcDate}
+              onChange={(e) => setDlcDate(e.target.value)}
+              className="mt-1 h-8 rounded border border-zinc-300 bg-white px-2.5 text-xs font-mono"
+            />
+          </div>
+
+          <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-center text-sm font-bold text-rose-800">
+            {isAr ? "قيمة التبديل المخصومة :" : "Déduction Change :"} -{fmt(lineTotal)} DH
+          </div>
+        </div>
+
+        <DialogFooter className="flex gap-2">
+          {existingLine && onRemove && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onRemove(item.product.id);
+                onClose();
+              }}
+              className="border-rose-300 text-rose-700 hover:bg-rose-50"
+            >
+              {isAr ? "حذف" : "Retirer"}
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="flex-1"
+          >
+            {isAr ? "إلغاء" : "Annuler"}
+          </Button>
+          <Button
+            type="button"
+            disabled={qty <= 0}
+            onClick={() => onSave(item, qty, parsedPu, reason, dlcDate || undefined)}
+            className="flex-1 bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50"
+          >
+            {existingLine
+              ? isAr ? "تحديث التبديل" : "Mettre à jour"
+              : isAr ? "إضافة للفاتورة (-)" : "Déduire (-)"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  Main Vente Client Component                                       */
 /* ------------------------------------------------------------------ */
 
@@ -527,7 +741,9 @@ function VenteClientInner() {
 
   /* Catalog state */
   const [products, setProducts] = useState<TruckInventoryItem[]>([]);
+  const [exchangeCatalogProducts, setExchangeCatalogProducts] = useState<TruckInventoryItem[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [catalogMode, setCatalogMode] = useState<"sale" | "exchange">("sale");
   const [priceType, setPriceType] = useState<string>("detail");
   const [showPrice, setShowPrice] = useState<boolean>(true); // Prix toggle switch (Photo 1 = ON, Photo 3 = OFF)
   const [viewMode, setViewMode] = useState<"list" | "grid">("list"); // List (Photos 1,3) vs Grid (Photo 5)
@@ -535,6 +751,8 @@ function VenteClientInner() {
   const [showFamDropdown, setShowFamDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTruckItem, setSelectedTruckItem] =
+    useState<TruckInventoryItem | null>(null);
+  const [selectedExchangeItem, setSelectedExchangeItem] =
     useState<TruckInventoryItem | null>(null);
   const [families, setFamilies] = useState<string[]>([]);
 
@@ -685,6 +903,16 @@ function VenteClientInner() {
 
   /* Cart & Checkout state */
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [exchangeCart, setExchangeCart] = useState<ExchangeCartLine[]>([]);
+  const [exchangeReasons, setExchangeReasons] = useState(DEFAULT_EXCHANGE_REASONS);
+  const [showCheckoutExchangePicker, setShowCheckoutExchangePicker] = useState(false);
+  const [exchangePickerSearch, setExchangePickerSearch] = useState("");
+  const [usedTodayExchangeDH, setUsedTodayExchangeDH] = useState(0);
+  const [dailyExchangeQuotaDH, setDailyExchangeQuotaDH] = useState(DEFAULT_DAILY_CHANGE_QUOTA_DH);
+  const [exchangeQuotaUnlockedBySupervisor, setExchangeQuotaUnlockedBySupervisor] = useState(false);
+  const [showExchangeQuotaModal, setShowExchangeQuotaModal] = useState(false);
+  const [exchangeSupervisorPin, setExchangeSupervisorPin] = useState("");
+  const [exchangeSupervisorPinError, setExchangeSupervisorPinError] = useState(false);
   const [payment, setPayment] = useState<PaymentInfo>({
     method: "ESPECE",
     regAmount: 0,
@@ -726,13 +954,17 @@ function VenteClientInner() {
       });
   }, []);
 
-  /* Load products */
+  /* Load products (truck inventory + full exchange catalog) */
   useEffect(() => {
     const sellerId = seller?.id || "11111111-1111-1111-1111-111111111105";
     setLoadingProducts(true);
-    getTruckInventory(sellerId)
-      .then((items) => {
+    Promise.all([
+      getTruckInventory(sellerId),
+      getExchangeCatalogProducts(sellerId).catch(() => []),
+    ])
+      .then(([items, fullCat]) => {
         setProducts(items);
+        setExchangeCatalogProducts(fullCat.length > 0 ? fullCat : items);
         const fams = Array.from(
           new Set(
             items
@@ -744,6 +976,62 @@ function VenteClientInner() {
       })
       .finally(() => setLoadingProducts(false));
   }, [seller?.id]);
+
+  /* Load dynamic avarie motifs + seller daily change quota & usage */
+  useEffect(() => {
+    const mergeReasons = (motifs: unknown[]) => {
+      const list = [...DEFAULT_EXCHANGE_REASONS];
+      const seen = new Set(list.map((r) => r.id.toLowerCase()));
+      for (const m of motifs) {
+        const label = String(m || "").trim();
+        if (!label || seen.has(label.toLowerCase())) continue;
+        seen.add(label.toLowerCase());
+        list.push({ id: label, labelAr: label, labelFr: label });
+      }
+      setExchangeReasons(list);
+    };
+
+    try {
+      const cached = localStorage.getItem(POS_REMARQUES_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed?.motifsAvaries)) mergeReasons(parsed.motifsAvaries);
+      }
+
+      const todayKey = new Date().toISOString().split("T")[0];
+      const rawExch = localStorage.getItem(STORAGE_KEY_DAILY_EXCHANGES);
+      if (rawExch) {
+        const parsedExch = JSON.parse(rawExch);
+        if (Array.isArray(parsedExch)) {
+          const sumToday = parsedExch
+            .filter((x: any) => x?.dateKey === todayKey)
+            .reduce((s: number, x: any) => s + (Number(x?.valueDH) || 0), 0);
+          setUsedTodayExchangeDH(Math.round(sumToday * 100) / 100);
+        }
+      }
+
+      const code = seller?.seller_code || "105";
+      const customQuotaRaw = localStorage.getItem(`salges_user_quota_change_${code}`);
+      if (customQuotaRaw && Number(customQuotaRaw) > 0) {
+        setDailyExchangeQuotaDH(Number(customQuotaRaw));
+      }
+    } catch {
+      // ignore
+    }
+
+    fetch("/api/sync-remarques")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.motifsAvaries)) {
+          safeLocalStorageSetItem(
+            POS_REMARQUES_CACHE_KEY,
+            JSON.stringify({ motifsAvaries: data.motifsAvaries })
+          );
+          mergeReasons(data.motifsAvaries);
+        }
+      })
+      .catch(() => {});
+  }, [seller?.seller_code]);
 
   /* Load clients for Client Picker view (Photo 4) */
   useEffect(() => {
@@ -820,9 +1108,12 @@ function VenteClientInner() {
     }
   }, [fromPreOrder, products, isAr]);
 
-  /* Filtered products */
+  /* Filtered products (supports both Vente truck stock & full Change catalog) */
   const filteredProducts = useMemo(() => {
-    let list = products;
+    let list =
+      catalogMode === "exchange" && exchangeCatalogProducts.length > 0
+        ? exchangeCatalogProducts
+        : products;
     if (familyFilter !== "all") {
       list = list.filter((i) => i.product.category === familyFilter);
     }
@@ -836,7 +1127,21 @@ function VenteClientInner() {
       );
     }
     return list;
-  }, [products, familyFilter, searchQuery]);
+  }, [catalogMode, exchangeCatalogProducts, products, familyFilter, searchQuery]);
+
+  const filteredExchangePickerProducts = useMemo(() => {
+    const source = exchangeCatalogProducts.length > 0 ? exchangeCatalogProducts : products;
+    const q = exchangePickerSearch.trim().toLowerCase();
+    if (!q) return source.slice(0, 50);
+    return source
+      .filter(
+        (i) =>
+          i.product.code.toLowerCase().includes(q) ||
+          i.product.designation.toLowerCase().includes(q) ||
+          (i.product.ref && i.product.ref.toLowerCase().includes(q))
+      )
+      .slice(0, 50);
+  }, [exchangeCatalogProducts, products, exchangePickerSearch]);
 
   /* Available sectors from clientsList */
   const availableSectors = useMemo(() => {
@@ -867,20 +1172,46 @@ function VenteClientInner() {
     return list;
   }, [clientsList, selectedSectorFilter, clientSearchText]);
 
-  /* Cart totals */
+  /* Cart & Exchange totals */
   const cartTotal = useMemo(
     () =>
-      cart.reduce(
-        (s, l) => s + TOTAL_LINE(l.quantity, l.unitPrice, l.discount),
-        0
-      ),
+      Math.round(
+        cart.reduce(
+          (s, l) => s + TOTAL_LINE(l.quantity, l.unitPrice, l.discount),
+          0
+        ) * 100
+      ) / 100,
     [cart]
   );
   const cartArticles = useMemo(() => cart.length, [cart]);
 
+  const exchangeTotal = useMemo(
+    () =>
+      Math.round(
+        exchangeCart.reduce(
+          (s, l) => s + TOTAL_LINE(l.quantity, l.unitPrice, 0),
+          0
+        ) * 100
+      ) / 100,
+    [exchangeCart]
+  );
+
+  const netInvoiceTotal = useMemo(
+    () => Math.max(0, Math.round((cartTotal - exchangeTotal) * 100) / 100),
+    [cartTotal, exchangeTotal]
+  );
+
   const creditEvaluation = useMemo(() => {
-    return evaluateClientCredit(client, cartTotal);
-  }, [client, cartTotal]);
+    return evaluateClientCredit(client, netInvoiceTotal);
+  }, [client, netInvoiceTotal]);
+
+  useEffect(() => {
+    if (payment.method === "ESPECE" && cashGiven !== "") {
+      const num = Math.max(0, parseFloat(cashGiven) || 0);
+      const capped = Math.min(num, netInvoiceTotal);
+      setPayment((p) => (p.regAmount === capped ? p : { ...p, regAmount: capped }));
+    }
+  }, [netInvoiceTotal, payment.method, cashGiven]);
 
   const suggestedCasiers = useMemo(() => {
     return Math.ceil(
@@ -898,8 +1229,17 @@ function VenteClientInner() {
 
   /* Handlers */
   const handleSelectClient = useCallback((c: Client) => {
+    const nextPriceType = c.prix_type === "gros" ? "gros" : "detail";
     setClient(c);
-    setPriceType(c.prix_type === "gros" ? "gros" : "detail");
+    setPriceType(nextPriceType);
+    setCart((prev) =>
+      prev.map((l) =>
+        l.isPromo ? l : { ...l, unitPrice: UNIT_PRICE(l.product, nextPriceType) }
+      )
+    );
+    setExchangeCart((prev) =>
+      prev.map((l) => ({ ...l, unitPrice: UNIT_PRICE(l.product, nextPriceType) }))
+    );
     setCreditUnlockedBySupervisor(false);
     setView("catalog");
   }, []);
@@ -1019,11 +1359,62 @@ function VenteClientInner() {
     [client, products, priceType, applyPromotionsToCart, promotionRules, isAr]
   );
 
+  const handleAddToExchangeCart = useCallback(
+    (item: TruckInventoryItem, qty: number, unitPrice: number, reason: string, dlcDate?: string) => {
+      setExchangeCart((prev) => {
+        const idx = prev.findIndex((l) => l.product.id === item.product.id);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = {
+            ...next[idx],
+            quantity: qty,
+            unitPrice,
+            reason,
+            dlcDate,
+          };
+          return next;
+        }
+        return [
+          ...prev,
+          {
+            product: item.product,
+            quantity: qty,
+            unitPrice,
+            reason,
+            dlcDate,
+          },
+        ];
+      });
+      setSelectedExchangeItem(null);
+      setShowCheckoutExchangePicker(false);
+      toast.success(
+        isAr
+          ? `♻️ أضيف للتبديل (-${fmt(Math.round(qty * unitPrice * 100) / 100)} DH)`
+          : `♻️ Ajouté au Change (-${fmt(Math.round(qty * unitPrice * 100) / 100)} DH)`
+      );
+    },
+    [isAr]
+  );
+
+  const handleUpdateExchangeQty = useCallback((productId: string, qty: number) => {
+    setExchangeCart((prev) =>
+      prev.map((l) => (l.product.id === productId ? { ...l, quantity: Math.max(1, qty) } : l))
+    );
+  }, []);
+
+  const handleRemoveFromExchangeCart = useCallback((productId: string) => {
+    setExchangeCart((prev) => prev.filter((l) => l.product.id !== productId));
+  }, []);
+
   const handleBarcodeScanned = useCallback(
     (barcode: string) => {
       const cleanBarcode = barcode.trim().toLowerCase();
-      // Search matching product in truck products
-      const matched = products.find((item) => {
+      const searchPool =
+        catalogMode === "exchange" && exchangeCatalogProducts.length > 0
+          ? exchangeCatalogProducts
+          : products;
+      // Search matching product in active catalog
+      const matched = searchPool.find((item) => {
         const c = item.product.code.toLowerCase();
         const r = (item.product.ref || "").toLowerCase();
         const id = item.product.id.toLowerCase();
@@ -1037,22 +1428,41 @@ function VenteClientInner() {
       });
 
       if (matched) {
-        handleAddToCart(matched, 1, 0);
-        setRecentScannedLabel(`${matched.product.designation}`);
-        toast.success(
-          isAr
-            ? `✓ أضيف للسلة: ${matched.product.designation} (+1)`
-            : `✓ Ajouté au panier: ${matched.product.designation} (+1)`
-        );
+        if (catalogMode === "exchange") {
+          const existing = exchangeCart.find((l) => l.product.id === matched.product.id);
+          const nextQty = (existing?.quantity || 0) + 1;
+          const up = existing?.unitPrice ?? UNIT_PRICE(matched.product, priceType);
+          const reason = existing?.reason || exchangeReasons[0]?.id || "DLC / Périmé";
+          handleAddToExchangeCart(matched, nextQty, up, reason, existing?.dlcDate);
+          setRecentScannedLabel(`♻️ ${matched.product.designation}`);
+        } else {
+          handleAddToCart(matched, 1, 0);
+          setRecentScannedLabel(`${matched.product.designation}`);
+          toast.success(
+            isAr
+              ? `✓ أضيف للسلة: ${matched.product.designation} (+1)`
+              : `✓ Ajouté au panier: ${matched.product.designation} (+1)`
+          );
+        }
       } else {
         toast.error(
           isAr
-            ? `الباركود (${barcode}) غير موجود في شاحنة اليوم`
-            : `Code-barres (${barcode}) introuvable dans le camion`
+            ? `الباركود (${barcode}) غير موجود في القائمة`
+            : `Code-barres (${barcode}) introuvable`
         );
       }
     },
-    [products, handleAddToCart, isAr]
+    [
+      catalogMode,
+      exchangeCatalogProducts,
+      products,
+      exchangeCart,
+      priceType,
+      exchangeReasons,
+      handleAddToExchangeCart,
+      handleAddToCart,
+      isAr,
+    ]
   );
 
   const handleValidateSale = useCallback(async () => {
@@ -1073,6 +1483,29 @@ function VenteClientInner() {
       return;
     }
 
+    if (exchangeTotal > cartTotal + 0.001) {
+      toast.error(
+        isAr
+          ? `قيمة التبديل (${fmt(exchangeTotal)} DH) تتجاوز إجمالي المبيعات (${fmt(cartTotal)} DH) — أضف المواد البديلة للفاتورة أو خفض كمية التبديل`
+          : `Le Change (${fmt(exchangeTotal)} DH) dépasse le total vente (${fmt(cartTotal)} DH) — ajoutez des articles ou réduisez le change`
+      );
+      return;
+    }
+
+    if (
+      exchangeCart.length > 0 &&
+      usedTodayExchangeDH + exchangeTotal > dailyExchangeQuotaDH &&
+      !exchangeQuotaUnlockedBySupervisor
+    ) {
+      setShowExchangeQuotaModal(true);
+      toast.error(
+        isAr
+          ? `تجاوزت كوطا التبديل اليومية (${fmt(dailyExchangeQuotaDH)} DH) — يرجى إدخال كود المشرف`
+          : `Plafond Change journalier (${fmt(dailyExchangeQuotaDH)} DH) dépassé — code superviseur requis`
+      );
+      return;
+    }
+
     if (payment.method === "CREDIT" && creditEvaluation.isBlocked && !creditUnlockedBySupervisor) {
       setShowSupervisorModal(true);
       toast.error(
@@ -1083,7 +1516,7 @@ function VenteClientInner() {
       return;
     }
 
-    if (payment.method === "ESPECE" && payment.regAmount <= 0) {
+    if (payment.method === "ESPECE" && netInvoiceTotal > 0 && payment.regAmount <= 0) {
       toast.error(
         isAr ? "يرجى إدخال المبلغ المدفوع" : "Veuillez saisir le montant reçu"
       );
@@ -1099,6 +1532,18 @@ function VenteClientInner() {
         unitPrice: l.unitPrice,
         discount: l.discount,
         totalLine: TOTAL_LINE(l.quantity, l.unitPrice, l.discount),
+      }));
+
+      const exchangeItemsPayload: SaleExchangeItemInput[] = exchangeCart.map((ex) => ({
+        productId: ex.product.id,
+        code: ex.product.code,
+        ref: ex.product.ref || null,
+        designation: ex.product.designation,
+        quantity: ex.quantity,
+        unitPrice: ex.unitPrice,
+        totalLine: TOTAL_LINE(ex.quantity, ex.unitPrice, 0),
+        reason: ex.reason,
+        dlcDate: ex.dlcDate || null,
       }));
 
       // Save client's order history for 1-click repeat & smart suggestions
@@ -1131,8 +1576,50 @@ function VenteClientInner() {
         }
       }
 
+      const persistDailyExchangeLog = (invoiceNumberRef: string) => {
+        if (exchangeItemsPayload.length === 0) return;
+        try {
+          const todayKey = new Date().toISOString().split("T")[0];
+          const existingRaw = localStorage.getItem(STORAGE_KEY_DAILY_EXCHANGES);
+          const existingList = existingRaw ? JSON.parse(existingRaw) : [];
+          const nextEntry = {
+            id: `ech-sale-${Date.now()}`,
+            dateIso: new Date().toISOString(),
+            dateKey: todayKey,
+            sellerCode: seller.seller_code || "105",
+            clientCode: client.code || "999",
+            clientName: effectiveClientName,
+            returnedCode: exchangeItemsPayload.map((e) => e.code).join(", "),
+            returnedName: exchangeItemsPayload
+              .map((e) => `${e.quantity}× ${e.designation || e.code}`)
+              .join(" | "),
+            returnedQty: exchangeItemsPayload.reduce((s, e) => s + e.quantity, 0),
+            replacementCode: invoiceNumberRef,
+            replacementName: isAr ? "مخصوم من الفاتورة" : "Déduit de la facture",
+            replacementQty: 0,
+            valueDH: exchangeTotal,
+            reason: exchangeItemsPayload.map((e) => e.reason).join(", "),
+            source: "INVOICE_DEDUCTED",
+          };
+          const updated = [nextEntry, ...(Array.isArray(existingList) ? existingList : [])].slice(0, 200);
+          safeLocalStorageSetItem(STORAGE_KEY_DAILY_EXCHANGES, JSON.stringify(updated));
+          setUsedTodayExchangeDH((prev) => Math.round((prev + exchangeTotal) * 100) / 100);
+        } catch {
+          // ignore localStorage errors
+        }
+      };
+
+      const effectivePaidForNet =
+        payment.method === "ESPECE"
+          ? Math.min(payment.regAmount, netInvoiceTotal)
+          : payment.method === "CHEQ/EFF"
+          ? payment.regAmount > 0
+            ? Math.min(payment.regAmount, netInvoiceTotal)
+            : netInvoiceTotal
+          : 0;
+
       if (!isOnline()) {
-        await queueOfflineSale({
+        const queueId = await queueOfflineSale({
           sellerId: seller.id,
           agencyId: agency?.id || "",
           clientId: client.id || "divers",
@@ -1151,9 +1638,12 @@ function VenteClientInner() {
             };
           }),
           paymentMethod: payment.method,
-          regAmount: payment.regAmount,
+          regAmount: effectivePaidForNet,
           discount: 0,
-          total: cartTotal,
+          grossTotal: cartTotal,
+          exchangeTotal,
+          exchangeItems: exchangeItemsPayload,
+          total: netInvoiceTotal,
           checkNumber:
             payment.method === "CHEQ/EFF" ? payment.checkNumber || null : null,
           dueDate: payment.method === "CREDIT" ? null : payment.dueDate || null,
@@ -1162,6 +1652,7 @@ function VenteClientInner() {
           casiersReturned,
           casiersBalanceAfter: newCasierBalance,
         });
+        persistDailyExchangeLog(queueId);
         if (client.id && client.id !== "divers") {
           recordClientVisit({
             clientId: client.id,
@@ -1178,11 +1669,14 @@ function VenteClientInner() {
             : "Vente enregistrée hors-ligne — synchronisation dès connexion"
         );
         setCart([]);
+        setExchangeCart([]);
+        setCatalogMode("sale");
         setClientSignature(null);
         setCashGiven("");
         setAppliedPromos([]);
         setTotalSavingsDH(0);
         setCreditUnlockedBySupervisor(false);
+        setExchangeQuotaUnlockedBySupervisor(false);
         setCasiersDelivered(0);
         setCasiersReturned(0);
         setPayment({
@@ -1201,8 +1695,10 @@ function VenteClientInner() {
           clientId: client.id || "divers",
           items,
           paymentMethod: payment.method,
-          regAmount: payment.regAmount,
+          regAmount: effectivePaidForNet,
           discount: 0,
+          exchangeItems: exchangeItemsPayload,
+          exchangeTotal,
           checkNumber:
             payment.method === "CHEQ/EFF" ? payment.checkNumber || null : null,
           dueDate: payment.method === "CREDIT" ? null : payment.dueDate || null,
@@ -1213,6 +1709,7 @@ function VenteClientInner() {
           gpsLat: gpsLat ?? null,
           gpsLng: gpsLng ?? null,
         });
+        persistDailyExchangeLog(invoice.invoice_number);
         if (client.id && client.id !== "divers") {
           recordClientVisit({
             clientId: client.id,
@@ -1235,7 +1732,7 @@ function VenteClientInner() {
                 severity: (client.balance || 0) > 1000 ? "warning" : "info",
                 agency: agency?.name || agency?.code || "-",
                 user: seller.full_name || seller.seller_code,
-                message: `Client: ${client.name} (#${client.code})\nMontant Vente: ${cartTotal.toFixed(2)} DH\nAncien Solde: ${(client.balance || 0).toFixed(2)} DH\nNouveau Solde Est.: ${((client.balance || 0) + cartTotal).toFixed(2)} DH`,
+                message: `Client: ${client.name} (#${client.code})\nMontant Brut: ${cartTotal.toFixed(2)} DH${exchangeTotal > 0 ? `\nChange Déduit: -${exchangeTotal.toFixed(2)} DH` : ""}\nNet Facture: ${netInvoiceTotal.toFixed(2)} DH\nAncien Solde: ${(client.balance || 0).toFixed(2)} DH\nNouveau Solde Est.: ${((client.balance || 0) + netInvoiceTotal).toFixed(2)} DH`,
               }),
             }).catch(() => {});
           }
@@ -1243,11 +1740,14 @@ function VenteClientInner() {
         setLastInvoice(invoice);
         setShowReceipt(true);
         setCart([]);
+        setExchangeCart([]);
+        setCatalogMode("sale");
         setClientSignature(null);
         setCashGiven("");
         setAppliedPromos([]);
         setTotalSavingsDH(0);
         setCreditUnlockedBySupervisor(false);
+        setExchangeQuotaUnlockedBySupervisor(false);
         setCasiersDelivered(0);
         setCasiersReturned(0);
         setPayment({
@@ -1269,7 +1769,27 @@ function VenteClientInner() {
     } finally {
       setSubmitting(false);
     }
-  }, [seller, client, cart, payment, agency, cartTotal, clientSignature, isAr]);
+  }, [
+    seller,
+    client,
+    cart,
+    exchangeCart,
+    exchangeTotal,
+    cartTotal,
+    netInvoiceTotal,
+    usedTodayExchangeDH,
+    dailyExchangeQuotaDH,
+    exchangeQuotaUnlockedBySupervisor,
+    creditEvaluation.isBlocked,
+    creditUnlockedBySupervisor,
+    casiersDelivered,
+    casiersReturned,
+    newCasierBalance,
+    payment,
+    agency,
+    clientSignature,
+    isAr,
+  ]);
 
   const paymentMethodLabel = (m: PaymentMethod) => {
     if (!isAr) return m;
@@ -1306,6 +1826,16 @@ function VenteClientInner() {
         total: it.total,
       })),
       totalArticles: lastInvoice.items.reduce((s, it) => s + it.quantity, 0),
+      exchangeItems: (lastInvoice.exchange_items || []).map((ex) => ({
+        code: ex.code,
+        designation: ex.designation,
+        quantity: ex.quantity,
+        unitPrice: ex.unit_price,
+        total: ex.total,
+        reason: ex.reason,
+      })),
+      grossTotal: lastInvoice.gross_total ?? lastInvoice.total + Number(lastInvoice.exchange_total || 0),
+      exchangeTotal: Number(lastInvoice.exchange_total || 0),
       total: lastInvoice.total,
       discount: lastInvoice.discount,
       paymentMethod: lastInvoice.payment_method,
@@ -1412,8 +1942,37 @@ function VenteClientInner() {
               </tbody>
             </table>
             <hr className="my-2 border-zinc-300" />
+            {(lastInvoice.exchange_items && lastInvoice.exchange_items.length > 0) || (lastInvoice.exchange_total || 0) > 0 ? (
+              <div className="mb-2 rounded border border-rose-200 bg-rose-50/60 p-2 text-[11px] text-rose-800">
+                <p className="font-bold mb-1">
+                  {isAr ? "♻️ التبديل / التوالف المخصومة (-):" : "♻️ Change / Avaries déduits (-):"}
+                </p>
+                {(lastInvoice.exchange_items || []).map((ex) => (
+                  <div key={ex.id} className="flex justify-between gap-1">
+                    <span className="truncate">{ex.designation} ({ex.reason})</span>
+                    <span className="shrink-0 font-bold font-mono">
+                      -{ex.quantity} × {fmt(ex.unit_price)} = -{fmt(ex.total)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {(lastInvoice.exchange_total || 0) > 0 && (
+              <div className="space-y-0.5 text-center text-xs mb-1">
+                <p className="text-zinc-600 font-semibold">
+                  {isAr ? "المجموع قبل التبديل :" : "Total Brut :"}{" "}
+                  {fmt(lastInvoice.gross_total ?? lastInvoice.total + Number(lastInvoice.exchange_total || 0))} DH
+                </p>
+                <p className="text-rose-700 font-bold">
+                  {isAr ? "قيمة التبديل المخصومة :" : "Change Déduit :"}{" "}
+                  -{fmt(lastInvoice.exchange_total || 0)} DH
+                </p>
+              </div>
+            )}
             <p className="text-center font-bold text-base">
-              {isAr ? "المجموع :" : "Total :"} {fmt(lastInvoice.total)}
+              {(lastInvoice.exchange_total || 0) > 0
+                ? `${isAr ? "الصافي للأداء :" : "Net à Payer :"} ${fmt(lastInvoice.total)} DH`
+                : `${isAr ? "المجموع :" : "Total :"} ${fmt(lastInvoice.total)}`}
             </p>
             {(lastInvoice.casiers_delivered !== undefined || lastInvoice.casiers_returned !== undefined || lastInvoice.casiers_balance_after !== undefined) && (
               <div className="mt-2 pt-1.5 border-t border-dashed border-zinc-300 text-[11px] text-zinc-700 bg-blue-50/50 p-1.5 rounded">
@@ -1822,6 +2381,122 @@ function VenteClientInner() {
                 </div>
               );
             })}
+
+            {/* In-Sale Exchange (التبديل / Change déduit de la facture) - Anti-Card-itis clean dividers */}
+            <div className="pt-2 border-t border-rose-200">
+              <div className="flex items-center justify-between py-1.5">
+                <div className="flex items-center gap-2">
+                  <PackageX className="h-4 w-4 text-rose-600 shrink-0" />
+                  <span className="text-xs font-bold text-rose-900">
+                    {isAr ? "التبديل المخصوم من الفاتورة (Change)" : "Change / Avaries déduits (-)"}
+                  </span>
+                  {exchangeCart.length > 0 && (
+                    <span className="text-xs font-mono font-bold text-rose-700">
+                      (-{fmt(exchangeTotal)} DH)
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExchangePickerSearch("");
+                    setShowCheckoutExchangePicker(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{isAr ? "إضافة تبديل" : "+ Change"}</span>
+                </button>
+              </div>
+
+              {exchangeCart.length === 0 ? (
+                <p className="text-[11px] text-zinc-400 pb-1">
+                  {isAr
+                    ? "لا توجد مواد تبديل بهذه الفاتورة — اضغط (+ إضافة تبديل) لخصمها مباشرة من الإجمالي."
+                    : "Aucun article en change — cliquez (+ Change) pour déduire du total."}
+                </p>
+              ) : (
+                <div className="divide-y divide-rose-100 border-y border-rose-200 bg-rose-50/40">
+                  {exchangeCart.map((ex) => {
+                    const lineTot = TOTAL_LINE(ex.quantity, ex.unitPrice, 0);
+                    return (
+                      <div key={ex.product.id} className="flex items-center justify-between gap-2 px-2 py-2">
+                        <div
+                          className="min-w-0 flex-1 cursor-pointer"
+                          onClick={() =>
+                            setSelectedExchangeItem({
+                              id: `ex-edit-${ex.product.id}`,
+                              seller_id: seller?.id || "",
+                              product_id: ex.product.id,
+                              stock: 0,
+                              product: ex.product,
+                            })
+                          }
+                        >
+                          <p className="truncate text-xs font-bold text-zinc-900">
+                            {ex.product.code} {ex.product.designation}
+                          </p>
+                          <p className="text-[11px] text-rose-700">
+                            -{ex.quantity} × {fmtPu(ex.unitPrice)} ={" "}
+                            <span className="font-bold">-{fmt(lineTot)} DH</span>
+                            <span className="text-zinc-500"> • {ex.reason}</span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateExchangeQty(ex.product.id, ex.quantity - 1)}
+                            className="h-7 w-7 rounded border border-rose-200 bg-white text-xs font-bold hover:bg-rose-50"
+                          >
+                            -
+                          </button>
+                          <span className="w-7 text-center text-xs font-bold text-rose-800">
+                            {ex.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateExchangeQty(ex.product.id, ex.quantity + 1)}
+                            className="h-7 w-7 rounded border border-rose-200 bg-white text-xs font-bold hover:bg-rose-50"
+                          >
+                            +
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFromExchangeCart(ex.product.id)}
+                            className="ml-1 h-7 w-7 rounded bg-red-50 text-red-600 hover:bg-red-100"
+                            title={isAr ? "حذف" : "Supprimer"}
+                          >
+                            <X className="mx-auto h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {exchangeCart.length > 0 && (
+                <div className="mt-1 flex items-center justify-between text-[10px] text-zinc-500 font-mono">
+                  <span>
+                    {isAr ? "كوطا التبديل اليومية:" : "Quota Change jour:"}{" "}
+                    <strong
+                      className={
+                        usedTodayExchangeDH + exchangeTotal > dailyExchangeQuotaDH
+                          ? "text-rose-600"
+                          : "text-zinc-700"
+                      }
+                    >
+                      {fmt(usedTodayExchangeDH + exchangeTotal)} / {fmt(dailyExchangeQuotaDH)} DH
+                    </strong>
+                  </span>
+                  {exchangeQuotaUnlockedBySupervisor && (
+                    <span className="text-emerald-700 font-bold">
+                      {isAr ? "مفعل بإذن المشرف ✓" : "Débloqué Superviseur ✓"}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="space-y-3 border-t border-zinc-200 bg-zinc-50 p-3">
@@ -1845,12 +2520,41 @@ function VenteClientInner() {
                 </span>
               </div>
             )}
+            {exchangeTotal > 0 && (
+              <div className="divide-y divide-zinc-200 border-b border-zinc-200 text-xs">
+                <div className="flex items-center justify-between py-1.5 text-zinc-600">
+                  <span className="font-medium">
+                    {isAr ? "المجموع قبل التبديل (Total Brut) :" : "Total Brut :"}
+                  </span>
+                  <span className="font-mono font-bold text-zinc-800">{fmt(cartTotal)} DH</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 text-rose-700">
+                  <span className="font-semibold">
+                    {isAr ? "قيمة التبديل المخصومة (Change) :" : "Change Déduit (-) :"}
+                  </span>
+                  <span className="font-mono font-bold">-{fmt(exchangeTotal)} DH</span>
+                </div>
+              </div>
+            )}
+            {exchangeTotal > cartTotal + 0.001 && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+                {isAr
+                  ? `⚠️ قيمة التبديل (${fmt(exchangeTotal)} DH) تتجاوز إجمالي المبيعات — أضف مواد بديلة للفاتورة.`
+                  : `⚠️ Le Change (${fmt(exchangeTotal)} DH) dépasse le Total Brut — ajoutez des articles.`}
+              </div>
+            )}
             <div className="flex items-center justify-between rounded-lg bg-zinc-200 px-4 py-2">
               <span className="text-sm font-semibold text-zinc-700">
-                {isAr ? "المجموع :" : "Total :"}
+                {exchangeTotal > 0
+                  ? isAr
+                    ? "الصافي للأداء (Net à Payer) :"
+                    : "Net à Payer :"
+                  : isAr
+                  ? "المجموع :"
+                  : "Total :"}
               </span>
               <span className="text-lg font-bold text-red-600">
-                {fmt(cartTotal)} DH
+                {fmt(netInvoiceTotal)} DH
               </span>
             </div>
 
@@ -1946,10 +2650,10 @@ function VenteClientInner() {
                     {isAr
                       ? `الرصيد السابق: ${fmt(client.balance)} DH — سقف الائتمان: ${
                           client.credit_limit ? `${fmt(client.credit_limit)} DH` : "غير محدد"
-                        } — إجمالي الدين سيصبح: ${fmt(client.balance + cartTotal)} DH.`
+                        } — إجمالي الدين سيصبح: ${fmt(client.balance + netInvoiceTotal)} DH.`
                       : `Solde actuel: ${fmt(client.balance)} DH — Plafond: ${
                           client.credit_limit ? `${fmt(client.credit_limit)} DH` : "Non défini"
-                        } — Nouveau solde: ${fmt(client.balance + cartTotal)} DH.`}
+                        } — Nouveau solde: ${fmt(client.balance + netInvoiceTotal)} DH.`}
                   </p>
                 </div>
               </div>
@@ -1960,7 +2664,7 @@ function VenteClientInner() {
                 <div className="flex items-center justify-between text-xs font-bold text-zinc-700">
                   <span>{isAr ? "المبلغ المستلم من الزبون نقداً:" : "Espèces reçues du client :"}</span>
                   <span className="text-[11px] text-zinc-500 font-normal font-mono">
-                    {isAr ? `المطلوب: ${fmt(cartTotal)} DH` : `Dû: ${fmt(cartTotal)} DH`}
+                    {isAr ? `المطلوب: ${fmt(netInvoiceTotal)} DH` : `Dû: ${fmt(netInvoiceTotal)} DH`}
                   </span>
                 </div>
 
@@ -1975,7 +2679,7 @@ function VenteClientInner() {
                       const num = parseFloat(valStr) || 0;
                       setPayment((p) => ({
                         ...p,
-                        regAmount: Math.min(num, cartTotal),
+                        regAmount: Math.min(num, netInvoiceTotal),
                       }));
                     }}
                     className="h-10 flex-1 rounded-lg border border-zinc-300 bg-white px-3 font-mono text-base font-bold text-zinc-900"
@@ -1985,8 +2689,8 @@ function VenteClientInner() {
                     type="button"
                     className="h-10 rounded-lg bg-orange-500 hover:bg-orange-600 px-3.5 text-xs font-bold text-white shadow-2xs cursor-pointer"
                     onClick={() => {
-                      setCashGiven(String(cartTotal));
-                      setPayment((p) => ({ ...p, regAmount: cartTotal }));
+                      setCashGiven(String(netInvoiceTotal));
+                      setPayment((p) => ({ ...p, regAmount: netInvoiceTotal }));
                     }}
                   >
                     {isAr ? "المبلغ بالضبط" : "Exact"}
@@ -1997,19 +2701,19 @@ function VenteClientInner() {
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <span className="text-[10px] text-zinc-400">{isAr ? "فئات سريعة:" : "Raccourcis:"}</span>
                   {[
-                    Math.ceil(cartTotal / 10) * 10,
-                    Math.ceil(cartTotal / 50) * 50,
+                    Math.ceil(netInvoiceTotal / 10) * 10,
+                    Math.ceil(netInvoiceTotal / 50) * 50,
                     100,
                     200,
                   ]
-                    .filter((val, idx, arr) => val >= cartTotal && arr.indexOf(val) === idx && val > 0)
+                    .filter((val, idx, arr) => val >= netInvoiceTotal && arr.indexOf(val) === idx && val > 0)
                     .map((preset) => (
                       <button
                         key={preset}
                         type="button"
                         onClick={() => {
                           setCashGiven(String(preset));
-                          setPayment((p) => ({ ...p, regAmount: Math.min(preset, cartTotal) }));
+                          setPayment((p) => ({ ...p, regAmount: Math.min(preset, netInvoiceTotal) }));
                         }}
                         className="px-2 py-0.5 rounded-md border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-[11px] font-bold text-zinc-700 shadow-2xs transition active:scale-95 cursor-pointer font-mono"
                       >
@@ -2019,7 +2723,7 @@ function VenteClientInner() {
                 </div>
 
                 {/* Dynamic Change Calculator Box */}
-                {parseFloat(cashGiven) > cartTotal && (
+                {parseFloat(cashGiven) > netInvoiceTotal && (
                   <div className="mt-2 rounded-xl border border-emerald-300 bg-emerald-50/90 p-2.5 text-emerald-950 shadow-2xs animate-in fade-in slide-in-from-top-1">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
@@ -2029,7 +2733,7 @@ function VenteClientInner() {
                         </span>
                       </div>
                       <span className="text-base font-black font-mono text-emerald-700">
-                        {fmt(parseFloat(cashGiven) - cartTotal)} DH
+                        {fmt(parseFloat(cashGiven) - netInvoiceTotal)} DH
                       </span>
                     </div>
 
@@ -2038,7 +2742,7 @@ function VenteClientInner() {
                       <span className="text-emerald-700 font-medium">
                         {isAr ? "الفئات المقترحة للصرف:" : "Détail conseillé:"}
                       </span>
-                      {calculateChangeBreakdown(parseFloat(cashGiven) - cartTotal).map((den) => (
+                      {calculateChangeBreakdown(parseFloat(cashGiven) - netInvoiceTotal).map((den) => (
                         <span
                           key={den.value}
                           className="px-1.5 py-0.5 rounded bg-white border border-emerald-300 font-bold text-emerald-900 font-mono shadow-2xs"
@@ -2050,10 +2754,10 @@ function VenteClientInner() {
                   </div>
                 )}
 
-                {parseFloat(cashGiven) > 0 && parseFloat(cashGiven) < cartTotal && (
+                {parseFloat(cashGiven) > 0 && parseFloat(cashGiven) < netInvoiceTotal && (
                   <div className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900 flex items-center justify-between font-mono">
                     <span>{isAr ? "باقي مسجل كدين:" : "Reste dû (Crédit) :"}</span>
-                    <span className="font-bold text-rose-600">{fmt(cartTotal - parseFloat(cashGiven))} DH</span>
+                    <span className="font-bold text-rose-600">{fmt(netInvoiceTotal - parseFloat(cashGiven))} DH</span>
                   </div>
                 )}
               </div>
@@ -2197,6 +2901,165 @@ function VenteClientInner() {
             </Button>
           </div>
         </div>
+
+        {/* Inline Exchange Picker Modal inside Checkout */}
+        <Dialog open={showCheckoutExchangePicker} onOpenChange={setShowCheckoutExchangePicker}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="text-sm font-bold text-rose-800 flex items-center gap-2">
+                <PackageX className="h-4 w-4 text-rose-600" />
+                <span>{isAr ? "اختر مادة التبديل (Change)" : "Ajouter un produit au Change"}</span>
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2 rounded-lg border border-zinc-300 bg-zinc-50 px-2.5 py-1.5">
+                <Search className="h-4 w-4 text-zinc-500 shrink-0" />
+                <input
+                  type="text"
+                  value={exchangePickerSearch}
+                  onChange={(e) => setExchangePickerSearch(e.target.value)}
+                  placeholder={isAr ? "بحث بالكود أو اسم المنتج..." : "Code ou désignation..."}
+                  className="w-full bg-transparent text-xs text-zinc-900 outline-none"
+                />
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-zinc-200 border border-zinc-200 rounded-lg">
+                {filteredExchangePickerProducts.map((item) => {
+                  const up = UNIT_PRICE(item.product, priceType);
+                  const existing = exchangeCart.find((l) => l.product.id === item.product.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedExchangeItem(item)}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-rose-50 cursor-pointer transition"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-zinc-900">
+                          {item.product.code} {item.product.designation}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 font-mono">
+                          PU: {fmtPu(up)} DH • ×{item.product.packaging_qty}
+                        </p>
+                      </div>
+                      {existing ? (
+                        <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                          -{existing.quantity}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-xs font-bold text-rose-600">+</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <ExchangeQuantityModal
+          item={selectedExchangeItem}
+          existingLine={
+            selectedExchangeItem
+              ? exchangeCart.find((l) => l.product.id === selectedExchangeItem.product.id)
+              : undefined
+          }
+          priceType={priceType}
+          reasons={exchangeReasons}
+          isAr={isAr}
+          onClose={() => setSelectedExchangeItem(null)}
+          onSave={handleAddToExchangeCart}
+          onRemove={handleRemoveFromExchangeCart}
+        />
+
+        {/* Daily Change Quota Supervisor Override Modal */}
+        <Dialog open={showExchangeQuotaModal} onOpenChange={setShowExchangeQuotaModal}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="text-sm font-bold text-rose-700 flex items-center gap-2">
+                <ShieldAlert className="h-5 w-5 text-rose-600" />
+                <span>
+                  {isAr ? "تجاوز سقف التبديل اليومي" : "Dépassement Quota Change Journalier"}
+                </span>
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 text-xs">
+              <p className="text-zinc-600">
+                {isAr
+                  ? `كوطا التبديل اليومية المسموحة: ${fmt(dailyExchangeQuotaDH)} DH — الإجمالي بعد هذه الفاتورة سيصبح ${fmt(usedTodayExchangeDH + exchangeTotal)} DH.`
+                  : `Quota journalier autorisé : ${fmt(dailyExchangeQuotaDH)} DH — Cumul estimé : ${fmt(usedTodayExchangeDH + exchangeTotal)} DH.`}
+              </p>
+              <Input
+                type="password"
+                value={exchangeSupervisorPin}
+                onChange={(e) => {
+                  setExchangeSupervisorPin(e.target.value);
+                  setExchangeSupervisorPinError(false);
+                }}
+                placeholder={isAr ? "أدخل كود المشرف (PIN)..." : "Code PIN Superviseur..."}
+                className="font-mono text-center tracking-widest font-bold"
+                maxLength={6}
+              />
+              {exchangeSupervisorPinError && (
+                <p className="text-rose-600 font-bold">
+                  {isAr ? "رمز المشرف غير صحيح!" : "Code Superviseur invalide !"}
+                </p>
+              )}
+            </div>
+            <DialogFooter className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowExchangeQuotaModal(false)}
+                className="flex-1"
+              >
+                {isAr ? "إلغاء" : "Annuler"}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (verifySupervisorOverridePin(exchangeSupervisorPin)) {
+                    setExchangeQuotaUnlockedBySupervisor(true);
+                    setExchangeSupervisorPin("");
+                    setExchangeSupervisorPinError(false);
+                    setShowExchangeQuotaModal(false);
+                    toast.success(
+                      isAr ? "تم فتح سقف التبديل بإذن المشرف ✓" : "Quota Change débloqué ✓"
+                    );
+                  } else {
+                    setExchangeSupervisorPinError(true);
+                  }
+                }}
+                className="flex-1 bg-rose-600 text-white hover:bg-rose-700"
+              >
+                {isAr ? "تأكيد التفويض" : "Débloquer"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <SupervisorOverrideModal
+          open={showSupervisorModal}
+          onClose={() => setShowSupervisorModal(false)}
+          evaluation={creditEvaluation}
+          clientName={client.name || "#clients divers"}
+          onUnlockCredit={() => {
+            setCreditUnlockedBySupervisor(true);
+            setPayment((p) => ({ ...p, method: "CREDIT" }));
+            setShowSupervisorModal(false);
+            toast.success(
+              isAr
+                ? "تم فك حظر الدين استثنائياً بإذن المشرف ✓"
+                : "Crédit débloqué exceptionnellement ✓"
+            );
+          }}
+          onSwitchToCash={() => {
+            setPayment((p) => ({ ...p, method: "ESPECE", regAmount: netInvoiceTotal }));
+            setCashGiven(String(netInvoiceTotal));
+            setShowSupervisorModal(false);
+          }}
+          isAr={isAr}
+        />
+
         {renderReceipt()}
       </div>
     );
@@ -2348,6 +3211,45 @@ function VenteClientInner() {
             </button>
           </div>
 
+          {/* YOCOM Sales vs Exchange (التبديل) Mode Switcher */}
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-200/80 p-1">
+            <button
+              type="button"
+              onClick={() => setCatalogMode("sale")}
+              className={`py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                catalogMode === "sale"
+                  ? "bg-white text-[#1565c0] shadow-xs"
+                  : "text-zinc-600 hover:text-zinc-900"
+              }`}
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              <span>{isAr ? `البيع (${cartArticles})` : `Vente (${cartArticles})`}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCatalogMode("exchange")}
+              className={`py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                catalogMode === "exchange"
+                  ? "bg-rose-600 text-white shadow-xs"
+                  : "text-rose-700 hover:bg-rose-50"
+              }`}
+            >
+              <PackageX className="h-3.5 w-3.5" />
+              <span className="truncate">
+                {isAr ? "التبديل" : "Change"}
+                {exchangeTotal > 0 ? ` (-${fmt(exchangeTotal)} DH)` : ""}
+              </span>
+            </button>
+          </div>
+
+          {catalogMode === "exchange" && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-semibold text-rose-800">
+              {isAr
+                ? "♻️ وضع التبديل (Change): اختر المواد التالفة أو المنتهية الصلاحية لخصم قيمتها مباشرة من إجمالي الفاتورة."
+                : "♻️ Mode Change : sélectionnez les produits avariés/périmés pour les déduire directement de la facture."}
+            </div>
+          )}
+
           {/* Row 2: [FAM] [🔍 Article] [Prix Toggle Switch] [Blue Grid Button] (Matches Photos 1, 3, 5) */}
           <div className="flex items-center gap-2">
             {/* FAM Button */}
@@ -2487,12 +3389,21 @@ function VenteClientInner() {
                 const inCart = cart.find(
                   (l) => l.product.id === item.product.id
                 );
+                const inExchange = exchangeCart.find(
+                  (l) => l.product.id === item.product.id
+                );
                 return (
                   <div
                     key={item.id}
-                    onClick={() => setSelectedTruckItem(item)}
+                    onClick={() =>
+                      catalogMode === "exchange"
+                        ? setSelectedExchangeItem(item)
+                        : setSelectedTruckItem(item)
+                    }
                     className={`flex items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-3 shadow-2xs cursor-pointer active:scale-[0.99] transition ${
-                      inCart
+                      catalogMode === "exchange" && inExchange
+                        ? "border-rose-500 ring-1 ring-rose-300"
+                        : inCart
                         ? "border-[#2196f3] ring-1 ring-[#2196f3]/30"
                         : "border-zinc-200/80"
                     }`}
@@ -2522,6 +3433,11 @@ function VenteClientInner() {
                     </div>
 
                     <div className="shrink-0 flex items-center gap-1.5">
+                      {inExchange && (
+                        <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">
+                          -{inExchange.quantity}
+                        </span>
+                      )}
                       {inCart && (
                         <span className="rounded-full bg-[#2196f3] px-2 py-0.5 text-xs font-bold text-white">
                           {inCart.quantity}
@@ -2541,22 +3457,36 @@ function VenteClientInner() {
                 const inCart = cart.find(
                   (l) => l.product.id === item.product.id
                 );
+                const inExchange = exchangeCart.find(
+                  (l) => l.product.id === item.product.id
+                );
                 return (
                   <div
                     key={item.id}
-                    onClick={() => setSelectedTruckItem(item)}
+                    onClick={() =>
+                      catalogMode === "exchange"
+                        ? setSelectedExchangeItem(item)
+                        : setSelectedTruckItem(item)
+                    }
                     className={`flex flex-col items-center rounded-xl border bg-white p-3 shadow-2xs cursor-pointer transition ${
-                      inCart
+                      catalogMode === "exchange" && inExchange
+                        ? "border-rose-500 ring-1 ring-rose-300"
+                        : inCart
                         ? "border-[#2196f3] ring-1 ring-[#2196f3]/30"
                         : "border-zinc-200/80"
                     }`}
                   >
-                    <div className="my-1 flex h-24 w-full items-center justify-center">
+                    <div className="my-1 flex h-24 w-full items-center justify-center relative">
                       <ProductIllustration
                         code={item.product.code}
                         imageUrl={item.product.image_url}
                         size="lg"
                       />
+                      {inExchange && (
+                        <span className="absolute top-0 right-0 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          -{inExchange.quantity}
+                        </span>
+                      )}
                     </div>
 
                     <p className="mt-1 w-full truncate text-center text-sm font-semibold text-zinc-900">
@@ -2587,11 +3517,25 @@ function VenteClientInner() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedTruckItem(item);
+                        if (catalogMode === "exchange") {
+                          setSelectedExchangeItem(item);
+                        } else {
+                          setSelectedTruckItem(item);
+                        }
                       }}
-                      className="mt-2.5 w-full rounded-lg bg-[#2196f3] hover:bg-[#1e88e5] py-2 text-center text-sm font-semibold text-white shadow-2xs transition cursor-pointer"
+                      className={`mt-2.5 w-full rounded-lg py-2 text-center text-sm font-semibold text-white shadow-2xs transition cursor-pointer ${
+                        catalogMode === "exchange"
+                          ? "bg-rose-600 hover:bg-rose-700"
+                          : "bg-[#2196f3] hover:bg-[#1e88e5]"
+                      }`}
                     >
-                      {inCart
+                      {catalogMode === "exchange"
+                        ? inExchange
+                          ? `${isAr ? "في التبديل" : "Change"} (-${inExchange.quantity})`
+                          : isAr
+                          ? "إضافة للتبديل (-)"
+                          : "Déduire (-)"
+                        : inCart
                         ? `${isAr ? "في السلة" : "Panier"} (${inCart.quantity})`
                         : isAr
                         ? "إضافة (Ajouter)"
@@ -2611,6 +3555,13 @@ function VenteClientInner() {
             onClick={() => {
               if (cart.length > 0) {
                 setView("checkout");
+              } else if (exchangeCart.length > 0) {
+                setCatalogMode("sale");
+                toast.info(
+                  isAr
+                    ? "أضف مواد المبيعات للفاتورة ليتم خصم التبديل منها"
+                    : "Ajoutez les articles vendus pour déduire le Change de la facture"
+                );
               } else {
                 toast.info(
                   isAr
@@ -2619,15 +3570,35 @@ function VenteClientInner() {
                 );
               }
             }}
-            className="w-full rounded-2xl border border-zinc-200/90 bg-white px-7 py-4 shadow-md flex items-center justify-between cursor-pointer active:scale-[0.99] transition"
+            className="w-full rounded-2xl border border-zinc-200/90 bg-white px-5 py-3.5 shadow-md flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition"
           >
-            <span className="text-2xl font-medium text-[#2196f3]">
-              {cartArticles}
-            </span>
-            <span className="text-lg font-medium text-zinc-800">
-              {isAr ? "مواد في السلة" : "articles dans le panier"}
-            </span>
-            <span className="w-4" />
+            <div className="flex items-center gap-2">
+              <span className="text-2xl font-medium text-[#2196f3]">
+                {cartArticles}
+              </span>
+              {exchangeTotal > 0 && (
+                <span className="rounded-full bg-rose-100 border border-rose-200 px-2 py-0.5 text-[11px] font-bold font-mono text-rose-700">
+                  -{fmt(exchangeTotal)} DH
+                </span>
+              )}
+            </div>
+            <div className="text-right">
+              <span className="text-base font-medium text-zinc-800 block leading-tight">
+                {exchangeTotal > 0
+                  ? isAr
+                    ? `الصافي: ${fmt(netInvoiceTotal)} DH`
+                    : `Net: ${fmt(netInvoiceTotal)} DH`
+                  : isAr
+                  ? "مواد في السلة"
+                  : "articles dans le panier"}
+              </span>
+              {exchangeTotal > 0 && cart.length === 0 && (
+                <span className="text-[10px] text-rose-600 font-semibold block">
+                  {isAr ? "أضف مواد البيع لخصم التبديل" : "Ajoutez des articles à vendre"}
+                </span>
+              )}
+            </div>
+            <ChevronRight className="h-5 w-5 text-zinc-400 shrink-0" />
           </button>
         </div>
 
@@ -2638,6 +3609,21 @@ function VenteClientInner() {
           isAr={isAr}
           onClose={() => setSelectedTruckItem(null)}
           onAddToCart={handleAddToCart}
+        />
+
+        <ExchangeQuantityModal
+          item={selectedExchangeItem}
+          existingLine={
+            selectedExchangeItem
+              ? exchangeCart.find((l) => l.product.id === selectedExchangeItem.product.id)
+              : undefined
+          }
+          priceType={priceType}
+          reasons={exchangeReasons}
+          isAr={isAr}
+          onClose={() => setSelectedExchangeItem(null)}
+          onSave={handleAddToExchangeCart}
+          onRemove={handleRemoveFromExchangeCart}
         />
 
         {/* ========== CLIENT VISIT MODAL (زر العين الأحمر لتحديد ومتابعة الزيارة) ========== */}
@@ -3006,8 +3992,8 @@ function VenteClientInner() {
             );
           }}
           onSwitchToCash={() => {
-            setPayment((p) => ({ ...p, method: "ESPECE", regAmount: cartTotal }));
-            setCashGiven(String(cartTotal));
+            setPayment((p) => ({ ...p, method: "ESPECE", regAmount: netInvoiceTotal }));
+            setCashGiven(String(netInvoiceTotal));
             setShowSupervisorModal(false);
           }}
           isAr={isAr}

@@ -530,9 +530,11 @@ export async function adjustSharedTruckStockMovement(
         )
         if (idx >= 0) {
           const cur = nextItems[idx]
+          const nextStock =
+            kind === 'RETURN_DAMAGED' ? cur.stock : Math.max(0, cur.stock + deltaStock)
           nextItems[idx] = {
             ...cur,
-            stock: Math.max(0, cur.stock + deltaStock),
+            stock: nextStock,
             returnedHealthyQty:
               kind === 'RETURN_HEALTHY'
                 ? (cur.returnedHealthyQty || 0) + Math.abs(deltaStock)
@@ -543,6 +545,7 @@ export async function adjustSharedTruckStockMovement(
                 : cur.damagedChangeQty,
           }
         } else {
+          const isDamaged = kind === 'RETURN_DAMAGED'
           nextItems.push({
             code: meta.code,
             ref: meta.ref,
@@ -550,11 +553,11 @@ export async function adjustSharedTruckStockMovement(
             pu: meta.pu,
             packagingQty: meta.packaging_qty,
             category: meta.category,
-            stockMatin: Math.max(0, deltaStock),
-            stock: Math.max(0, deltaStock),
+            stockMatin: isDamaged ? 0 : Math.max(0, deltaStock),
+            stock: isDamaged ? 0 : Math.max(0, deltaStock),
             soldQty: 0,
             returnedHealthyQty: kind === 'RETURN_HEALTHY' ? Math.abs(deltaStock) : 0,
-            damagedChangeQty: kind === 'RETURN_DAMAGED' ? Math.abs(deltaStock) : 0,
+            damagedChangeQty: isDamaged ? Math.abs(deltaStock) : 0,
           })
         }
         sellers[ledger.sellerCode] = {
@@ -626,6 +629,18 @@ export async function recordSharedPosSaleAndClientBalance(input: {
     qte: number
     total: number
   }>
+  grossTotal?: number
+  exchangeTotal?: number
+  exchangeItems?: Array<{
+    code: string
+    ref?: string | null
+    designation: string
+    prix: number
+    qte: number
+    total: number
+    reason: string
+    dlcDate?: string | null
+  }>
   total: number
   received: number
   balanceDue: number
@@ -650,6 +665,9 @@ export async function recordSharedPosSaleAndClientBalance(input: {
         checkNumber: input.checkNumber || null,
         dueDate: input.dueDate || null,
         items: input.items,
+        grossTotal: input.grossTotal ?? input.total,
+        exchangeTotal: input.exchangeTotal ?? 0,
+        exchangeItems: input.exchangeItems ?? [],
         total: input.total,
         received: input.received,
         balanceDue: input.balanceDue,
@@ -719,6 +737,9 @@ export async function recordSharedPosSaleAndClientBalance(input: {
               checkNumber: input.checkNumber || null,
               dueDate: input.dueDate || null,
               items: input.items,
+              grossTotal: input.grossTotal ?? input.total,
+              exchangeTotal: input.exchangeTotal ?? 0,
+              exchangeItems: input.exchangeItems ?? [],
               total: input.total,
               received: input.received,
               balanceDue: input.balanceDue,

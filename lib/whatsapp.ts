@@ -71,8 +71,25 @@ export function buildInvoiceWhatsAppMessage(invoice: Invoice, isAr: boolean = fa
       }
     }
 
+    const exchangeTotal = Number(invoice.exchange_total || 0)
+    const exchangeItems = invoice.exchange_items || []
+    if (exchangeItems.length > 0 || exchangeTotal > 0) {
+      msg += `━━━━━━━━━━━━━━━━━━━━\n`
+      msg += `♻️ *التبديل المخصوم من الفاتورة (Change):*\n`
+      for (const ex of exchangeItems) {
+        msg += `▪ -${ex.designation || ex.code}\n   └ *-${ex.quantity}* × ${ex.unit_price.toFixed(2)} = *-${ex.total.toFixed(2)} DH* (${ex.reason})\n`
+      }
+    }
+
     msg += `━━━━━━━━━━━━━━━━━━━━\n`
-    msg += `💰 *المجموع الإجمالي:* *${invoice.total.toFixed(2)} DH*\n`
+    if (exchangeTotal > 0) {
+      const brut = Number(invoice.gross_total ?? invoice.total + exchangeTotal)
+      msg += `🧾 *المجموع قبل التبديل:* ${brut.toFixed(2)} DH\n`
+      msg += `♻️ *قيمة التبديل المخصومة:* -${exchangeTotal.toFixed(2)} DH\n`
+      msg += `💰 *الصافي للأداء (Net à Payer):* *${invoice.total.toFixed(2)} DH*\n`
+    } else {
+      msg += `💰 *المجموع الإجمالي:* *${invoice.total.toFixed(2)} DH*\n`
+    }
     if (invoice.discount > 0) {
       msg += `🏷️ *الخصم:* ${invoice.discount.toFixed(2)} DH\n`
     }
@@ -130,8 +147,25 @@ export function buildInvoiceWhatsAppMessage(invoice: Invoice, isAr: boolean = fa
     }
   }
 
+  const exchangeTotalFr = Number(invoice.exchange_total || 0)
+  const exchangeItemsFr = invoice.exchange_items || []
+  if (exchangeItemsFr.length > 0 || exchangeTotalFr > 0) {
+    msg += `━━━━━━━━━━━━━━━━━━━━\n`
+    msg += `♻️ *Change / Avaries déduits (-):*\n`
+    for (const ex of exchangeItemsFr) {
+      msg += `▪ -${ex.designation || ex.code}\n   └ *-${ex.quantity}* × ${ex.unit_price.toFixed(2)} = *-${ex.total.toFixed(2)} DH* (${ex.reason})\n`
+    }
+  }
+
   msg += `━━━━━━━━━━━━━━━━━━━━\n`
-  msg += `💰 *TOTAL TTC:* *${invoice.total.toFixed(2)} DH*\n`
+  if (exchangeTotalFr > 0) {
+    const brut = Number(invoice.gross_total ?? invoice.total + exchangeTotalFr)
+    msg += `🧾 *Total Brut:* ${brut.toFixed(2)} DH\n`
+    msg += `♻️ *Change Déduit:* -${exchangeTotalFr.toFixed(2)} DH\n`
+    msg += `💰 *NET À PAYER:* *${invoice.total.toFixed(2)} DH*\n`
+  } else {
+    msg += `💰 *TOTAL TTC:* *${invoice.total.toFixed(2)} DH*\n`
+  }
   if (invoice.discount > 0) {
     msg += `🏷️ *Remise:* ${invoice.discount.toFixed(2)} DH\n`
   }
