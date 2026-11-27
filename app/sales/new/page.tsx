@@ -29,7 +29,6 @@ import {
   Lock,
   Ban,
   Boxes,
-  RotateCcw,
   PackageX,
   Plus,
 } from "lucide-react";
@@ -97,10 +96,7 @@ import {
   verifySupervisorOverridePin,
 } from "@/lib/credit/creditManager";
 import SupervisorOverrideModal from "@/components/credit/SupervisorOverrideModal";
-import {
-  generateClientOrderItems,
-  saveClientOrderHistory,
-} from "@/lib/sales/suggestedOrderEngine";
+import { saveClientOrderHistory } from "@/lib/sales/suggestedOrderEngine";
 import { safeLocalStorageSetItem } from "@/lib/safe-storage";
 
 const NO_SALE_REASONS = [
@@ -1320,39 +1316,6 @@ function VenteClientInner() {
       });
     },
     [applyPromotionsToCart, promotionRules, products]
-  );
-
-  const handleApplyQuickOrder = useCallback(
-    (mode: "LAST_ORDER" | "SMART_SUGGESTED") => {
-      const generated = generateClientOrderItems(client, products, mode);
-      if (generated.items.length === 0) {
-        toast.error(
-          isAr
-            ? "لا توجد منتجات متوفرة في الشاحنة لتكوين الطلبية"
-            : "Aucun produit disponible en stock camion"
-        );
-        return;
-      }
-
-      const baseLines: CartLine[] = generated.items.map(({ inventoryItem, quantity }) => ({
-        product: inventoryItem.product,
-        truckStock: inventoryItem.stock,
-        quantity,
-        discount: 0,
-        unitPrice: UNIT_PRICE(inventoryItem.product, priceType),
-      }));
-
-      const finalCart = applyPromotionsToCart(baseLines, promotionRules, products);
-      setCart(finalCart);
-
-      const totalUnits = baseLines.reduce((s, l) => s + l.quantity, 0);
-      toast.success(
-        isAr
-          ? `✅ تم ملء السلة بـ ${baseLines.length} منتجات (${totalUnits} وحدة) — ${generated.sourceLabelAr}`
-          : `✅ Panier rempli (${baseLines.length} réf, ${totalUnits} unités) — ${generated.sourceLabelFr}`
-      );
-    },
-    [client, products, priceType, applyPromotionsToCart, promotionRules, isAr]
   );
 
   const handleAddToExchangeCart = useCallback(
@@ -3171,41 +3134,6 @@ function VenteClientInner() {
               <span>{promotionRules.filter((r) => r.isActive).length} {isAr ? "عروض" : "promos"}</span>
             </span>
           </button>
-
-          {/* 1-Click Quick Reorder & Smart Suggested Order Bar */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleApplyQuickOrder("LAST_ORDER")}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold shadow-2xs active:scale-[0.98] transition cursor-pointer"
-              title={
-                isAr
-                  ? "تعبئة السلة بآخر طلبية معتادة لهذا الزبون بضغطة زر"
-                  : "Remplir le panier avec la dernière commande du client"
-              }
-            >
-              <RotateCcw className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-              <span className="truncate">
-                {isAr ? "تكرار آخر فاتورة" : "Répéter Dernière Vente"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleApplyQuickOrder("SMART_SUGGESTED")}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs font-bold shadow-xs active:scale-[0.98] transition cursor-pointer"
-              title={
-                isAr
-                  ? "اقتراح تشكيلة دانون المثالية للزبون حسب السحب والمخزون المتاح"
-                  : "Suggestion automatique d'assortiment Danone selon le profil client"
-              }
-            >
-              <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-              <span className="truncate">
-                {isAr ? "الطلب المقترح الذكي ✨" : "Commande Suggérée ✨"}
-              </span>
-            </button>
-          </div>
 
           {/* YOCOM Sales vs Exchange (التبديل) Mode Switcher */}
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-200/80 p-1">

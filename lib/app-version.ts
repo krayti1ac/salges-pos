@@ -8,11 +8,19 @@ export interface AppVersionHistoryEntry {
   summary: string
 }
 
-export const APP_VERSION = "3.0.3"
-export const APP_BUILD_NUMBER = 4
+export const APP_VERSION = "3.0.5"
+export const APP_BUILD_NUMBER = 6
 export const APP_VERSION_UPDATED_AT = "2026-11-27"
 export const APP_DEPLOY_ID = "git-commit"
 export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
+  {
+    "version": "3.0.5",
+    "build": 6,
+    "bumpType": "patch",
+    "date": "2026-11-27",
+    "deployId": "git-commit",
+    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+  },
   {
     "version": "3.0.3",
     "build": 4,
