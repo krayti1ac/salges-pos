@@ -705,6 +705,23 @@ function ExchangeQuantityModal({
 /*  Main Vente Client Component                                       */
 /* ------------------------------------------------------------------ */
 
+const EMPTY_CLIENT: Client = {
+  id: "",
+  agency_id: "",
+  sector_id: null,
+  code: "",
+  name: "",
+  phone: null,
+  ice: null,
+  address: null,
+  balance: 0,
+  prix_type: "detail",
+  notes: null,
+  is_active: true,
+  created_at: "",
+  updated_at: "",
+};
+
 function VenteClientInner() {
   const router = useRouter();
   const { seller, agency, login } = useSeller();
@@ -713,23 +730,22 @@ function VenteClientInner() {
 
   const [view, setView] = useState<View>("catalog");
 
-  /* Client state (starts with empty display name until selected, matching Photos 1, 3, 5) */
-  const [client, setClient] = useState<Client>({
-    id: "divers",
-    agency_id: "",
-    sector_id: null,
-    code: "999",
-    name: "",
-    phone: null,
-    ice: null,
-    address: null,
-    balance: 0,
-    prix_type: "detail",
-    notes: null,
-    is_active: true,
-    created_at: "",
-    updated_at: "",
-  });
+  /* Client state (empty until the seller selects a client) */
+  const [client, setClient] = useState<Client>(EMPTY_CLIENT);
+  const hasSelectedClient = Boolean(
+    client.id && client.id !== "divers" && client.name.trim().length > 0
+  );
+
+  const requireSelectedClient = useCallback((): boolean => {
+    if (hasSelectedClient) return true;
+    toast.warning(
+      isAr
+        ? "⚠️ يرجى اختيار الزبون أولاً قبل اختيار المنتوج"
+        : "⚠️ Veuillez d'abord sélectionner un client avant de choisir un article"
+    );
+    setView("clients");
+    return false;
+  }, [hasSelectedClient, isAr]);
 
   /* Catalog state */
   const [products, setProducts] = useState<TruckInventoryItem[]>([]);
@@ -1265,6 +1281,7 @@ function VenteClientInner() {
 
   const handleAddToCart = useCallback(
     (item: TruckInventoryItem, qty: number, discount: number) => {
+      if (!requireSelectedClient()) return;
       setCart((prev) => {
         const existing = prev.find((l) => l.product.id === item.product.id && !l.isPromo);
         const up = UNIT_PRICE(item.product, priceType);
@@ -1293,7 +1310,7 @@ function VenteClientInner() {
       setSelectedTruckItem(null);
       toast.success(isAr ? "تمت الإضافة إلى السلة" : "Ajouté au panier");
     },
-    [priceType, isAr, applyPromotionsToCart, promotionRules, products]
+    [requireSelectedClient, priceType, isAr, applyPromotionsToCart, promotionRules, products]
   );
 
   const handleUpdateCartQty = useCallback(
@@ -1320,6 +1337,7 @@ function VenteClientInner() {
 
   const handleAddToExchangeCart = useCallback(
     (item: TruckInventoryItem, qty: number, unitPrice: number, reason: string, dlcDate?: string) => {
+      if (!requireSelectedClient()) return;
       setExchangeCart((prev) => {
         const idx = prev.findIndex((l) => l.product.id === item.product.id);
         if (idx >= 0) {
@@ -1352,7 +1370,7 @@ function VenteClientInner() {
           : `♻️ Ajouté au Change (-${fmt(Math.round(qty * unitPrice * 100) / 100)} DH)`
       );
     },
-    [isAr]
+    [requireSelectedClient, isAr]
   );
 
   const handleUpdateExchangeQty = useCallback((productId: string, qty: number) => {
@@ -1367,6 +1385,7 @@ function VenteClientInner() {
 
   const handleBarcodeScanned = useCallback(
     (barcode: string) => {
+      if (!requireSelectedClient()) return;
       const cleanBarcode = barcode.trim().toLowerCase();
       const searchPool =
         catalogMode === "exchange" && exchangeCatalogProducts.length > 0
@@ -1420,12 +1439,22 @@ function VenteClientInner() {
       exchangeReasons,
       handleAddToExchangeCart,
       handleAddToCart,
+      requireSelectedClient,
       isAr,
     ]
   );
 
   const handleValidateSale = useCallback(async () => {
     if (!seller?.id || cart.length === 0) return;
+    if (!hasSelectedClient) {
+      toast.error(
+        isAr
+          ? "يرجى اختيار الزبون أولاً قبل تأكيد الفاتورة"
+          : "Veuillez d'abord sélectionner un client"
+      );
+      setView("clients");
+      return;
+    }
 
     // Strict P.Min Enforcement Check
     const invalidLine = cart.find((l) => {
@@ -1628,6 +1657,7 @@ function VenteClientInner() {
             : "Vente enregistrée hors-ligne — synchronisation dès connexion"
         );
         setCart([]);
+        setClient(EMPTY_CLIENT);
         setExchangeCart([]);
         setCatalogMode("sale");
         setClientSignature(null);
@@ -1699,6 +1729,7 @@ function VenteClientInner() {
         setLastInvoice(invoice);
         setShowReceipt(true);
         setCart([]);
+        setClient(EMPTY_CLIENT);
         setExchangeCart([]);
         setCatalogMode("sale");
         setClientSignature(null);
@@ -1747,6 +1778,7 @@ function VenteClientInner() {
     payment,
     agency,
     clientSignature,
+    hasSelectedClient,
     isAr,
   ]);
 
@@ -3049,10 +3081,22 @@ function VenteClientInner() {
           <div className="flex items-center gap-3">
             <div
               onClick={() => setView("clients")}
-              className="flex-1 rounded-xl border border-zinc-200/90 bg-white px-3.5 pt-3.5 pb-2.5 shadow-2xs cursor-pointer"
+              className={`flex-1 rounded-xl border px-3.5 pt-3.5 pb-2.5 shadow-2xs cursor-pointer transition ${
+                !hasSelectedClient
+                  ? "border-amber-400 bg-amber-50/40"
+                  : "border-zinc-200/90 bg-white"
+              }`}
             >
               <div className="border-b border-zinc-600 min-h-[20px] text-sm font-bold text-zinc-900 truncate flex items-center justify-between gap-1">
-                <span className="truncate">{client.name}</span>
+                {hasSelectedClient ? (
+                  <span className="truncate">{client.name}</span>
+                ) : (
+                  <span className="truncate text-amber-700 font-semibold text-xs">
+                    {isAr
+                      ? "اضغط هنا لاختيار الزبون أولاً..."
+                      : "Sélectionnez d'abord un client..."}
+                  </span>
+                )}
                 {creditEvaluation.isBlocked && (
                   <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
                     <Lock className="h-2.5 w-2.5" />
@@ -3239,7 +3283,10 @@ function VenteClientInner() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowBarcodeScanner(true)}
+                onClick={() => {
+                  if (!requireSelectedClient()) return;
+                  setShowBarcodeScanner(true);
+                }}
                 className="p-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 transition active:scale-95 cursor-pointer shrink-0 border border-sky-200"
                 title={isAr ? "مسح باركود المنتج بالكاميرا" : "Scanner code-barres par caméra"}
               >
@@ -3297,6 +3344,21 @@ function VenteClientInner() {
 
         {/* ========== PRODUCTS LIST / GRID AREA ========== */}
         <div className="flex-1 overflow-y-auto px-2.5 pt-1 pb-24">
+          {!hasSelectedClient && (
+            <div
+              onClick={() => setView("clients")}
+              className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 cursor-pointer hover:bg-amber-100/70 transition"
+            >
+              <span>
+                {isAr
+                  ? "⚠️ لا يمكن اختيار المنتوج إلا بعد اختيار أحد الزبائن"
+                  : "⚠️ Sélectionnez d'abord un client pour choisir les produits"}
+              </span>
+              <span className="shrink-0 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-extrabold text-white">
+                {isAr ? "اختيار الزبون" : "Choisir"}
+              </span>
+            </div>
+          )}
           {loadingProducts ? (
             <div className="py-12 text-center text-sm text-zinc-500">
               {isAr ? "جاري تحميل المواد..." : "Chargement des articles..."}
@@ -3319,12 +3381,17 @@ function VenteClientInner() {
                 return (
                   <div
                     key={item.id}
-                    onClick={() =>
-                      catalogMode === "exchange"
-                        ? setSelectedExchangeItem(item)
-                        : setSelectedTruckItem(item)
-                    }
+                    onClick={() => {
+                      if (!requireSelectedClient()) return;
+                      if (catalogMode === "exchange") {
+                        setSelectedExchangeItem(item);
+                      } else {
+                        setSelectedTruckItem(item);
+                      }
+                    }}
                     className={`flex items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-3 shadow-2xs cursor-pointer active:scale-[0.99] transition ${
+                      !hasSelectedClient ? "opacity-60 " : ""
+                    }${
                       catalogMode === "exchange" && inExchange
                         ? "border-rose-500 ring-1 ring-rose-300"
                         : inCart
@@ -3387,12 +3454,17 @@ function VenteClientInner() {
                 return (
                   <div
                     key={item.id}
-                    onClick={() =>
-                      catalogMode === "exchange"
-                        ? setSelectedExchangeItem(item)
-                        : setSelectedTruckItem(item)
-                    }
+                    onClick={() => {
+                      if (!requireSelectedClient()) return;
+                      if (catalogMode === "exchange") {
+                        setSelectedExchangeItem(item);
+                      } else {
+                        setSelectedTruckItem(item);
+                      }
+                    }}
                     className={`flex flex-col items-center rounded-xl border bg-white p-3 shadow-2xs cursor-pointer transition ${
+                      !hasSelectedClient ? "opacity-60 " : ""
+                    }${
                       catalogMode === "exchange" && inExchange
                         ? "border-rose-500 ring-1 ring-rose-300"
                         : inCart
@@ -3441,6 +3513,7 @@ function VenteClientInner() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (!requireSelectedClient()) return;
                         if (catalogMode === "exchange") {
                           setSelectedExchangeItem(item);
                         } else {
@@ -3477,6 +3550,7 @@ function VenteClientInner() {
           <button
             type="button"
             onClick={() => {
+              if (!requireSelectedClient()) return;
               if (cart.length > 0) {
                 setView("checkout");
               } else if (exchangeCart.length > 0) {

@@ -1,8 +1,16 @@
 {
-  "version": "3.0.5",
-  "build": 6,
-  "updatedAt": "2026-11-27",
+  "version": "3.0.7",
+  "build": 8,
+  "updatedAt": "2026-11-28",
   "history": [
+    {
+      "version": "3.0.7",
+      "build": 8,
+      "bumpType": "patch",
+      "date": "2026-11-28",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.5",
       "build": 6,
@@ -206,8 +214,8 @@
       "lines": 687
     },
     "app/sales/new/page.tsx": {
-      "hash": "16a4eeb8f33b0c425b3265c04d5ad5a9f0a14578976fe537cd1b80b44cd239af",
-      "lines": 3727
+      "hash": "2f62bbc9895d464a59e91849070d35af356bf728ea421cda0160bdcfe1238860",
+      "lines": 3799
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "57f94f5721418d3a5a9ea7df5bcb0cc6dc0968e46d5d8155a4fef24527596988",
