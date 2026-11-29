@@ -93,6 +93,7 @@ import {
   getWhatsAppUrl,
 } from "@/lib/whatsapp";
 import FastBarcodeScanner from "@/components/common/FastBarcodeScanner";
+import QrScanner from "@/components/qr-scanner";
 import ActivePromotionsModal from "@/components/promotions/ActivePromotionsModal";
 import { getPromotions, type PromotionRule } from "@/lib/actions/promotions";
 import {
@@ -2706,7 +2707,7 @@ function VenteClientInner() {
             </Button>
           </section>
 
-          <FastBarcodeScanner
+          <QrScanner
             open={showBarcodeScanner}
             onClose={() => setShowBarcodeScanner(false)}
             onScan={(code) => {
@@ -4788,7 +4789,7 @@ function VenteClientInner() {
         />
 
         {/* Client Barcode Scanner - for scanning client QR/barcode to change/select client */}
-        <FastBarcodeScanner
+        <QrScanner
           open={showClientBarcodeScanner}
           onClose={() => setShowClientBarcodeScanner(false)}
           onScan={(code) => {
@@ -4804,7 +4805,6 @@ function VenteClientInner() {
             }
             setShowClientBarcodeScanner(false);
           }}
-          isAr={isAr}
         />
 
         {renderReceipt()}

@@ -1,8 +1,16 @@
 {
-  "version": "3.0.109",
-  "build": 110,
+  "version": "3.0.111",
+  "build": 112,
   "updatedAt": "2026-11-29",
   "history": [
+    {
+      "version": "3.0.111",
+      "build": 112,
+      "bumpType": "patch",
+      "date": "2026-11-29",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.109",
       "build": 110,
@@ -114,14 +122,6 @@
       "date": "2026-11-29",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.88",
-      "build": 89,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
     }
   ],
   "files": {
@@ -298,7 +298,7 @@
       "lines": 690
     },
     "app/sales/new/page.tsx": {
-      "hash": "ec42f9c21d4bedb4ef0503e03bd2aac4b7bf4884dded896b6f69bae47eb875da",
+      "hash": "9a9f98836797c5b058a235422ba41b76ca7af21c8c9b012586c6349e5531aba5",
       "lines": 4558
     },
     "app/sales/pre-orders/page.tsx": {
