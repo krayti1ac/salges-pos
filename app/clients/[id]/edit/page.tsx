@@ -33,6 +33,8 @@ export default function EditClientPage({
     phone: "",
     ice: "",
     address: "",
+    latitude: "",
+    longitude: "",
     notes: "",
   });
 
@@ -53,6 +55,8 @@ export default function EditClientPage({
           phone: found.phone || "",
           ice: found.ice || "",
           address: found.address || "",
+          latitude: found.latitude ? String(found.latitude) : "",
+          longitude: found.longitude ? String(found.longitude) : "",
           notes: found.notes || "",
         });
       } else {
@@ -104,6 +108,8 @@ export default function EditClientPage({
         phone: form.phone || null,
         ice: form.ice || null,
         address: form.address || null,
+        latitude: form.latitude ? parseFloat(form.latitude) : null,
+        longitude: form.longitude ? parseFloat(form.longitude) : null,
         notes: form.notes || null,
       });
       toast.success(isAr ? "تم تحديث بيانات الزبون بنجاح" : "Client mis à jour");
@@ -210,29 +216,57 @@ export default function EditClientPage({
                   if (typeof navigator !== "undefined" && navigator.geolocation) {
                     navigator.geolocation.getCurrentPosition(
                       (pos) => {
-                        handleChange("address", `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`);
-                        toast.success(isAr ? "تم تحديد الموقع" : "Position GPS récupérée");
+                        handleChange("latitude", pos.coords.latitude.toFixed(6));
+                        handleChange("longitude", pos.coords.longitude.toFixed(6));
+                        toast.success(isAr ? "تم تحديد الإحداثيات" : "Position GPS récupérée");
                       },
                       () => toast.error(isAr ? "تعذر تحديد الموقع" : "Impossible GPS")
                     );
                   }
                 }}
                 className="shrink-0 rounded-lg bg-[#38a1f3] hover:bg-[#1e88e5] text-white p-3.5 shadow-2xs cursor-pointer transition"
-                title={isAr ? "تحديد الموقع الجغرافي GPS" : "GPS"}
+                title={isAr ? "تحديد الإحداثيات الجغرافية GPS" : "GPS"}
               >
                 <MapPin className="h-5 w-5" />
               </button>
             </div>
 
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  {isAr ? "خط العرض (緯ة)" : "Latitude"}
+                </label>
+                <input
+                  type="text"
+                  value={form.latitude}
+                  onChange={(e) => handleChange("latitude", e.target.value)}
+                  placeholder={isAr ? "예緯度" : "Latitude"}
+                  className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  {isAr ? "خط الطول (طول)" : "Longitude"}
+                </label>
+                <input
+                  type="text"
+                  value={form.longitude}
+                  onChange={(e) => handleChange("longitude", e.target.value)}
+                  placeholder={isAr ? "예طول" : "Longitude"}
+                  className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs font-medium text-zinc-500 mb-1">
-                {isAr ? "العنوان أو الإحداثيات" : "Adresse"}
+                {isAr ? "العنوان الحقيقي" : "Adresse réelle"}
               </label>
               <input
                 type="text"
                 value={form.address}
                 onChange={(e) => handleChange("address", e.target.value)}
-                placeholder={isAr ? "العنوان" : "Adresse"}
+                placeholder={isAr ? "العنوان الحقيقي للمحل" : "Adresse réelle du magasin"}
                 className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
               />
             </div>

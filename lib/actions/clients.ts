@@ -946,6 +946,8 @@ export async function updateClient(input: {
   phone?: string | null
   ice?: string | null
   address?: string | null
+  latitude?: number | null
+  longitude?: number | null
   notes?: string | null
   prix_type?: 'detail' | 'gros' | 'demi_gros'
   sector_id?: string | null
@@ -962,6 +964,8 @@ export async function updateClient(input: {
     if (input.phone !== undefined) target.phone = input.phone
     if (input.ice !== undefined) target.ice = input.ice
     if (input.address !== undefined) target.address = input.address
+    if (input.latitude !== undefined) target.latitude = input.latitude
+    if (input.longitude !== undefined) target.longitude = input.longitude
     if (input.notes !== undefined) target.notes = input.notes
     if (input.prix_type !== undefined) target.prix_type = input.prix_type
     if (input.sector_id !== undefined) target.sector_id = input.sector_id
@@ -982,6 +986,8 @@ export async function updateClient(input: {
         if (input.phone !== undefined) updated.tel = input.phone
         if (input.ice !== undefined) updated.ice = input.ice
         if (input.address !== undefined) updated.adresse = input.address
+        if (input.latitude !== undefined) updated.latitude = input.latitude
+        if (input.longitude !== undefined) updated.longitude = input.longitude
         if (input.notes !== undefined) updated.notes = input.notes
         if (input.prix_type !== undefined) updated.prixType = input.prix_type === 'gros' ? 'GROS' : 'BOUTIQUE'
         if (input.sector_id !== undefined) updated.secteur = input.sector_id
@@ -1001,6 +1007,8 @@ export async function updateClient(input: {
     if (input.phone !== undefined) updateData.phone = input.phone
     if (input.ice !== undefined) updateData.ice = input.ice
     if (input.address !== undefined) updateData.address = input.address
+    if (input.latitude !== undefined) updateData.latitude = input.latitude
+    if (input.longitude !== undefined) updateData.longitude = input.longitude
     if (input.notes !== undefined) updateData.notes = input.notes
     if (input.prix_type !== undefined) updateData.prix_type = input.prix_type
     if (input.sector_id !== undefined) updateData.sector_id = input.sector_id && input.sector_id.length > 20 ? null : input.sector_id

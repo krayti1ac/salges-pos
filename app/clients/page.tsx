@@ -1312,12 +1312,12 @@ function ClientsContent() {
                                     </span>
                                   </div>
 
-                                  {/* Note / Address Line */}
+                                  {/* Note Line (Address hidden on mobile cards - visible on desktop/office only) */}
                                   <p
                                     dir="auto"
                                     className="truncate text-[13px] text-[#8c7a6b] px-0.5 leading-snug"
                                   >
-                                    {client.notes || client.address || `Code: ${client.code}`}
+                                    {client.notes || `Code: ${client.code}`}
                                   </p>
 
                                   {/* Phone & Orange Sector Line */}
