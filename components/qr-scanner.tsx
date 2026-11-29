@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Html5Qrcode } from "html5-qrcode";
-import { X, Camera, CameraOff } from "lucide-react";
+import { X, Camera, CameraOff, RefreshCw } from "lucide-react";
 
 interface QrScannerProps {
   open: boolean;
@@ -20,8 +20,10 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
   const [error, setError] = useState<string | null>(null);
   const [cameras, setCameras] = useState<CameraDevice[]>([]);
   const [selectedCamera, setSelectedCamera] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const containerId = "qr-reader";
+  const mountRef = useRef(false);
 
   const stopScanning = useCallback(async () => {
     if (scannerRef.current) {
@@ -65,18 +67,30 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
             // ignore scan errors (no QR in frame)
           }
         );
-      } catch (err) {
-        console.error("Camera error:", err);
-        setError(err instanceof Error ? err.message : "خطأ في الوصول للكاميرا");
+      } catch (err: any) {
+        console.error("Camera start error:", err);
         setScanning(false);
+        if (retryCount < 2) {
+          setRetryCount((prev) => prev + 1);
+          setTimeout(() => {
+            startScanningWithCamera(cameraId);
+          }, 1000);
+        } else {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "تعذر تشغيل الكاميرا. يرجى منح صلاحية الكاميرا للمتصفح."
+          );
+        }
       }
     },
-    [onScan, onClose, stopScanning, containerId]
+    [onScan, onClose, stopScanning, containerId, retryCount]
   );
 
   const startScanning = useCallback(async () => {
     setError(null);
     setScanning(true);
+    setRetryCount(0);
 
     try {
       const cameraDevices = await Html5Qrcode.getCameras();
@@ -94,24 +108,31 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
         setSelectedCamera(cameraId);
         await startScanningWithCamera(cameraId);
       } else {
-        setError("لا توجد كاميرا متاحة");
+        setError("لا توجد كاميرا متاحة على هذا الجهاز");
         setScanning(false);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Camera error:", err);
-      setError(err instanceof Error ? err.message : "خطأ في الوصول للكاميرا");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "تعذر الوصول للكاميرا. تأكد من منح صلاحية الكاميرا للمتصفح."
+      );
       setScanning(false);
     }
   }, [selectedCamera, startScanningWithCamera]);
 
   useEffect(() => {
-    if (open) {
+    if (open && !mountRef.current) {
+      mountRef.current = true;
       startScanning();
-    } else {
+    } else if (!open) {
       void stopScanning();
       setError(null);
       setCameras([]);
       setSelectedCamera(null);
+      setRetryCount(0);
+      mountRef.current = false;
     }
     return () => {
       void stopScanning();
@@ -144,6 +165,15 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
     await startScanningWithCamera(nextCamera);
   };
 
+  const handleRetry = () => {
+    setRetryCount(0);
+    setError(null);
+    void stopScanning();
+    setTimeout(() => {
+      startScanning();
+    }, 500);
+  };
+
   if (!open) return null;
 
   return (
@@ -168,11 +198,20 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
         {error && (
           <div className="mt-4 rounded-lg bg-red-50 p-3 text-center text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">
             {error}
+            {retryCount < 2 && (
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="mt-2 text-xs text-[#0059b3] underline hover:text-[#004a99]"
+              >
+                إعادة المحاولة
+              </button>
+            )}
           </div>
         )}
 
         {scanning && !error && (
-          <div className="mt-4 flex items-center justify-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <div className="mt-4 flex flex-col items-center justify-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
             <Camera className="h-4 w-4 animate-pulse" />
             <span>وجّه الكاميرا نحو QR Code...</span>
           </div>

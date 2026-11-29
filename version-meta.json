@@ -1,8 +1,24 @@
 {
-  "version": "3.0.106",
-  "build": 107,
+  "version": "3.0.109",
+  "build": 110,
   "updatedAt": "2026-11-29",
   "history": [
+    {
+      "version": "3.0.109",
+      "build": 110,
+      "bumpType": "patch",
+      "date": "2026-11-29",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
+    {
+      "version": "3.0.108",
+      "build": 109,
+      "bumpType": "patch",
+      "date": "2026-11-29",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.106",
       "build": 107,
@@ -102,22 +118,6 @@
     {
       "version": "3.0.88",
       "build": 89,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
-    },
-    {
-      "version": "3.0.87",
-      "build": 88,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
-    },
-    {
-      "version": "3.0.85",
-      "build": 86,
       "bumpType": "patch",
       "date": "2026-11-29",
       "deployId": "git-commit",
@@ -390,8 +390,8 @@
       "lines": 90
     },
     "components/qr-scanner.tsx": {
-      "hash": "c50f769085e143ff65c76cf93d91e00790df79685ad1e3d3c91197bbfe43ba1f",
-      "lines": 180
+      "hash": "1bd2a980e38cc2b1a01f2d3d7a58d250e8828c9644c03ad528a21b414bb0a616",
+      "lines": 218
     },
     "components/summary/BilletageModal.tsx": {
       "hash": "cd1414bec888c6b5b8f4219032884084b7255bf19b39216295a0817c844d4701",
