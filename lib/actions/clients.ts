@@ -941,6 +941,7 @@ export async function addClient(input: {
 
 export async function updateClient(input: {
   clientId: string
+  qr_code?: string | null
   name?: string
   phone?: string | null
   ice?: string | null
@@ -956,6 +957,7 @@ export async function updateClient(input: {
   // Update fallback clients
   const target = FALLBACK_CLIENTS.find((c) => c.id === input.clientId || c.code === input.clientId)
   if (target) {
+    if (input.qr_code !== undefined) target.qr_code = input.qr_code
     if (input.name !== undefined) target.name = input.name
     if (input.phone !== undefined) target.phone = input.phone
     if (input.ice !== undefined) target.ice = input.ice
@@ -975,6 +977,7 @@ export async function updateClient(input: {
         const idMatch = String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
         if (!idMatch) return c
         const updated: Record<string, any> = { ...c, updated_at: nowIso }
+        if (input.qr_code !== undefined) updated.qr_code = input.qr_code
         if (input.name !== undefined) updated.nom = input.name
         if (input.phone !== undefined) updated.tel = input.phone
         if (input.ice !== undefined) updated.ice = input.ice
@@ -993,6 +996,7 @@ export async function updateClient(input: {
   try {
     const supabase = await createClient()
     const updateData: Record<string, any> = { updated_at: nowIso }
+    if (input.qr_code !== undefined) updateData.qr_code = input.qr_code
     if (input.name !== undefined) updateData.name = input.name
     if (input.phone !== undefined) updateData.phone = input.phone
     if (input.ice !== undefined) updateData.ice = input.ice

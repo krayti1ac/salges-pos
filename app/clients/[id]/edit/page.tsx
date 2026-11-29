@@ -7,7 +7,7 @@ import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getClientsByAgency, updateClient } from "@/lib/actions/clients";
 import { toast } from "sonner";
-import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import QrScanner from "@/components/qr-scanner";
 import type { Client } from "@/lib/types/sales";
 
 export default function EditClientPage({
@@ -24,8 +24,10 @@ export default function EditClientPage({
   const [client, setClient] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showQrScanner, setShowQrScanner] = useState(false);
 
   const [form, setForm] = useState({
+    qr_code: "",
     name: "",
     phone: "",
     ice: "",
@@ -45,6 +47,7 @@ export default function EditClientPage({
       if (found) {
         setClient(found);
         setForm({
+          qr_code: found.qr_code || "",
           name: found.name || "",
           phone: found.phone || "",
           ice: found.ice || "",
@@ -71,6 +74,12 @@ export default function EditClientPage({
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleQrScan = (text: string) => {
+    handleChange("qr_code", text);
+    setShowQrScanner(false);
+    toast.success(isAr ? "تم مسح رمز QR بنجاح" : "QR Code scanné avec succès");
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!client) return;
@@ -83,6 +92,7 @@ export default function EditClientPage({
     try {
       await updateClient({
         clientId: client.id,
+        qr_code: form.qr_code || null,
         name: form.name.trim(),
         phone: form.phone || null,
         ice: form.ice || null,
@@ -142,6 +152,24 @@ export default function EditClientPage({
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="rounded-lg bg-white p-5 shadow-sm border border-zinc-200 space-y-3">
+            {/* Row 1: QR Code + Scan */}
+            <div className="flex items-stretch gap-2">
+              <input
+                type="text"
+                value={form.qr_code}
+                onChange={(e) => handleChange("qr_code", e.target.value)}
+                placeholder={isAr ? "رمز QR للزبون" : "QR Code"}
+                className="flex-1 rounded-lg border border-zinc-600 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#0059b3] transition"
+              />
+              <button
+                type="button"
+                onClick={() => setShowQrScanner(true)}
+                className="rounded-lg bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold px-4 py-3 shadow-2xs cursor-pointer transition"
+              >
+                {isAr ? "مسح QR" : "SCAN"}
+              </button>
+            </div>
+
             <div>
               <label className="block text-xs font-medium text-zinc-500 mb-1">
                 {isAr ? "اسم الزبون / المتجر" : "Nom du client"}
@@ -244,6 +272,12 @@ export default function EditClientPage({
             </button>
           </div>
         </form>
+
+        <QrScanner
+          open={showQrScanner}
+          onClose={() => setShowQrScanner(false)}
+          onScan={handleQrScan}
+        />
       </div>
     </div>
   );
