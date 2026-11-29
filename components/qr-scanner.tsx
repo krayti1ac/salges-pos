@@ -24,6 +24,8 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const containerId = "qr-reader";
   const mountRef = useRef(false);
+  const lastScanTimestamp = useRef<number>(0);
+  const lastScannedText = useRef<string>("");
 
   const stopScanning = useCallback(async () => {
     if (scannerRef.current) {
@@ -59,6 +61,15 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
             aspectRatio: 1.0,
           },
           (decodedText) => {
+            const now = Date.now();
+            if (
+              decodedText === lastScannedText.current &&
+              now - lastScanTimestamp.current < 1400
+            ) {
+              return;
+            }
+            lastScanTimestamp.current = now;
+            lastScannedText.current = decodedText;
             onScan(decodedText);
             void stopScanning();
             onClose();

@@ -1014,9 +1014,10 @@ export async function updateClient(input: {
     if (input.visit_days !== undefined) updateData.visit_days = input.visit_days
 
     const { error } = await supabase.from('clients').update(updateData).eq('id', input.clientId)
-    if (error) console.error('Supabase update error (non-blocking):', error)
+    if (error) throw error
   } catch (err) {
-    console.error('Error updating client in Supabase (non-blocking):', err)
+    console.error('Error updating client in Supabase:', err)
+    throw err
   }
 
   // Separate lat/lng update - won't block main update if columns don't exist
