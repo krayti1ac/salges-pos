@@ -1,8 +1,16 @@
 {
-  "version": "3.0.117",
-  "build": 118,
+  "version": "3.0.119",
+  "build": 120,
   "updatedAt": "2026-11-29",
   "history": [
+    {
+      "version": "3.0.119",
+      "build": 120,
+      "bumpType": "patch",
+      "date": "2026-11-29",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.117",
       "build": 118,
@@ -110,14 +118,6 @@
     {
       "version": "3.0.97",
       "build": 98,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.96",
-      "build": 97,
       "bumpType": "patch",
       "date": "2026-11-29",
       "deployId": "git-commit",
@@ -454,8 +454,8 @@
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "1ed4a75188e637f9005c22b94c74a6dfeb1e7dd5709f5ac96a8cb8c1d28c686b",
-      "lines": 1956
+      "hash": "8990a0738093bb2064b2e7daf57a5d5ce0deb705afc1fd48f053f4b199da54b6",
+      "lines": 1963
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",

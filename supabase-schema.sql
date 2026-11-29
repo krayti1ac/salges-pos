@@ -31,6 +31,13 @@ alter table public.clients add column if not exists type text;
 alter table public.clients add column if not exists prix_type text;
 alter table public.clients add column if not exists seller_id uuid references auth.users(id);
 alter table public.clients add column if not exists updated_at timestamp with time zone default timezone('utc'::text, now()) not null;
+alter table public.clients add column if not exists latitude double precision;
+alter table public.clients add column if not exists longitude double precision;
+alter table public.clients add column if not exists sector_id text;
+alter table public.clients add column if not exists visit_frequency text;
+alter table public.clients add column if not exists visit_days jsonb;
+alter table public.clients add column if not exists qr_code text;
+alter table public.clients add column if not exists notes text;
 
 -- Products table
 create table if not exists public.products (

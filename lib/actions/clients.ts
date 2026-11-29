@@ -998,15 +998,22 @@ export async function updateClient(input: {
     })
   } catch {}
 
-  // Update Supabase - only columns that exist in public.clients table
+  // Update Supabase - all columns now exist in public.clients table
   try {
     const supabase = await createClient()
     const updateData: Record<string, any> = { updated_at: nowIso }
+    if (input.qr_code !== undefined) updateData.qr_code = input.qr_code
     if (input.name !== undefined) updateData.name = input.name
     if (input.phone !== undefined) updateData.phone = input.phone
     if (input.ice !== undefined) updateData.ice = input.ice
     if (input.address !== undefined) updateData.address = input.address
+    if (input.latitude !== undefined) updateData.latitude = input.latitude
+    if (input.longitude !== undefined) updateData.longitude = input.longitude
+    if (input.notes !== undefined) updateData.notes = input.notes
     if (input.prix_type !== undefined) updateData.prix_type = input.prix_type
+    if (input.sector_id !== undefined) updateData.sector_id = input.sector_id
+    if (input.visit_frequency !== undefined) updateData.visit_frequency = input.visit_frequency
+    if (input.visit_days !== undefined) updateData.visit_days = input.visit_days
 
     const { error } = await supabase.from('clients').update(updateData).eq('id', input.clientId)
     if (error) console.error('Supabase update error (non-blocking):', error)
