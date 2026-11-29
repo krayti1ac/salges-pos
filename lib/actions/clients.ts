@@ -1014,10 +1014,9 @@ export async function updateClient(input: {
     if (input.visit_days !== undefined) updateData.visit_days = input.visit_days
 
     const { error } = await supabase.from('clients').update(updateData).eq('id', input.clientId)
-    if (error) throw error
+    if (error) console.error('Supabase update error (non-blocking):', error)
   } catch (err) {
-    console.error('Error updating client in Supabase:', err)
-    throw err
+    console.error('Error updating client in Supabase (non-blocking):', err)
   }
 
   // Separate lat/lng update - won't block main update if columns don't exist
@@ -1027,9 +1026,10 @@ export async function updateClient(input: {
       const latLngData: Record<string, any> = { updated_at: nowIso }
       if (input.latitude !== undefined) latLngData.latitude = input.latitude
       if (input.longitude !== undefined) latLngData.longitude = input.longitude
-      await supabase.from('clients').update(latLngData).eq('id', input.clientId)
+      const { error } = await supabase.from('clients').update(latLngData).eq('id', input.clientId)
+      if (error) console.error('Supabase lat/lng update error (non-blocking):', error)
     } catch (err) {
-      console.error('Error updating client lat/lng in Supabase (columns may not exist):', err)
+      console.error('Error updating client lat/lng in Supabase (non-blocking):', err)
     }
   }
 
