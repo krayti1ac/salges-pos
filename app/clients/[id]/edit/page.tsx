@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, Phone, FileText, Building2, Save } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
@@ -25,6 +25,7 @@ export default function EditClientPage({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showQrScanner, setShowQrScanner] = useState(false);
+  const scannedRef = useRef(false);
 
   const [form, setForm] = useState({
     qr_code: "",
@@ -70,11 +71,17 @@ export default function EditClientPage({
     params.then((p) => loadClient(p.id));
   }, [params, loadClient]);
 
+  useEffect(() => {
+    scannedRef.current = false;
+  }, [showQrScanner]);
+
   const handleChange = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleQrScan = (text: string) => {
+    if (scannedRef.current) return;
+    scannedRef.current = true;
     handleChange("qr_code", text);
     setShowQrScanner(false);
     toast.success(isAr ? "تم مسح رمز QR بنجاح" : "QR Code scanné avec succès");
