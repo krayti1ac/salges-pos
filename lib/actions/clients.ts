@@ -1007,9 +1007,11 @@ export async function updateClient(input: {
     if (input.visit_frequency !== undefined) updateData.visit_frequency = input.visit_frequency
     if (input.visit_days !== undefined) updateData.visit_days = input.visit_days
 
-    await supabase.from('clients').update(updateData).eq('id', input.clientId)
+    const { error } = await supabase.from('clients').update(updateData).eq('id', input.clientId)
+    if (error) throw error
   } catch (err) {
     console.error('Error updating client in Supabase:', err)
+    throw err
   }
 
   revalidatePath('/clients')
