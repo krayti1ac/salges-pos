@@ -505,21 +505,31 @@ function ClientsContent() {
       return afterTab;
     }
 
-    return [...afterTab].sort((a, b) => {
-      const cA = a.client;
-      const cB = b.client;
-      const hasA = cA.latitude != null && cA.longitude != null;
-      const hasB = cB.latitude != null && cB.longitude != null;
-      if (!hasA && !hasB) return 0;
-      if (!hasA) return 1;
-      if (!hasB) return -1;
-      if (userLocation) {
-        const distA = calculateDistanceKm(userLocation.lat, userLocation.lng, cA.latitude!, cA.longitude!);
-        const distB = calculateDistanceKm(userLocation.lat, userLocation.lng, cB.latitude!, cB.longitude!);
-        return distA - distB;
-      }
-      return 0;
+    const withGps = [...afterTab].filter(
+      (item) => item.client.latitude != null && item.client.longitude != null
+    );
+    const withoutGps = afterTab.filter(
+      (item) => item.client.latitude == null || item.client.longitude == null
+    );
+
+    withGps.sort((a, b) => {
+      const distA = calculateDistanceKm(
+        userLocation!.lat,
+        userLocation!.lng,
+        a.client.latitude!,
+        a.client.longitude!
+      );
+      const distB = calculateDistanceKm(
+        userLocation!.lat,
+        userLocation!.lng,
+        b.client.latitude!,
+        b.client.longitude!
+      );
+      return distA - distB;
     });
+
+    // Show nearest 3 clients with GPS first, then remaining with GPS, then without GPS
+    return [...withGps.slice(0, 3), ...withGps.slice(3), ...withoutGps];
   }, [clientsWithEvaluation, selectedSector, filterTodaySectorsOnly, hasTodayScheduledSectors, todayActiveSectorNames, searchQuery, activeFilter, sortByDistance, userLocation]);
 
   // Multi-Stop Google Maps Route for Today's Unvisited Scheduled Clients
