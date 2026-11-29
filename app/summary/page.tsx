@@ -81,7 +81,8 @@ export default function SummaryPage() {
   const router = useRouter()
   const { language } = useLanguage()
   const isAr = language === "ar"
-  const { seller, agency } = useSeller()
+  const { seller, agency, isAuthenticated } = useSeller()
+
   const [date, setDate] = useState(() => new Date().toISOString().split("T")[0])
   const [loading, setLoading] = useState(true)
   const [sales, setSales] = useState<Sale[]>([])
@@ -318,6 +319,10 @@ export default function SummaryPage() {
       itemsSummary,
     }
   }, [sales, offlineItems, expenses, date])
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   // Discrepancy calculation (الفارق بين السيولة الفعلية والصافي المطلوب)
   const actualCash = parseFloat(cashInHand)

@@ -43,7 +43,9 @@ interface ProductOption {
 export default function DeliveryPage() {
   const router = useRouter();
   const { t, language } = useLanguage();
-  const { seller } = useSeller();
+  const isAr = language === "ar";
+  const { seller, isAuthenticated } = useSeller();
+
   const [orders, setOrders] = useState<PreOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<PreOrder | null>(null);
@@ -98,6 +100,10 @@ export default function DeliveryPage() {
     () => editedItems.reduce((sum, item) => sum + item.total, 0),
     [editedItems]
   );
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   const handleValidateDelivery = async () => {
     if (!selectedOrder || !seller?.id) return;

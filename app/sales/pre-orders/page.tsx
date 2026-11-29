@@ -81,7 +81,7 @@ export const PENDING_PREORDER_CONVERSION_KEY = "salges_pending_preorder_conversi
 export default function PreOrdersPage() {
   const router = useRouter();
   const { t, language } = useLanguage();
-  const { seller, agency } = useSeller();
+  const { seller, agency, isAuthenticated } = useSeller();
   const isAr = language === "ar";
 
   const [activeTab, setActiveTab] = useState<"new" | "list" | "jplus1">("new");
@@ -185,6 +185,48 @@ export default function PreOrdersPage() {
     () => cart.reduce((sum, line) => sum + line.total, 0),
     [cart]
   );
+
+  const j1Summary = useMemo(() => {
+    let totalCasiers = 0;
+    let totalValueDH = 0;
+    const lines: Array<{
+      productId: string;
+      code: string;
+      designation: string;
+      pu: number;
+      packagingQty: number;
+      casiers: number;
+      units: number;
+      totalValue: number;
+    }> = [];
+
+    products.forEach((p) => {
+      const cas = j1CasiersMap[p.code] || 0;
+      if (cas > 0) {
+        const pack = p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 1;
+        const totalUnits = cas * pack;
+        const val = totalUnits * p.pu;
+        totalCasiers += cas;
+        totalValueDH += val;
+        lines.push({
+          productId: p.id,
+          code: p.code,
+          designation: p.designation,
+          pu: p.pu,
+          packagingQty: pack,
+          casiers: cas,
+          units: totalUnits,
+          totalValue: val,
+        });
+      }
+    });
+
+    return { totalCasiers, totalValueDH, lines };
+  }, [products, j1CasiersMap]);
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   const handleSelectClient = (c: ClientOption) => {
     setSelectedClient(c);
@@ -383,44 +425,6 @@ export default function PreOrdersPage() {
         : "Proposition de chargement J+1 calculée automatiquement ✨"
     );
   };
-
-  const j1Summary = useMemo(() => {
-    let totalCasiers = 0;
-    let totalValueDH = 0;
-    const lines: Array<{
-      productId: string;
-      code: string;
-      designation: string;
-      pu: number;
-      packagingQty: number;
-      casiers: number;
-      units: number;
-      totalValue: number;
-    }> = [];
-
-    products.forEach((p) => {
-      const cas = j1CasiersMap[p.code] || 0;
-      if (cas > 0) {
-        const pack = p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 1;
-        const totalUnits = cas * pack;
-        const val = totalUnits * p.pu;
-        totalCasiers += cas;
-        totalValueDH += val;
-        lines.push({
-          productId: p.id,
-          code: p.code,
-          designation: p.designation,
-          pu: p.pu,
-          packagingQty: pack,
-          casiers: cas,
-          units: totalUnits,
-          totalValue: val,
-        });
-      }
-    });
-
-    return { totalCasiers, totalValueDH, lines };
-  }, [products, j1CasiersMap]);
 
   const handleSendJ1ToDepot = async () => {
     if (j1Summary.lines.length === 0) {

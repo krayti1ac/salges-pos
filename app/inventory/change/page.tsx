@@ -34,9 +34,10 @@ type ExchangeWithDetails = {
 
 export default function StockChangePage() {
   const router = useRouter();
-  const { seller } = useSeller();
+  const { seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
+
   const [exchanges, setExchanges] = useState<ExchangeWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -71,6 +72,10 @@ export default function StockChangePage() {
     });
     return Array.from(map.values());
   }, [exchanges]);
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100">

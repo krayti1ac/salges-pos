@@ -34,9 +34,10 @@ type Product = {
 
 export default function NewReturnPage() {
   const router = useRouter();
-  const { agency, seller } = useSeller();
+  const { agency, seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
+
   const [clients, setClients] = useState<Client[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +72,10 @@ export default function NewReturnPage() {
     if (!selectedProduct || quantity <= 0) return 0;
     return Math.round(selectedProduct.pu * quantity * 100) / 100;
   }, [selectedProduct, quantity]);
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -76,7 +76,7 @@ const SUPERVISOR_PINS = ["2026", "1050", "9999"];
 
 export default function SalesHistoryPage() {
   const router = useRouter();
-  const { seller, agency } = useSeller();
+  const { seller, agency, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -232,7 +232,7 @@ export default function SalesHistoryPage() {
               total: it.total,
             }))
           : [
-              {
+{
                 code: "BL",
                 designation: `Facture Globale ${sale.invoice_number}`,
                 quantity: 1,
@@ -240,32 +240,36 @@ export default function SalesHistoryPage() {
                 total: sale.total,
               },
             ],
-      totalArticles:
-        sale.items && sale.items.length > 0
-          ? sale.items.reduce((sum, i) => sum + i.quantity, 0)
-          : 1,
-      exchangeItems: (sale.exchange_items || []).map((ex) => ({
-        code: ex.code || "CHG",
-        designation: ex.designation || "Article",
-        quantity: ex.quantity,
-        unitPrice: ex.unitPrice,
-        total: ex.total,
-        reason: ex.reason,
-      })),
-      grossTotal: sale.gross_total ?? sale.total + Number(sale.exchange_total || 0),
-      exchangeTotal: Number(sale.exchange_total || 0),
-      total: sale.total,
-      discount: 0,
-      paymentMethod: sale.payment_method || "ESPECE",
-      paymentAmount: sale.reg_amount ?? sale.total,
-      balanceDue: Math.max(0, sale.total - (sale.reg_amount ?? sale.total)),
-      sellerCode: sale.seller?.seller_code || seller?.seller_code || "",
-      sellerName: sale.seller?.full_name || seller?.full_name || "",
-      date: d.toLocaleDateString("fr-FR"),
-      time: d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
-      footer: isAr ? "نسخة مطابقة للأصل" : "Duplicata Conforme",
-    };
-  };
+          totalArticles:
+            sale.items && sale.items.length > 0
+              ? sale.items.reduce((sum, i) => sum + i.quantity, 0)
+              : 1,
+          exchangeItems: (sale.exchange_items || []).map((ex) => ({
+            code: ex.code || "CHG",
+            designation: ex.designation || "Article",
+            quantity: ex.quantity,
+            unitPrice: ex.unitPrice,
+            total: ex.total,
+            reason: ex.reason,
+          })),
+          grossTotal: sale.gross_total ?? sale.total + Number(sale.exchange_total || 0),
+          exchangeTotal: Number(sale.exchange_total || 0),
+          total: sale.total,
+          discount: 0,
+          paymentMethod: sale.payment_method || "ESPECE",
+          paymentAmount: sale.reg_amount ?? sale.total,
+          balanceDue: Math.max(0, sale.total - (sale.reg_amount ?? sale.total)),
+          sellerCode: sale.seller?.seller_code || seller?.seller_code || "",
+          sellerName: sale.seller?.full_name || seller?.full_name || "",
+          date: d.toLocaleDateString("fr-FR"),
+          time: d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+          footer: isAr ? "نسخة مطابقة للأصل" : "Duplicata Conforme",
+        };
+      };
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   const handlePrintBluetooth = async () => {
     if (!selectedSale) return;

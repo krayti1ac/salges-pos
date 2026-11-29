@@ -31,6 +31,7 @@ export interface Client {
   is_credit_blocked?: boolean | null
   payment_delay_days?: number | null
   casiers_balance?: number | null
+  qr_code?: string | null
   sector?: {
     id: string
     name: string

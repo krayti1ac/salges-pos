@@ -61,13 +61,15 @@ export default function RootLayout({
       dir="ltr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col items-center">
         <SupabaseProvider>
           <ThemeProvider>
             <LanguageProvider>
               <SellerProvider>
                 <SWRegistrar />
-                {children}
+                <div className="w-full max-w-md min-h-full flex-1 p-2 sm:p-4">
+                  {children}
+                </div>
               </SellerProvider>
             </LanguageProvider>
           </ThemeProvider>

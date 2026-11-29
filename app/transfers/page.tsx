@@ -14,7 +14,7 @@ import { LOCAL_TRANSFERS_KEY } from "./new/page";
 export default function TransfersPage() {
   const router = useRouter();
   const { t, language } = useLanguage();
-  const { seller } = useSeller();
+  const { seller, isAuthenticated } = useSeller();
   const isAr = language === "ar";
 
   const [transfers, setTransfers] = useState<Transfer[]>([]);
@@ -86,6 +86,10 @@ export default function TransfersPage() {
       footer: isAr ? "توقيع المسلِّم والمستلِم" : "Visa Cédant & Récepteur",
     });
   };
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">

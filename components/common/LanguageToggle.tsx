@@ -1,6 +1,8 @@
 "use client";
 
 import { useLanguage } from "@/lib/context/LanguageContext";
+import { useTheme } from "@/lib/context/ThemeContext";
+import { Moon, Sun } from "lucide-react";
 
 export interface LanguageToggleProps {
   className?: string;
@@ -9,6 +11,7 @@ export interface LanguageToggleProps {
 
 export function LanguageToggle({ className = "", variant }: LanguageToggleProps) {
   const { language, setLanguage } = useLanguage();
+  const { theme, toggleTheme, isDark } = useTheme();
 
   const isHeader = variant === "header";
 
@@ -29,7 +32,11 @@ export function LanguageToggle({ className = "", variant }: LanguageToggleProps)
               ? "bg-white text-blue-900 shadow-sm"
               : "bg-blue-600 text-white shadow-sm"
             : isHeader
-            ? "text-white/70 hover:text-white"
+            ? isDark
+              ? "text-zinc-300 hover:text-white"
+              : "text-white/70 hover:text-white"
+            : isDark
+            ? "text-zinc-400 hover:text-zinc-200"
             : "text-slate-500 hover:text-slate-800"
         }`}
       >
@@ -45,11 +52,32 @@ export function LanguageToggle({ className = "", variant }: LanguageToggleProps)
               ? "bg-white text-blue-900 shadow-sm"
               : "bg-blue-600 text-white shadow-sm"
             : isHeader
-            ? "text-white/70 hover:text-white"
+            ? isDark
+              ? "text-zinc-300 hover:text-white"
+              : "text-white/70 hover:text-white"
+            : isDark
+            ? "text-zinc-400 hover:text-zinc-200"
             : "text-slate-500 hover:text-slate-800"
         }`}
       >
         FR
+      </button>
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-pressed={isDark}
+        aria-label={isDark ? "الوضع الفاتح" : "الوضع الداكن"}
+        className={`rounded px-2 py-0.5 text-xs font-bold transition ${
+          isHeader
+            ? isDark
+              ? "bg-white text-blue-900 shadow-sm"
+              : "isDark ? text-zinc-300 : text-white/70 hover:text-white"
+            : isDark
+            ? "bg-blue-600 text-white shadow-sm"
+            : "text-slate-500 hover:text-slate-800"
+        }`}
+      >
+        {isDark ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
       </button>
     </div>
   );

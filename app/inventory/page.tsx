@@ -35,7 +35,7 @@ const DECHARGEMENT_STORAGE_KEY = "salges_inventory_dechargement_v1";
 
 export default function InventoryPage() {
   const router = useRouter();
-  const { seller, agency } = useSeller();
+  const { seller, agency, isAuthenticated } = useSeller();
   const { t, language } = useLanguage();
   const isAr = language === "ar";
 
@@ -122,6 +122,10 @@ export default function InventoryPage() {
     }));
     setCountValidated(false);
   };
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   const handleResetAllConforme = () => {
     const reset: Record<string, number> = {};

@@ -20,7 +20,8 @@ import {
   Navigation,
   Compass,
   Loader2,
-  MessageSquare,
+  MessageCircle,
+  Phone,
   Snowflake,
   Lock,
   Unlock,
@@ -33,6 +34,7 @@ import {
   buildClientBalanceWhatsAppMessage,
   getWhatsAppUrl,
 } from "@/lib/whatsapp";
+import { formatPhone } from "@/lib/utils";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import {
@@ -101,7 +103,7 @@ function ClientsContent() {
   const searchParams = useSearchParams();
   const filterParam = searchParams.get("filter");
 
-  const { agency, seller } = useSeller();
+  const { agency, seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -110,6 +112,7 @@ function ClientsContent() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSector, setSelectedSector] = useState<string>("today");
+  const [expandedSector, setExpandedSector] = useState<string | null>(null);
   const [sectorScheduleMap, setSectorScheduleMap] = useState<Record<string, SectorScheduleInfo>>({});
   const [filterTodaySectorsOnly, setFilterTodaySectorsOnly] = useState(true);
   const [activeFilter, setActiveFilter] = useState<VisitFilterType>(() => {
@@ -1184,269 +1187,331 @@ function ClientsContent() {
               </p>
             </div>
           ) : (
-            filteredList.map(({ client, eval: ev }) => {
-              let stripBgClass = "bg-slate-700 text-white";
-              let cardBorderClass = "border-zinc-200/90 bg-white";
-
-              const clientIsClosed = isClosedClient(client);
-              if (clientIsClosed) {
-                stripBgClass = "bg-rose-800 text-white";
-                cardBorderClass = "border-rose-300 bg-rose-50/40";
-              } else if (ev.isVisitedToday) {
-                stripBgClass = "bg-emerald-600 text-white";
-                cardBorderClass = "border-emerald-500 bg-emerald-50/30 ring-1 ring-emerald-500/20";
-              } else if (ev.isOverdue) {
-                stripBgClass = "bg-red-600 text-white";
-                cardBorderClass = "border-red-400 bg-red-50/40 ring-1 ring-red-400/30";
-              } else if (ev.isScheduledToday) {
-                stripBgClass = "bg-amber-500 text-slate-950 font-bold";
-                cardBorderClass = "border-amber-400 bg-amber-50/20";
-              }
-
-              const distance =
-                userLocation && client.latitude != null && client.longitude != null
-                  ? calculateDistanceKm(userLocation.lat, userLocation.lng, client.latitude, client.longitude)
-                  : null;
-
-              return (
-                <div
-                  key={client.id}
-                  onClick={() => handleClientClick(client)}
-                  className={`rounded-xl border p-2.5 shadow-2xs flex flex-col gap-2 cursor-pointer active:scale-[0.99] transition ${cardBorderClass}`}
-                >
-                  <div className="flex items-center gap-3">
-                    {/* Left Gray Image Placeholder Square */}
-                    <div className="h-16 w-16 shrink-0 rounded-lg bg-[#dfe3e8] flex items-center justify-center text-zinc-800 relative">
-                      <ImageIcon className="h-6 w-6 stroke-[2]" />
-                      {ev.isVisitedToday && (
-                        <div className="absolute -top-1 -right-1 bg-emerald-600 text-white rounded-full p-0.5 shadow-xs">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                        </div>
-                      )}
-                      {ev.isOverdue && (
-                        <div className="absolute -top-1 -right-1 bg-red-600 text-white rounded-full p-0.5 shadow-xs animate-bounce">
-                          <AlertTriangle className="w-3.5 h-3.5" />
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right Client Info */}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      {/* Name Header Strip with Dynamic Color */}
-                      <div className={`px-2 py-0.5 rounded-xs flex items-center justify-between gap-1.5 ${stripBgClass}`}>
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <p className="truncate text-[15px] font-semibold leading-tight">
-                            {client.name}
-                          </p>
-                          {(frigoBreakdownCodes.has(String(client.code)) ||
-                            (client.notes && (client.notes.includes("ثلاجة") || client.notes.toLowerCase().includes("frigo")))) && (
-                            <span
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-100 text-cyan-900 border border-cyan-300 shrink-0 shadow-2xs"
-                              title={isAr ? "ثلاجة دانون معطلة في هذا المحل" : "Panne frigo Danone signalée"}
-                            >
-                              <Snowflake className="w-2.5 h-2.5 text-cyan-600 animate-pulse" />
-                              <span>{isAr ? "ثلاجة عاطلة" : "Frigo HS"}</span>
+            <>
+              {/* Group clients by sector */}
+              <div className="space-y-2">
+                {(() => {
+                  const bySector = new Map<string, { client: Client; eval: typeof filteredList[number]["eval"] }[]>();
+                  filteredList.forEach((item) => {
+                    const sectorName = item.client.sector?.name || (isAr ? "بدون قطاع" : "Sans secteur");
+                    const bucket = bySector.get(sectorName) || [];
+                    bucket.push(item);
+                    bySector.set(sectorName, bucket);
+                  });
+                  return Array.from(bySector.entries()).map(([sectorName, items]) => {
+                    const isExpanded = expandedSector === sectorName;
+                    return (
+                      <section key={sectorName} className="space-y-1.5">
+                        {/* Sector Header Card */}
+                        <div
+                          onClick={() =>
+                            setExpandedSector(
+                              expandedSector === sectorName ? null : sectorName
+                            )
+                          }
+                          className="px-2.5 py-1.5 rounded-lg border border-zinc-200/80 bg-gradient-to-r from-zinc-50 via-slate-50/50 to-zinc-100 shadow-sm flex items-center justify-between gap-2 cursor-pointer active:scale-[0.98] transition"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Landmark className="w-4 h-4 text-[#e66712] shrink-0" />
+                            <span className="text-xs font-bold text-[#5b4a3b] truncate">
+                              {sectorName}
                             </span>
-                          )}
-                        </div>
-                        <span className="text-[10px] font-mono shrink-0 opacity-90">
-                          #{client.code}
-                        </span>
-                      </div>
-
-                      {/* Note / Address Line */}
-                      <p
-                        dir="auto"
-                        className="truncate text-[13px] text-[#8c7a6b] px-0.5 leading-snug"
-                      >
-                        {client.notes || client.address || `Code: ${client.code}`}
-                      </p>
-
-                      {/* Phone & Orange Sector Line */}
-                      <div className="flex items-center justify-between gap-2 text-[12px] pt-0.5">
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="font-medium text-zinc-800">
-                            {client.phone || "0000"}
-                          </span>
-                          {client.phone && client.phone !== "0000" && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const msg = buildClientBalanceWhatsAppMessage(
-                                  client,
-                                  seller?.full_name || seller?.seller_code,
-                                  isAr
-                                );
-                                window.open(getWhatsAppUrl(client.phone, msg), "_blank");
-                              }}
-                              className="text-emerald-600 hover:text-emerald-700 p-0.5 rounded hover:bg-emerald-50 transition cursor-pointer"
-                              title={isAr ? "مراسلة وتذكير بالرصيد عبر الواتساب" : "Envoyer relevé / solde via WhatsApp"}
-                            >
-                              <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />
-                            </button>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {distance != null && (
-                            <span className="text-[10px] font-mono font-bold bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                              <Navigation className="w-2.5 h-2.5" />
-                              <span>{distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`}</span>
+                            <span className="text-[10px] font-mono text-zinc-500 bg-white px-1.5 py-0.5 rounded border border-zinc-200">
+                              {items.length}
                             </span>
-                          )}
-                          <span className="truncate text-[#e66712] font-medium">
-                            {client.sector?.name || (isAr ? "ART.N: شارع الحسن الثاني" : "ART.N: Av. Hassan II")}
+                          </div>
+                          <span className="text-[10px] font-medium text-[#e66712] bg-orange-50/50 px-1.5 py-0.5 rounded border border-orange-200">
+                            {isAr ? " secteur" : " Secteur"}
                           </span>
+                          <ChevronRight
+                            className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-90 text-zinc-500" : "text-zinc-400"}`}
+                          />
                         </div>
-                      </div>
-                    </div>
-                  </div>
 
-                  {/* Visit Status Bar & Quick Actions Row */}
-                  <div className="pt-1.5 border-t border-zinc-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    {/* Status Badge */}
-                    <div className="flex items-center gap-1.5">
-                      {clientIsClosed ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-rose-100 text-rose-800 border border-rose-300">
-                          <Lock className="w-3 h-3" />
-                          <span>{isAr ? "محل مغلق نهائياً" : "Magasin fermé"}</span>
-                        </span>
-                      ) : ev.isVisitedToday ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-emerald-600 text-white shadow-2xs">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>{isAr ? "تمت الزيارة اليوم ✓" : "Visité aujourd’hui ✓"}</span>
-                        </span>
-                      ) : ev.isOverdue ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-red-600 text-white shadow-2xs animate-pulse">
-                          <AlertTriangle className="w-3 h-3" />
-                          <span>{isAr ? `متأخر (${ev.daysSinceLastVisit} يوم)` : `En retard (${ev.daysSinceLastVisit}j)`}</span>
-                        </span>
-                      ) : ev.isScheduledToday ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-amber-500 text-slate-950 shadow-2xs">
-                          <Calendar className="w-3 h-3" />
-                          <span>{isAr ? "مبرمج للزيارة اليوم 📅" : "Prévu aujourd’hui"}</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                          <Clock className="w-3 h-3 text-slate-400" />
-                          <span>
-                            {ev.scheduledDaysLabelsAr.length > 0
-                              ? isAr
-                                ? `الأيام: ${ev.scheduledDaysLabelsAr.join("، ")}`
-                                : `Jours: ${ev.scheduledDaysLabelsFr.join(", ")}`
-                              : isAr
-                              ? "غير مبرمج اليوم"
-                              : "Non prévu"}
-                          </span>
-                        </span>
-                      )}
-                    </div>
+                        {/* Clients within this sector */}
+                        {isExpanded && (
+                          <div className="space-y-1 animate-in fade-in slide-in-from-top-2 duration-200">
+                            {items.map(({ client, eval: ev }) => {
+                              let stripBgClass = "bg-slate-700 text-white";
+                              let cardBorderClass = "border-zinc-200/90 bg-white";
 
-                    {/* Quick Visit Action Buttons */}
-                    <div className="flex items-center gap-1.5">
-                      {/* GPS Calibrate / Pin Store Location Button */}
-                      <button
-                        type="button"
-                        onClick={(e) => handleCalibrateClientGps(e, client)}
-                        disabled={calibratingClientId === client.id}
-                        className={`px-2 py-1 rounded-md text-[11px] font-bold shadow-2xs flex items-center gap-1 cursor-pointer transition ${
-                          client.latitude && client.longitude
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100"
-                            : "bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100"
-                        }`}
-                        title={
-                          isAr
-                            ? "تثبيت أو تصحيح إحداثيات المحل الحالية بـ GPS"
-                            : "Calibrer la position GPS actuelle du magasin"
-                        }
-                      >
-                        {calibratingClientId === client.id ? (
-                          <Loader2 className="w-3 h-3 animate-spin text-emerald-600" />
-                        ) : (
-                          <MapPin className="w-3 h-3 text-emerald-600" />
+                              const clientIsClosed = isClosedClient(client);
+                              if (clientIsClosed) {
+                                stripBgClass = "bg-rose-800 text-white";
+                                cardBorderClass = "border-rose-300 bg-rose-50/40";
+                              } else if (ev.isVisitedToday) {
+                                stripBgClass = "bg-emerald-600 text-white";
+                                cardBorderClass = "border-emerald-500 bg-emerald-50/30 ring-1 ring-emerald-500/20";
+                              } else if (ev.isOverdue) {
+                                stripBgClass = "bg-red-600 text-white";
+                                cardBorderClass = "border-red-400 bg-red-50/40 ring-1 ring-red-400/30";
+                              } else if (ev.isScheduledToday) {
+                                stripBgClass = "bg-amber-500 text-slate-950 font-bold";
+                                cardBorderClass = "border-amber-400 bg-amber-50/20";
+                              }
+
+                              const distance =
+                                userLocation && client.latitude != null && client.longitude != null
+                                  ? calculateDistanceKm(userLocation.lat, userLocation.lng, client.latitude, client.longitude)
+                                  : null;
+
+                              return (
+                                <div
+                                  key={client.id}
+                                  onClick={() => handleClientClick(client)}
+                                  className={`rounded-xl border p-2.5 shadow-2xs flex flex-col gap-2 cursor-pointer active:scale-[0.99] transition ${cardBorderClass}`}
+                                >
+                              <div className="flex items-center gap-3">
+                                {/* Left Gray Image Placeholder Square */}
+                                <div className="h-16 w-16 shrink-0 rounded-lg bg-[#dfe3e8] flex items-center justify-center text-zinc-800 relative">
+                                  <ImageIcon className="h-6 w-6 stroke-[2]" />
+                                  {ev.isVisitedToday && (
+                                    <div className="absolute -top-1 -right-1 bg-emerald-600 text-white rounded-full p-0.5 shadow-xs">
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                    </div>
+                                  )}
+                                  {ev.isOverdue && (
+                                    <div className="absolute -top-1 -right-1 bg-red-600 text-white rounded-full p-0.5 shadow-xs animate-bounce">
+                                      <AlertTriangle className="w-3.5 h-3.5" />
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Right Client Info */}
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  {/* Name Header Strip with Dynamic Color */}
+                                  <div className={`px-2 py-0.5 rounded-xs flex items-center justify-between gap-1.5 ${stripBgClass}`}>
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <p className="truncate text-[15px] font-semibold leading-tight">
+                                        {client.name}
+                                      </p>
+                                      {(frigoBreakdownCodes.has(String(client.code)) ||
+                                        (client.notes && (client.notes.includes("ثلاجة") || client.notes.toLowerCase().includes("frigo")))) && (
+                                        <span
+                                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-100 text-cyan-900 border border-cyan-300 shrink-0 shadow-2xs"
+                                          title={isAr ? "ثلاجة دانون معطلة في هذا المحل" : "Panne frigo Danone signalée"}
+                                        >
+                                          <Snowflake className="w-2.5 h-2.5 text-cyan-600 animate-pulse" />
+                                          <span>{isAr ? "ثلاجة عاطلة" : "Frigo HS"}</span>
+                                        </span>
+                                      )}
+                                    </div>
+                                    <span className="text-[10px] font-mono shrink-0 opacity-90">
+                                      #{client.code}
+                                    </span>
+                                  </div>
+
+                                  {/* Note / Address Line */}
+                                  <p
+                                    dir="auto"
+                                    className="truncate text-[13px] text-[#8c7a6b] px-0.5 leading-snug"
+                                  >
+                                    {client.notes || client.address || `Code: ${client.code}`}
+                                  </p>
+
+                                  {/* Phone & Orange Sector Line */}
+                                  <div className="flex items-center justify-between gap-2 text-[12px] pt-0.5">
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <span className="font-medium text-zinc-800">
+                                        {formatPhone(client.phone)}
+                                      </span>
+                                      {client.phone && client.phone !== "0000" && (
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              window.location.href = `tel:${client.phone}`;
+                                            }}
+                                            className="text-blue-600 hover:text-blue-700 p-0.5 rounded hover:bg-blue-50 transition cursor-pointer"
+                                            title={isAr ? "اتصال بالزبون" : "Appeler le client"}
+                                          >
+                                            <Phone className="w-3.5 h-3.5 text-blue-600" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              const msg = buildClientBalanceWhatsAppMessage(
+                                                client,
+                                                seller?.full_name || seller?.seller_code,
+                                                isAr
+                                              );
+                                              window.open(getWhatsAppUrl(client.phone, msg), "_blank");
+                                            }}
+                                            className="text-emerald-600 hover:text-emerald-700 p-0.5 rounded hover:bg-emerald-50 transition cursor-pointer"
+                                            title={isAr ? "مراسلة وتذكير بالرصيد عبر الواتساب" : "Envoyer relevé / solde via WhatsApp"}
+                                          >
+                                            <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      {distance != null && (
+                                        <span className="text-[10px] font-mono font-bold bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                                          <Navigation className="w-2.5 h-2.5" />
+                                          <span>{distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`}</span>
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Visit Status Bar & Quick Actions Row */}
+                              <div className="pt-1.5 border-t border-zinc-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                {/* Status Badge */}
+                                <div className="flex items-center gap-1.5">
+                                  {clientIsClosed ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                                      <Lock className="w-3 h-3" />
+                                      <span>{isAr ? "محل مغلق نهائياً" : "Magasin fermé"}</span>
+                                    </span>
+                                  ) : ev.isVisitedToday ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-emerald-600 text-white shadow-2xs">
+                                      <CheckCircle2 className="w-3 h-3" />
+                                      <span>{isAr ? "تمت الزيارة اليوم ✓" : "Visité aujourd’hui ✓"}</span>
+                                    </span>
+                                  ) : ev.isOverdue ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-red-600 text-white shadow-2xs animate-pulse">
+                                      <AlertTriangle className="w-3 h-3" />
+                                      <span>{isAr ? `متأخر (${ev.daysSinceLastVisit} يوم)` : `En retard (${ev.daysSinceLastVisit}j)`}</span>
+                                    </span>
+                                  ) : ev.isScheduledToday ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-amber-500 text-slate-950 shadow-2xs">
+                                      <Calendar className="w-3 h-3" />
+                                      <span>{isAr ? "مبرمج للزيارة اليوم 📅" : "Prévu aujourd’hui"}</span>
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                                      <Clock className="w-3 h-3 text-slate-400" />
+                                      <span>
+                                        {ev.scheduledDaysLabelsAr.length > 0
+                                          ? isAr
+                                            ? `الأيام: ${ev.scheduledDaysLabelsAr.join("، ")}`
+                                            : `Jours: ${ev.scheduledDaysLabelsFr.join(", ")}`
+                                          : isAr
+                                          ? "غير مبرمج اليوم"
+                                          : "Non prévu"}
+                                      </span>
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Quick Visit Action Buttons */}
+                                <div className="flex items-center gap-1.5">
+                                  {/* GPS Calibrate / Pin Store Location Button */}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleCalibrateClientGps(e, client)}
+                                    disabled={calibratingClientId === client.id}
+                                    className={`px-2 py-1 rounded-md text-[11px] font-bold shadow-2xs flex items-center gap-1 cursor-pointer transition ${
+                                      client.latitude && client.longitude
+                                        ? "bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100"
+                                        : "bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100"
+                                    }`}
+                                    title={
+                                      isAr
+                                        ? "تثبيت أو تصحيح إحداثيات المحل الحالية بـ GPS"
+                                        : "Calibrer la position GPS actuelle du magasin"
+                                    }
+                                  >
+                                    {calibratingClientId === client.id ? (
+                                      <Loader2 className="w-3 h-3 animate-spin text-emerald-600" />
+                                    ) : (
+                                      <MapPin className="w-3 h-3 text-emerald-600" />
+                                    )}
+                                    <span>
+                                      {client.latitude && client.longitude
+                                        ? isAr
+                                          ? "GPS ✓"
+                                          : "GPS ✓"
+                                        : isAr
+                                        ? "تثبيت GPS"
+                                        : "Pin GPS"}
+                                    </span>
+                                  </button>
+
+                                  {/* GPS Navigation Direct Button */}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => openGpsNavigation(e, client)}
+                                    className={`px-2 py-1 rounded-md text-[11px] font-bold shadow-2xs flex items-center gap-1 cursor-pointer transition ${
+                                      client.latitude && client.longitude
+                                        ? "bg-sky-50 text-sky-800 border border-sky-300 hover:bg-sky-100"
+                                        : "bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100"
+                                    }`}
+                                    title={isAr ? "فتح الخريطة والتوجيه للمحل" : "Itinéraire GPS vers le client"}
+                                  >
+                                    <Navigation className="w-3 h-3 text-sky-600" />
+                                    <span>{client.latitude && client.longitude ? (isAr ? "توجيه" : "Route") : (isAr ? "خريطة" : "Carte")}</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleOpenMdfModal(e, client)}
+                                    className={`px-2 py-1 rounded-md text-[11px] font-bold shadow-2xs flex items-center gap-1 cursor-pointer transition ${
+                                      mdfAuditMap[client.id]?.status === "PANNE"
+                                        ? "bg-red-100 text-red-800 border border-red-300"
+                                        : mdfAuditMap[client.id]
+                                        ? "bg-cyan-100 text-cyan-900 border border-cyan-300"
+                                        : "bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100"
+                                    }`}
+                                    title={isAr ? "فحص ثلاجة دانون ودرجة الحرارة (MDF)" : "Contrôle Frigo MDF Danone"}
+                                  >
+                                    <Snowflake className="w-3 h-3 text-cyan-600" />
+                                    <span>
+                                      {mdfAuditMap[client.id]
+                                        ? `${mdfAuditMap[client.id].tempC}°C`
+                                        : "MDF"}
+                                    </span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleOpenVisitModal(e, client)}
+                                    className="px-2.5 py-1 rounded-md bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer"
+                                    title={isAr ? "تسجيل زيارة للزبون" : "Enregistrer une visite"}
+                                  >
+                                    <FileCheck className="w-3 h-3" />
+                                    <span>{isAr ? "زيارة" : "Visite"}</span>
+                                  </button>
+
+                                  {clientIsClosed ? (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => handleToggleShopStatusFromPos(e, client, "ACTIF")}
+                                      className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer"
+                                      title={isAr ? "إعادة فتح المحل وإرجاعه للزبناء النشطين" : "Réactiver ce magasin"}
+                                    >
+                                      <Unlock className="w-3 h-3" />
+                                      <span>{isAr ? "إعادة فتح" : "Réactiver"}</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleClientClick(client)}
+                                      className="px-4 py-1.5 rounded-md bg-[#0059b3] hover:bg-[#004a99] text-white font-bold text-xs shadow-md flex items-center gap-1 cursor-pointer"
+                                      title={isAr ? "بدء البيع المباشر" : "Vente directe"}
+                                    >
+                                      <ShoppingCart className="w-3.5 h-3.5" />
+                                      <span>{isAr ? "بيع BL" : "Vente"}</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        </div>
                         )}
-                        <span>
-                          {client.latitude && client.longitude
-                            ? isAr
-                              ? "GPS ✓"
-                              : "GPS ✓"
-                            : isAr
-                            ? "تثبيت GPS"
-                            : "Pin GPS"}
-                        </span>
-                      </button>
-
-                      {/* GPS Navigation Direct Button */}
-                      <button
-                        type="button"
-                        onClick={(e) => openGpsNavigation(e, client)}
-                        className={`px-2 py-1 rounded-md text-[11px] font-bold shadow-2xs flex items-center gap-1 cursor-pointer transition ${
-                          client.latitude && client.longitude
-                            ? "bg-sky-50 text-sky-800 border border-sky-300 hover:bg-sky-100"
-                            : "bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100"
-                        }`}
-                        title={isAr ? "فتح الخريطة والتوجيه للمحل" : "Itinéraire GPS vers le client"}
-                      >
-                        <Navigation className="w-3 h-3 text-sky-600" />
-                        <span>{client.latitude && client.longitude ? (isAr ? "توجيه" : "Route") : (isAr ? "خريطة" : "Carte")}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => handleOpenMdfModal(e, client)}
-                        className={`px-2 py-1 rounded-md text-[11px] font-bold shadow-2xs flex items-center gap-1 cursor-pointer transition ${
-                          mdfAuditMap[client.id]?.status === "PANNE"
-                            ? "bg-red-100 text-red-800 border border-red-300"
-                            : mdfAuditMap[client.id]
-                            ? "bg-cyan-100 text-cyan-900 border border-cyan-300"
-                            : "bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100"
-                        }`}
-                        title={isAr ? "فحص ثلاجة دانون ودرجة الحرارة (MDF)" : "Contrôle Frigo MDF Danone"}
-                      >
-                        <Snowflake className="w-3 h-3 text-cyan-600" />
-                        <span>
-                          {mdfAuditMap[client.id]
-                            ? `${mdfAuditMap[client.id].tempC}°C`
-                            : "MDF"}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => handleOpenVisitModal(e, client)}
-                        className="px-2.5 py-1 rounded-md bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer"
-                        title={isAr ? "تسجيل زيارة للزبون" : "Enregistrer une visite"}
-                      >
-                        <FileCheck className="w-3 h-3" />
-                        <span>{isAr ? "زيارة" : "Visite"}</span>
-                      </button>
-
-                      {clientIsClosed ? (
-                        <button
-                          type="button"
-                          onClick={(e) => handleToggleShopStatusFromPos(e, client, "ACTIF")}
-                          className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer"
-                          title={isAr ? "إعادة فتح المحل وإرجاعه للزبناء النشطين" : "Réactiver ce magasin"}
-                        >
-                          <Unlock className="w-3 h-3" />
-                          <span>{isAr ? "إعادة فتح" : "Réactiver"}</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleClientClick(client)}
-                          className="px-2.5 py-1 rounded-md bg-[#0059b3] hover:bg-[#004a99] text-white font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer"
-                          title={isAr ? "بدء البيع المباشر" : "Vente directe"}
-                        >
-                          <ShoppingCart className="w-3 h-3" />
-                          <span>{isAr ? "بيع BL" : "Vente"}</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
+                      </section>
+                    );
+                  });
+                })()}
+              </div>
+            </>
           )}
         </div>
       </div>

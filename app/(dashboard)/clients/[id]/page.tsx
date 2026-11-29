@@ -6,7 +6,7 @@ import AccountStatementPrint from "@/components/client-account-statement-print";
 import PaymentForm from "@/components/client-payment-form";
 import { ArrowLeft, User, Phone, MapPin, Building2, FileText, DollarSign, Receipt, History } from "lucide-react";
 import Link from "next/link";
-import { formatAmount } from "@/lib/utils";
+import { formatAmount, formatPhone } from "@/lib/utils";
 
 async function getClientData(id: string): Promise<ClientDetailData | null> {
   try {
@@ -159,7 +159,7 @@ export default function ClientDetailPage({
                   <Phone className="mt-0.5 h-4 w-4 text-zinc-500" />
                   <div>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">الهاتف</p>
-                    <p className="text-sm font-medium text-foreground" dir="ltr">{client.phone}</p>
+                    <p className="text-sm font-medium text-foreground" dir="ltr">{formatPhone(client.phone)}</p>
                   </div>
                 </div>
               )}

@@ -32,9 +32,10 @@ interface PosClientTypeItem {
 
 export default function NewClientPage() {
   const router = useRouter();
-  const { agency, seller } = useSeller();
+  const { agency, seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [sectors, setSectors] = useState<Sector[]>([]);
@@ -102,6 +103,10 @@ export default function NewClientPage() {
   const handleGeolocation = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       handleChange("address", "35.1681, -2.9335");
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
       toast.success(
         isAr ? "تم تحديد الموقع الجغرافي GPS" : "Position GPS récupérée"
       );

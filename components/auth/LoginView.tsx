@@ -21,7 +21,7 @@ const DEFAULT_DEVICE_ID = "f90e37894f10b642ve";
 
 export default function LoginView() {
   const router = useRouter();
-  const { login } = useSeller();
+  const { login, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -38,8 +38,14 @@ export default function LoginView() {
   const [loadingAgencies, setLoadingAgencies] = useState(false);
   const [deviceId, setDeviceId] = useState(DEFAULT_DEVICE_ID);
   const [infoModalMessage, setInfoModalMessage] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+    if (isAuthenticated) {
+      router.push("/");
+      return;
+    }
     try {
       const savedDevId = localStorage.getItem("salges_pos_device_id");
       if (savedDevId) {
@@ -50,7 +56,11 @@ export default function LoginView() {
     } catch {
       // ignore
     }
-  }, []);
+  }, [isAuthenticated, router]);
+
+  if (!mounted) {
+    return null;
+  }
 
   // Fetch authorized agencies specifically for a given username (matches YOCOM business logic)
   const syncAgenciesForUser = async (val: string) => {

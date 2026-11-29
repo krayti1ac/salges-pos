@@ -54,7 +54,7 @@ interface ChargeCategoryOption {
 export default function ExpensesPage() {
   const router = useRouter();
   const { t, language } = useLanguage();
-  const { seller, agency } = useSeller();
+  const { seller, agency, isAuthenticated } = useSeller();
   const isAr = language === "ar";
 
   const today = new Date().toISOString().split("T")[0];
@@ -143,6 +143,10 @@ export default function ExpensesPage() {
     } catch {
       toast.error(isAr ? "فشل تحميل المصروفات" : "Échec du chargement des dépenses");
     } finally {
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
       setLoading(false);
     }
   }

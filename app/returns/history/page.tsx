@@ -34,9 +34,10 @@ type ReturnRecord = {
 
 export default function ReturnsHistoryPage() {
   const router = useRouter();
-  const { seller } = useSeller();
+  const { seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
+
   const [returns, setReturns] = useState<ReturnRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<ReturnRecord | null>(null);
@@ -64,6 +65,10 @@ export default function ReturnsHistoryPage() {
       hour12: false,
     });
   };
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100">

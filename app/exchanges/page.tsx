@@ -92,7 +92,7 @@ const DANONE_AVARIE_REASONS = [
 
 export default function ExchangesPage() {
   const router = useRouter();
-  const { agency, seller } = useSeller();
+  const { agency, seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -225,6 +225,10 @@ export default function ExchangesPage() {
     () => todayLogs.reduce((sum, item) => sum + item.valueDH, 0),
     [todayLogs]
   );
+
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
   const projectedTotalDH = consumedTodayDH + currentReturnValueDH;
   const quotaUsagePercent = Math.min(
     100,

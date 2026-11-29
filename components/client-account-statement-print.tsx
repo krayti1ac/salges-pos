@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { formatAmount } from "@/lib/utils";
+import { formatAmount, formatPhone } from "@/lib/utils";
 
 export interface ClientForPrint {
   id: string;
@@ -171,7 +171,7 @@ export default function AccountStatementPrint({ data }: AccountStatementPrintPro
             </div>
             {data.client.phone && (
               <div>
-                <span className="bold">الهاتف:</span> {data.client.phone}
+                <span className="bold">الهاتف:</span> {formatPhone(data.client.phone)}
               </div>
             )}
             {data.client.ice && (

@@ -626,6 +626,7 @@ function mapRawClientToPosClient(raw: any, agencyId: string): Client {
     is_credit_blocked: Boolean(raw.clientBloque || raw.bloque),
     payment_delay_days: raw.echeanceJours !== undefined && raw.echeanceJours !== null ? Number(raw.echeanceJours) : 15,
     casiers_balance: Number(raw.soldeCasiers ?? raw.casiers_balance ?? 0) || 0,
+    qr_code: raw.qrCode || raw.qr_code || raw.codeBarre || raw.barcode || null,
     sector: raw.secteur
       ? {
           id: raw.secteur,
@@ -1962,3 +1963,126 @@ export async function getSellerSectorSchedule(
   }
 }
 
+
+/* ------------------------------------------------------------------ */
+/*  PDA client identification: QR / barcode scan & GPS proximity       */
+/* ------------------------------------------------------------------ */
+
+/** Extracts the useful token from a scanned QR / barcode payload (raw code, URL ?code=, JSON {code}). */
+function normalizeScannedClientCode(raw: string): string[] {
+  const text = String(raw || '').trim()
+  if (!text) return []
+  const out = new Set<string>([text])
+  try {
+    const parsed = JSON.parse(text)
+    if (parsed && typeof parsed === 'object') {
+      for (const k of ['code', 'qrCode', 'qr_code', 'id', 'client', 'clientCode']) {
+        if (parsed[k] != null && String(parsed[k]).trim()) out.add(String(parsed[k]).trim())
+      }
+    }
+  } catch {}
+  try {
+    if (/^https?:\/\//i.test(text)) {
+      const url = new URL(text)
+      for (const k of ['code', 'client', 'c', 'id', 'qr']) {
+        const v = url.searchParams.get(k)
+        if (v) out.add(v.trim())
+      }
+      const last = url.pathname.split('/').filter(Boolean).pop()
+      if (last) out.add(decodeURIComponent(last).trim())
+    }
+  } catch {}
+  for (const v of Array.from(out)) {
+    const stripped = v.replace(/^c-/i, '').replace(/^0+(?=\d)/, '')
+    if (stripped) out.add(stripped)
+  }
+  return Array.from(out)
+}
+
+/**
+ * Finds a client in the WHOLE client database by scanned QR / barcode,
+ * regardless of the seller ↔ client affectation configured on the desktop app.
+ */
+export async function findClientByScanCode(scanned: string): Promise<Client | null> {
+  const tokens = normalizeScannedClientCode(scanned)
+  if (tokens.length === 0) return null
+  const tokenSet = new Set(tokens.map((t) => t.toLowerCase()))
+  const norm = (v: unknown) => String(v ?? '').trim().toLowerCase()
+  const normNoZeros = (v: unknown) => norm(v).replace(/^c-/, '').replace(/^0+(?=\d)/, '')
+
+  try {
+    const { clients } = await getSharedClientsAndAffectations()
+    const list = Array.isArray(clients) ? clients : []
+    // 1) QR / barcode fields first (most specific), 2) client code, 3) internal id
+    const fieldsByPriority: string[][] = [
+      ['qrCode', 'qr_code', 'codeBarre', 'barcode'],
+      ['code'],
+      ['id'],
+    ]
+    for (const fields of fieldsByPriority) {
+      const found = list.find((c) =>
+        fields.some((f) => {
+          const v = c?.[f]
+          if (v == null || String(v).trim() === '') return false
+          return tokenSet.has(norm(v)) || tokenSet.has(normNoZeros(v))
+        })
+      )
+      if (found) return mapRawClientToPosClient(found, String(found.agence || found.vendeur || ''))
+    }
+  } catch (err) {
+    console.error('findClientByScanCode failed:', err)
+  }
+  return null
+}
+
+export interface NearbyClientResult {
+  client: Client
+  distance: number
+}
+
+function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371000
+  const dLat = ((lat2 - lat1) * Math.PI) / 180
+  const dLng = ((lng2 - lng1) * Math.PI) / 180
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+/**
+ * Returns at most `limit` (default 3) active clients located within `radiusMeters`
+ * of the seller's current phone position, closest first. Far clients are never returned.
+ */
+export async function getNearbyClients(input: {
+  lat: number
+  lng: number
+  radiusMeters?: number
+  limit?: number
+}): Promise<NearbyClientResult[]> {
+  const lat = Number(input.lat)
+  const lng = Number(input.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return []
+  const radius = Math.min(Math.max(Number(input.radiusMeters) || 150, 20), 500)
+  const limit = Math.min(Math.max(Number(input.limit) || 3, 1), 3)
+
+  try {
+    const { clients } = await getSharedClientsAndAffectations()
+    const list = Array.isArray(clients) ? clients : []
+    const results: NearbyClientResult[] = []
+    for (const raw of list) {
+      const cLat = Number(raw?.latitude)
+      const cLng = Number(raw?.longitude)
+      if (!raw?.latitude || !raw?.longitude || !Number.isFinite(cLat) || !Number.isFinite(cLng)) continue
+      const d = haversineMeters(lat, lng, cLat, cLng)
+      if (d > radius) continue
+      const mapped = mapRawClientToPosClient(raw, String(raw.agence || raw.vendeur || ''))
+      if (mapped.shop_status === 'FERME') continue
+      results.push({ client: mapped, distance: Math.round(d) })
+    }
+    return results.sort((a, b) => a.distance - b.distance).slice(0, limit)
+  } catch (err) {
+    console.error('getNearbyClients failed:', err)
+    return []
+  }
+}

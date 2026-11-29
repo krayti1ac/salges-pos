@@ -1063,3 +1063,68 @@ export async function getFinancialMovements(startDate?: string, endDate?: string
     return { ...row, solde: cumulative }
   })
 }
+
+export interface ClientLastProductPurchase {
+  invoiceNumber: string
+  date: string
+  quantity: number
+  unitPrice: number
+  total: number
+}
+
+/**
+ * Returns the quantity of a given product in the most recent invoice of a client
+ * (used by the PDA quantity popup for fresh milk / حليب طري).
+ */
+export async function getClientLastProductPurchase(input: {
+  clientId?: string | null
+  clientCode?: string | null
+  productId?: string | null
+  productCode?: string | null
+}): Promise<ClientLastProductPurchase | null> {
+  try {
+    const clientKeys = new Set(
+      [input.clientId, input.clientCode]
+        .map((v) => String(v || '').trim())
+        .filter((v) => v && v !== 'divers' && v !== '999')
+    )
+    const productKeys = new Set(
+      [input.productCode, input.productId]
+        .map((v) => String(v || '').trim())
+        .filter(Boolean)
+    )
+    if (clientKeys.size === 0 || productKeys.size === 0) return null
+
+    const tickets = await readSharedPosSales()
+    const sorted = tickets
+      .filter((t) =>
+        [t.clientCode, t.clientId].some((k) => k != null && clientKeys.has(String(k).trim()))
+      )
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+
+    for (const t of sorted) {
+      const items: Array<Record<string, any>> = Array.isArray(t.items) ? t.items : []
+      const lines = items.filter((it) =>
+        [it.code, it.productId, it.product_id].some(
+          (k) => k != null && productKeys.has(String(k).trim())
+        )
+      )
+      if (lines.length === 0) continue
+      const quantity = lines.reduce((s, it) => s + toNum(it.qte ?? it.quantity), 0)
+      const total = lines.reduce(
+        (s, it) => s + toNum(it.total, toNum(it.qte ?? it.quantity) * toNum(it.prix ?? it.unitPrice)),
+        0
+      )
+      return {
+        invoiceNumber: String(t.id || t.saleId || ''),
+        date: String(t.createdAt || ''),
+        quantity,
+        unitPrice: toNum(lines[0].prix ?? lines[0].unitPrice),
+        total: Math.round(total * 100) / 100,
+      }
+    }
+  } catch (err) {
+    console.warn('getClientLastProductPurchase failed:', err)
+  }
+  return null
+}

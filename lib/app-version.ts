@@ -8,49 +8,89 @@ export interface AppVersionHistoryEntry {
   summary: string
 }
 
-export const APP_VERSION = "3.0.7"
-export const APP_BUILD_NUMBER = 8
-export const APP_VERSION_UPDATED_AT = "2026-11-28"
+export const APP_VERSION = "3.0.82"
+export const APP_BUILD_NUMBER = 83
+export const APP_VERSION_UPDATED_AT = "2026-11-29"
 export const APP_DEPLOY_ID = "git-commit"
 export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
   {
-    "version": "3.0.7",
-    "build": 8,
+    "version": "3.0.82",
+    "build": 83,
+    "bumpType": "patch",
+    "date": "2026-11-29",
+    "deployId": "git-commit",
+    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (28 ملف)"
+  },
+  {
+    "version": "3.0.81",
+    "build": 82,
+    "bumpType": "patch",
+    "date": "2026-11-29",
+    "deployId": "git-commit",
+    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (28 ملف)"
+  },
+  {
+    "version": "3.0.79",
+    "build": 80,
+    "bumpType": "patch",
+    "date": "2026-11-29",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
+  {
+    "version": "3.0.78",
+    "build": 79,
+    "bumpType": "patch",
+    "date": "2026-11-29",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
+  {
+    "version": "3.0.74",
+    "build": 75,
+    "bumpType": "patch",
+    "date": "2026-11-29",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
+  {
+    "version": "3.0.72",
+    "build": 73,
+    "bumpType": "patch",
+    "date": "2026-11-29",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
+  {
+    "version": "3.0.69",
+    "build": 70,
     "bumpType": "patch",
     "date": "2026-11-28",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-  },
-  {
-    "version": "3.0.5",
-    "build": 6,
-    "bumpType": "patch",
-    "date": "2026-11-27",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-  },
-  {
-    "version": "3.0.3",
-    "build": 4,
-    "bumpType": "patch",
-    "date": "2026-11-27",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
-  },
-  {
-    "version": "3.0.1",
-    "build": 2,
-    "bumpType": "patch",
-    "date": "2026-11-27",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
-  },
-  {
-    "version": "3.0.0",
-    "build": 1,
-    "bumpType": "initial",
-    "date": "2026-11-27",
     "deployId": "local",
-    "summary": "تهيئة نظام التحديث التلقائي للنسخة"
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
+  {
+    "version": "3.0.67",
+    "build": 68,
+    "bumpType": "patch",
+    "date": "2026-11-28",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
+  {
+    "version": "3.0.66",
+    "build": 67,
+    "bumpType": "patch",
+    "date": "2026-11-28",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
+  {
+    "version": "3.0.65",
+    "build": 66,
+    "bumpType": "patch",
+    "date": "2026-11-28",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
   }
 ]

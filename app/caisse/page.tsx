@@ -24,7 +24,7 @@ import {
   recordSellerEncaissement,
 } from "@/lib/actions/clients";
 import type { FinancialMovement, Client } from "@/lib/types/sales";
-import { formatAmount } from "@/lib/utils";
+import { formatAmount, formatPhone } from "@/lib/utils";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import ThermalReceipt from "@/components/print/ThermalReceipt";
@@ -53,7 +53,7 @@ const STORAGE_KEY_QUITTANCES = "salges_caisse_quittances_v1";
 
 export default function CaissePage() {
   const router = useRouter();
-  const { agency, seller } = useSeller();
+  const { agency, seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -276,6 +276,10 @@ export default function CaissePage() {
     }
   };
 
+  if (!isAuthenticated) {
+    return <div className="flex h-screen items-center justify-center" />;
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100">
       {/* Header */}
@@ -410,7 +414,7 @@ export default function CaissePage() {
                         </span>
                       </div>
                       <span className="text-[11px] font-mono text-zinc-500">
-                        {selectedClient.phone || "-"}
+                        {formatPhone(selectedClient.phone)}
                       </span>
                     </div>
 

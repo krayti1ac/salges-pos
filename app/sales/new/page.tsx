@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
+import { Suspense, useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -31,6 +31,10 @@ import {
   Boxes,
   PackageX,
   Plus,
+  RefreshCw,
+  Navigation,
+  Loader2,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -45,7 +49,7 @@ import {
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import LanguageToggle from "@/components/common/LanguageToggle";
-import { formatAmount } from "@/lib/utils";
+import { formatAmount, formatPhone } from "@/lib/utils";
 import type {
   Client,
   PaymentMethod,
@@ -61,6 +65,8 @@ import {
   getClientById,
   recordClientVisit,
   updateClientVisitSchedule,
+  findClientByScanCode,
+  getNearbyClients,
 } from "@/lib/actions/clients";
 import {
   evaluateClientVisitStatus,
@@ -70,7 +76,11 @@ import {
   type VisitFrequencyCode,
   type DayOfWeek,
 } from "@/lib/visit-scheduler";
-import { createSale } from "@/lib/actions/sales";
+import {
+  createSale,
+  getClientLastProductPurchase,
+  type ClientLastProductPurchase,
+} from "@/lib/actions/sales";
 import { isOnline, queueOfflineSale } from "@/lib/offline/syncManager";
 import {
   printViaWebBluetooth,
@@ -96,7 +106,7 @@ import {
   verifySupervisorOverridePin,
 } from "@/lib/credit/creditManager";
 import SupervisorOverrideModal from "@/components/credit/SupervisorOverrideModal";
-import { saveClientOrderHistory } from "@/lib/sales/suggestedOrderEngine";
+import { saveClientOrderHistory, getClientOrderHistory } from "@/lib/sales/suggestedOrderEngine";
 import { safeLocalStorageSetItem } from "@/lib/safe-storage";
 
 const NO_SALE_REASONS = [
@@ -126,7 +136,7 @@ function calculateChangeBreakdown(change: number): { value: number; count: numbe
   return result;
 }
 
-type View = "catalog" | "clients" | "checkout";
+type View = "location" | "catalog" | "clients" | "checkout";
 
 interface CartLine {
   product: TruckInventoryItem["product"];
@@ -182,6 +192,34 @@ const UNIT_PRICE = (p: Product, priceType: string) =>
 
 const TOTAL_LINE = (qty: number, unitPrice: number, discount: number) =>
   Math.round(qty * unitPrice * (1 - discount / 100) * 100) / 100;
+
+/* Nearby-client search (client identification option 2) */
+const NEARBY_BASE_RADIUS_M = 150;
+const NEARBY_MAX_RADIUS_M = 300;
+const NEARBY_MAX_CLIENTS = 3;
+/** Small search radius, widened only when the phone's GPS accuracy is poor (never beyond 300 m). */
+const nearbyRadiusFor = (accuracyM?: number | null) =>
+  Math.min(NEARBY_MAX_RADIUS_M, Math.max(NEARBY_BASE_RADIUS_M, Math.round(Number(accuracyM) || 0)));
+
+/** Splits a quantity in units into "cartons + units" (e.g. 29 / x12 → 2 صندوق 5 حبة). */
+const fmtCartonsUnits = (totalUnits: number, packSize: number, isAr: boolean) => {
+  const pack = packSize > 1 ? packSize : 1;
+  const total = Math.max(0, Math.round(Number(totalUnits) || 0));
+  const c = Math.floor(total / pack);
+  const u = total % pack;
+  if (pack <= 1) return isAr ? `${total} حبة` : `${total} U`;
+  return isAr ? `${c} صندوق ${u} حبة` : `${c} Colis ${u} U`;
+};
+
+/** Fresh milk (حليب طري / Lait pasteurisé) detection — only these products show the client's last invoice. */
+const isFreshMilkProduct = (p: Pick<Product, "code" | "designation">) => {
+  const des = String(p.designation || "").trim();
+  return (
+    String(p.code || "").trim() === "1010" ||
+    /^LP\s/i.test(des) ||
+    /حليب\s*طري|lait\s*frais|pasteuris/i.test(des)
+  );
+};
 
 /* ------------------------------------------------------------------ */
 /*  Realistic Product Packaging & 3D Cardboard Box SVGs               */
@@ -356,6 +394,8 @@ interface QuantityModalProps {
   item: TruckInventoryItem | null;
   priceType: string;
   isAr: boolean;
+  clientId?: string | null;
+  clientCode?: string | null;
   onClose: () => void;
   onAddToCart: (item: TruckInventoryItem, qty: number, discount: number) => void;
 }
@@ -364,29 +404,135 @@ function QuantityModal({
   item,
   priceType,
   isAr,
+  clientId,
+  clientCode,
   onClose,
   onAddToCart,
 }: QuantityModalProps) {
-  const [qty, setQty] = useState(1);
+  /* Cartons & units are typed separately; empty string = 0 (kept invisible until the seller types). */
+  const [cartonsInput, setCartonsInput] = useState("");
+  const [unitsInput, setUnitsInput] = useState("");
   const [discount, setDiscount] = useState(0);
+  const [lastPurchase, setLastPurchase] = useState<ClientLastProductPurchase | null>(null);
+  const [loadingLastPurchase, setLoadingLastPurchase] = useState(false);
+  const [qtyDisplayMode, setQtyDisplayMode] = useState<'caisses_qte' | 'unites'>('caisses_qte');
+  const unitsInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (item) {
-      setQty(item.product.packaging_qty || 1);
+      setCartonsInput("");
+      setUnitsInput("");
       setDiscount(0);
+      setQtyDisplayMode('caisses_qte');
     }
   }, [item]);
+
+  /* Fresh milk only: fetch the quantity of this product in the selected client's last invoice */
+  const isFreshMilk = item ? isFreshMilkProduct(item.product) : false;
+  useEffect(() => {
+    setLastPurchase(null);
+    if (!item || !isFreshMilk || (!clientId && !clientCode)) return;
+    let cancelled = false;
+
+    const productId = item.product.id;
+    const productCode = item.product.code;
+
+    /* Local (offline) history saved on this PDA */
+    const localHit = (() => {
+      const orders = getClientOrderHistory(clientId, clientCode);
+      for (const o of orders) {
+        const lines = (o.items || []).filter(
+          (it) => it.productId === productId || (productCode && it.productCode === productCode)
+        );
+        if (lines.length > 0) {
+          const quantity = lines.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+          const unitPrice = Number(lines[0].unitPrice) || 0;
+          return {
+            invoiceNumber: "",
+            date: o.dateIso,
+            quantity,
+            unitPrice,
+            total: Math.round(quantity * unitPrice * 100) / 100,
+          } as ClientLastProductPurchase;
+        }
+      }
+      return null;
+    })();
+    if (localHit) setLastPurchase(localHit);
+
+    setLoadingLastPurchase(true);
+    getClientLastProductPurchase({ clientId, clientCode, productId, productCode })
+      .then((serverHit) => {
+        if (cancelled || !serverHit) return;
+        setLastPurchase((prev) =>
+          !prev || String(serverHit.date) >= String(prev.date) ? serverHit : prev
+        );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingLastPurchase(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, isFreshMilk, clientId, clientCode]);
 
   if (!item) return null;
 
   const up = UNIT_PRICE(item.product, priceType);
-  const maxUnits = item.stock;
+  const maxUnits = Math.max(0, item.stock);
+  const packSize = item.product.packaging_qty > 1 ? item.product.packaging_qty : 1;
+  const cartons = Math.max(0, parseInt(cartonsInput) || 0);
+  const units = Math.max(0, parseInt(unitsInput) || 0);
+  const qty = qtyDisplayMode === 'unites'
+    ? Math.min(maxUnits, units)
+    : Math.min(maxUnits, cartons * packSize + units);
   const totalLine = TOTAL_LINE(qty, up, discount);
-  const cartons = Math.floor(qty / (item.product.packaging_qty || 1));
+
+  const canSubmit =
+    qty > 0 &&
+    !(discount > 0 && up * (1 - discount / 100) < (item.product.pu ? item.product.pu * 0.85 : 0));
+
+  const handleCartonsChange = (raw: string) => {
+    const digits = raw.replace(/[^\d]/g, "");
+    if (digits === "") {
+      setCartonsInput("");
+      return;
+    }
+    const c = Math.min(parseInt(digits) || 0, Math.floor(maxUnits / packSize));
+    setCartonsInput(c > 0 ? String(c) : "");
+    const remaining = maxUnits - c * packSize;
+    if (units > remaining) setUnitsInput(remaining > 0 ? String(remaining) : "");
+  };
+
+  const handleUnitsChange = (raw: string) => {
+    const digits = raw.replace(/[^\d]/g, "");
+    if (digits === "") {
+      setUnitsInput("");
+      return;
+    }
+    const maxAllowed = qtyDisplayMode === 'unites' ? maxUnits : Math.max(0, maxUnits - cartons * packSize);
+    const u = Math.min(parseInt(digits) || 0, maxAllowed);
+    setUnitsInput(String(u));
+  };
+
+  const submitOnEnter = (e: { key: string; preventDefault: () => void }) => {
+    if (e.key === "Enter" && canSubmit) {
+      e.preventDefault();
+      onAddToCart(item, qty, discount);
+    }
+  };
 
   return (
     <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm">
+      <DialogContent
+        className="max-w-sm"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          unitsInputRef.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="text-base font-bold">
             {item.product.code} {item.product.designation}
@@ -396,53 +542,126 @@ function QuantityModal({
         <div className="space-y-3">
           <p className="text-xs text-zinc-600">
             {isAr ? "المخزون المتوفر :" : "Stock :"}{" "}
-            <span className="font-bold">{item.stock}</span>
+            <span className="font-bold">{fmtCartonsUnits(item.stock, packSize, isAr)}</span>
             &nbsp;|&nbsp;{isAr ? "الثمن :" : "PU :"} {fmtPu(up)}
             &nbsp;|&nbsp;{isAr ? "التعبئة :" : "Colisage :"} x{" "}
             {item.product.packaging_qty}
           </p>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="text-xs font-semibold text-zinc-600">
-                {isAr
-                  ? `الصناديق (× ${item.product.packaging_qty})`
-                  : `Colis (× ${item.product.packaging_qty})`}
-              </label>
-              <Input
-                type="number"
-                min={0}
-                value={cartons}
-                onChange={(e) => {
-                  const c = Math.max(0, parseInt(e.target.value) || 0);
-                  const u = Math.min(
-                    c * (item.product.packaging_qty || 1),
-                    maxUnits
-                  );
-                  setQty(u);
-                }}
-                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm font-bold"
-              />
+          {isFreshMilk && (clientId || clientCode) && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+              <span className="font-semibold">
+                {isAr ? "آخر فاتورة للزبون :" : "Dernière facture client :"}
+              </span>{" "}
+              {lastPurchase ? (
+                <>
+                  <span className="font-bold">
+                    {fmtCartonsUnits(lastPurchase.quantity, packSize, isAr)}
+                  </span>{" "}
+                  ({lastPurchase.quantity} {isAr ? "حبة" : "U"}) — {fmt(lastPurchase.total)} DH
+                  {lastPurchase.date && (
+                    <span className="block text-[11px] text-emerald-700">
+                      {new Date(lastPurchase.date).toLocaleDateString("fr-FR")}
+                      {lastPurchase.invoiceNumber ? ` — ${lastPurchase.invoiceNumber}` : ""}
+                    </span>
+                  )}
+                </>
+              ) : loadingLastPurchase ? (
+                <span className="text-emerald-700">…</span>
+              ) : (
+                <span className="text-zinc-500">{isAr ? "لا توجد" : "Aucune"}</span>
+              )}
             </div>
+          )}
 
+          {/* Display Mode Toggle: Caisses/Qté vs Unités Seules */}
+          <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-blue-200 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setQtyDisplayMode('caisses_qte')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                qtyDisplayMode === 'caisses_qte'
+                  ? 'bg-blue-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+              title={isAr ? "التحويل التلقائي للكمية الإجمالية إلى صناديق كاملة ووحدات مفككة" : "Conversion automatique du stock total en Caisses complètes et Unités en vrac"}
+            >
+              📦 {isAr ? "صناديق / كمية" : "Caisses / Qté"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setQtyDisplayMode('unites')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                qtyDisplayMode === 'unites'
+                  ? 'bg-blue-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              🔢 {isAr ? "وحدات فقط" : "Unités Seules"}
+            </button>
+          </div>
+
+          {qtyDisplayMode === 'caisses_qte' && packSize > 1 && (
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-xs font-semibold text-zinc-600">
+                  {isAr
+                    ? `الصناديق (× ${item.product.packaging_qty})`
+                    : `Colis (× ${item.product.packaging_qty})`}
+                </label>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={cartonsInput}
+                  onChange={(e) => handleCartonsChange(e.target.value)}
+                  onKeyDown={submitOnEnter}
+                  className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-zinc-600">
+                  {isAr ? "عدد الوحدات" : "Unités"}
+                </label>
+                <Input
+                  ref={unitsInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={unitsInput}
+                  onChange={(e) => handleUnitsChange(e.target.value)}
+                  onKeyDown={submitOnEnter}
+                  className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm font-bold"
+                />
+              </div>
+            </div>
+          )}
+
+          {qtyDisplayMode === 'unites' && (
             <div>
               <label className="text-xs font-semibold text-zinc-600">
-                {isAr ? "عدد الوحدات" : "Unités"}
+                {isAr ? "الكمية بالوحدات" : "Quantité en unités"}
               </label>
               <Input
-                type="number"
-                min={0}
-                max={maxUnits}
-                value={qty}
-                onChange={(e) =>
-                  setQty(
-                    Math.min(maxUnits, Math.max(0, parseInt(e.target.value) || 0))
-                  )
-                }
+                ref={unitsInputRef}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={unitsInput}
+                onChange={(e) => handleUnitsChange(e.target.value)}
+                onKeyDown={submitOnEnter}
                 className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm font-bold"
               />
             </div>
-          </div>
+          )}
+
+          {qty > 0 && (
+            <p className="text-center text-xs font-semibold text-zinc-600">
+              {isAr ? "الكمية :" : "Quantité :"} {qty} {isAr ? "حبة" : "U"} (
+              {fmtCartonsUnits(qty, packSize, isAr)})
+            </p>
+          )}
 
           <div>
             <label className="text-xs font-semibold text-zinc-600">
@@ -541,6 +760,7 @@ function ExchangeQuantityModal({
   const [unitPriceStr, setUnitPriceStr] = useState("0");
   const [reason, setReason] = useState(reasons[0]?.id || "DLC / Périmé");
   const [dlcDate, setDlcDate] = useState("");
+  const [qtyDisplayMode, setQtyDisplayMode] = useState<'caisses_qte' | 'unites'>('caisses_qte');
 
   useEffect(() => {
     if (item) {
@@ -551,6 +771,7 @@ function ExchangeQuantityModal({
       setUnitPriceStr(String(defaultPu || 0));
       setReason(existingLine?.reason || reasons[0]?.id || "DLC / Périmé");
       setDlcDate(existingLine?.dlcDate || "");
+      setQtyDisplayMode('caisses_qte');
     }
   }, [item, existingLine, priceType, reasons]);
 
@@ -579,50 +800,112 @@ function ExchangeQuantityModal({
             &nbsp;|&nbsp;{isAr ? "التعبئة :" : "Colisage :"} x {packSize}
           </p>
 
-          <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className="text-[11px] font-semibold text-zinc-600">
-                {isAr ? `الصناديق (×${packSize})` : `Colis (×${packSize})`}
-              </label>
-              <Input
-                type="number"
-                min={0}
-                value={cartons}
-                onChange={(e) => {
-                  const c = Math.max(0, parseInt(e.target.value) || 0);
-                  setQty(Math.max(1, c * packSize));
-                }}
-                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-bold"
-              />
-            </div>
-
-            <div>
-              <label className="text-[11px] font-semibold text-zinc-600">
-                {isAr ? "الوحدات" : "Unités"}
-              </label>
-              <Input
-                type="number"
-                min={1}
-                value={qty}
-                onChange={(e) => setQty(Math.max(1, parseInt(e.target.value) || 1))}
-                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-bold text-rose-700"
-              />
-            </div>
-
-            <div>
-              <label className="text-[11px] font-semibold text-zinc-600">
-                {isAr ? "ثمن الوحدة" : "PU (DH)"}
-              </label>
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                value={unitPriceStr}
-                onChange={(e) => setUnitPriceStr(e.target.value)}
-                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold"
-              />
-            </div>
+          {/* Display Mode Toggle: Caisses/Qté vs Unités Seules */}
+          <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-rose-200 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setQtyDisplayMode('caisses_qte')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                qtyDisplayMode === 'caisses_qte'
+                  ? 'bg-rose-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+              title={isAr ? "التحويل التلقائي للكمية الإجمالية إلى صناديق كاملة ووحدات مفككة" : "Conversion automatique du stock total en Caisses complètes et Unités en vrac"}
+            >
+              📦 {isAr ? "صناديق / كمية" : "Caisses / Qté"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setQtyDisplayMode('unites')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                qtyDisplayMode === 'unites'
+                  ? 'bg-rose-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              🔢 {isAr ? "وحدات فقط" : "Unités Seules"}
+            </button>
           </div>
+
+          {qtyDisplayMode === 'caisses_qte' && packSize > 1 ? (
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="text-[11px] font-semibold text-zinc-600">
+                  {isAr ? `الصناديق (×${packSize})` : `Colis (×${packSize})`}
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={cartons}
+                  onChange={(e) => {
+                    const c = Math.max(0, parseInt(e.target.value) || 0);
+                    const rem = qty % packSize;
+                    setQty(Math.max(1, c * packSize + rem));
+                  }}
+                  className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-zinc-600">
+                  {isAr ? "الوحدات" : "Unités"}
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={qty % packSize}
+                  onChange={(e) => {
+                    const u = Math.max(0, parseInt(e.target.value) || 0);
+                    setQty(Math.max(1, cartons * packSize + u));
+                  }}
+                  className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-bold text-rose-700"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-zinc-600">
+                  {isAr ? "ثمن الوحدة" : "PU (DH)"}
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={unitPriceStr}
+                  onChange={(e) => setUnitPriceStr(e.target.value)}
+                  className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-semibold text-zinc-600">
+                  {isAr ? "الكمية بالوحدات" : "Quantité en unités"}
+                </label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={qty}
+                  onChange={(e) => setQty(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-bold text-rose-700"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-zinc-600">
+                  {isAr ? "ثمن الوحدة" : "PU (DH)"}
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={unitPriceStr}
+                  onChange={(e) => setUnitPriceStr(e.target.value)}
+                  className="mt-1 h-9 rounded border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-semibold text-zinc-600 block">
@@ -728,7 +1011,20 @@ function VenteClientInner() {
   const { language } = useLanguage();
   const isAr = language === "ar";
 
-  const [view, setView] = useState<View>("catalog");
+  const [view, setView] = useState<View>("location");
+
+  /* Client identification entry screen (3 independent options: scan / nearby GPS / manual) */
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoRequestId, setGeoRequestId] = useState(0);
+  const [geoAccuracy, setGeoAccuracy] = useState<number | null>(null);
+  const [nearbyClients, setNearbyClients] = useState<{ client: Client; distance: number }[]>([]);
+  const [nearbySearched, setNearbySearched] = useState(false);
+  const [showNearbyList, setShowNearbyList] = useState(false);
+  const [matchedClient, setMatchedClient] = useState<Client | null>(null);
+  const [resolvingScan, setResolvingScan] = useState(false);
+  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
+  const [showClientBarcodeScanner, setShowClientBarcodeScanner] = useState(false);
 
   /* Client state (empty until the seller selects a client) */
   const [client, setClient] = useState<Client>(EMPTY_CLIENT);
@@ -743,7 +1039,7 @@ function VenteClientInner() {
         ? "⚠️ يرجى اختيار الزبون أولاً قبل اختيار المنتوج"
         : "⚠️ Veuillez d'abord sélectionner un client avant de choisir un article"
     );
-    setView("clients");
+    setView("location");
     return false;
   }, [hasSelectedClient, isAr]);
 
@@ -770,6 +1066,7 @@ function VenteClientInner() {
   const [clientSearchText, setClientSearchText] = useState("");
   const [selectedSectorFilter, setSelectedSectorFilter] = useState("all");
   const [showClientEyeModal, setShowClientEyeModal] = useState(false);
+  const [openSector, setOpenSector] = useState<string | null>(null);
 
   /* Visit Modal States (زر العين الأحمر لتحديد الزيارة) */
   const [visitTab, setVisitTab] = useState<"record" | "schedule">("record");
@@ -803,6 +1100,162 @@ function VenteClientInner() {
       },
     });
   }, [client?.last_visit_at, client?.notes, client?.address, client?.sector?.name, editFrequency, editVisitDays]);
+
+  /* ------------------------------------------------------------------ */
+  /*  Option 2 — nearest clients from the seller's phone position        */
+  /*  (max 3 clients, small radius only — far clients are never shown)   */
+  /* ------------------------------------------------------------------ */
+  const clientsListRef = useRef<Client[]>([]);
+  useEffect(() => {
+    clientsListRef.current = clientsList;
+  }, [clientsList]);
+
+  /* Auto-start the GPS search every time the entry screen opens */
+  useEffect(() => {
+    if (view === "location") setGeoRequestId((n) => n + 1);
+  }, [view]);
+
+  useEffect(() => {
+    if (view !== "location" || geoRequestId === 0) return;
+    let cancelled = false;
+
+    setGeoLoading(true);
+    setGeoError(null);
+    setNearbyClients([]);
+    setNearbySearched(false);
+
+    const haversine = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+      const R = 6371000;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLng = ((lng2 - lng1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    /* Offline fallback: search in the seller's already-loaded client list */
+    const localNearby = (lat: number, lng: number, radius: number) =>
+      clientsListRef.current
+        .filter((c) => c.latitude != null && c.longitude != null && c.shop_status !== "FERME")
+        .map((c) => ({ client: c, distance: Math.round(haversine(lat, lng, c.latitude!, c.longitude!)) }))
+        .filter((r) => r.distance <= radius)
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, NEARBY_MAX_CLIENTS);
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoError(isAr ? "الموقع الجغرافي غير مدعوم في هذا الجهاز" : "Géolocalisation non supportée");
+      setGeoLoading(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        if (cancelled) return;
+        const { latitude, longitude, accuracy } = pos.coords;
+        const acc = Math.round(accuracy || 0);
+        setGeoAccuracy(acc);
+        const radius = nearbyRadiusFor(acc);
+
+        let results: { client: Client; distance: number }[] = [];
+        try {
+          results = await getNearbyClients({
+            lat: latitude,
+            lng: longitude,
+            radiusMeters: radius,
+            limit: NEARBY_MAX_CLIENTS,
+          });
+        } catch {
+          results = [];
+        }
+        if (results.length === 0) results = localNearby(latitude, longitude, radius);
+        if (cancelled) return;
+        setNearbyClients(results);
+        setNearbySearched(true);
+        setGeoLoading(false);
+      },
+      (err) => {
+        if (cancelled) return;
+        const msg =
+          err.code === err.PERMISSION_DENIED
+            ? isAr
+              ? "تم رفض إذن الموقع الجغرافي — فعّل الموقع (GPS) للمتصفح"
+              : "Permission de géolocalisation refusée — activez le GPS"
+            : err.code === err.POSITION_UNAVAILABLE
+            ? isAr
+              ? "الموقع غير متاح حالياً"
+              : "Position non disponible"
+            : err.code === err.TIMEOUT
+            ? isAr
+              ? "انتهت مهلة الحصول على الموقع"
+              : "Délai d'attente dépassé"
+            : isAr
+            ? "خطأ في الحصول على الموقع"
+            : "Erreur de géolocalisation";
+        setGeoError(msg);
+        setGeoLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, geoRequestId]);
+
+  /* ------------------------------------------------------------------ */
+  /*  Option 1 — QR / barcode scan (searches the WHOLE client database,  */
+  /*  even clients not affected to this seller on the desktop app)       */
+  /* ------------------------------------------------------------------ */
+  const handleClientScan = useCallback(
+    async (scanned: string) => {
+      setShowClientBarcodeScanner(false);
+      const raw = String(scanned || "").trim();
+      if (!raw) return;
+
+      const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
+      const strip = (v: unknown) => norm(v).replace(/^c-/, "").replace(/^0+(?=\d)/, "");
+      const key = norm(raw);
+      const keyStripped = strip(raw);
+
+      let found: Client | null =
+        clientsList.find((c) =>
+          [c.qr_code, c.code, c.id].some(
+            (v) => v != null && String(v).trim() !== "" && (norm(v) === key || strip(v) === keyStripped)
+          )
+        ) || null;
+
+      if (!found) {
+        setResolvingScan(true);
+        try {
+          found = await findClientByScanCode(raw);
+        } catch {
+          found = null;
+        } finally {
+          setResolvingScan(false);
+        }
+      }
+
+      if (!found) {
+        toast.error(
+          isAr
+            ? `لم يتم العثور على زبون بهذا الرمز (${raw})`
+            : `Aucun client trouvé avec ce code (${raw})`
+        );
+        return;
+      }
+
+      if (found.shop_status === "FERME") {
+        toast.warning(isAr ? "⚠️ هذا المحل مسجل كمغلق" : "⚠️ Ce magasin est marqué comme fermé");
+      }
+      setClient(found);
+      setPriceType(found.prix_type === "gros" ? "gros" : "detail");
+      setView("catalog");
+      toast.success(`✓ ${found.code} — ${found.name}`);
+    },
+    [clientsList, isAr]
+  );
 
   const handleFrequencyChange = (freq: VisitFrequencyCode) => {
     const opt = VISIT_FREQUENCY_OPTIONS.find((o) => o.value === freq);
@@ -930,7 +1383,6 @@ function VenteClientInner() {
   const [showReceipt, setShowReceipt] = useState(false);
   const [lastInvoice, setLastInvoice] = useState<Invoice | null>(null);
   const [clientSignature, setClientSignature] = useState<string | null>(null);
-  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [recentScannedLabel, setRecentScannedLabel] = useState<string | null>(null);
   const [cashGiven, setCashGiven] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
@@ -1116,12 +1568,13 @@ function VenteClientInner() {
     }
   }, [fromPreOrder, products, isAr]);
 
-  /* Filtered products (supports both Vente truck stock & full Change catalog) */
+  /* Filtered products (supports both Vente truck stock & full Change catalog) — only items with remaining stock */
   const filteredProducts = useMemo(() => {
     let list =
       catalogMode === "exchange" && exchangeCatalogProducts.length > 0
         ? exchangeCatalogProducts
         : products;
+    list = list.filter((i) => (i.stock || 0) > 0);
     if (familyFilter !== "all") {
       list = list.filter((i) => i.product.category === familyFilter);
     }
@@ -1138,7 +1591,9 @@ function VenteClientInner() {
   }, [catalogMode, exchangeCatalogProducts, products, familyFilter, searchQuery]);
 
   const filteredExchangePickerProducts = useMemo(() => {
-    const source = exchangeCatalogProducts.length > 0 ? exchangeCatalogProducts : products;
+    const source = (exchangeCatalogProducts.length > 0 ? exchangeCatalogProducts : products).filter(
+      (i) => (i.stock || 0) > 0
+    );
     const q = exchangePickerSearch.trim().toLowerCase();
     if (!q) return source.slice(0, 50);
     return source
@@ -2035,35 +2490,337 @@ function VenteClientInner() {
     );
   };
 
-  /* ---------------- Auto-login fallback ---------------- */
-  const [mounted, setMounted] = useState(false);
+/* ================================================================== */
+  /*  VIEW 0: GEOLOCATION ENTRY - Detect position & show QR/nearby      */
+  /* ================================================================== */
+  if (view === "location") {
+    let locationContent;
+    if (geoLoading) {
+      locationContent = (
+        /* Loading State - Animated GPS Search */
+        <div className="flex flex-col items-center justify-center min-h-[300px] space-y-6">
+          <div className="relative">
+            <div className="h-24 w-24 rounded-full border-4 border-sky-200 flex items-center justify-center">
+              <div className="h-16 w-16 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
+            </div>
+            <div className="absolute -bottom-2 -left-2 h-8 w-8 rounded-full bg-white border-2 border-sky-300 flex items-center justify-center shadow-md animate-pulse">
+              <MapPin className="h-4 w-4 text-sky-600" />
+            </div>
+          </div>
+          <div className="text-center space-y-1">
+            <p className="text-base font-semibold text-zinc-700">
+              {isAr ? "جاري تحديد موقعك..." : "Localisation en cours..."}
+            </p>
+            <p className="text-sm text-zinc-500">
+              {isAr ? "يرجى الانتظار، يتم البحث عن أقرب الزبائن" : "Recherche des clients à proximité..."}
+            </p>
+          </div>
+        </div>
+      );
+    } else if (geoError) {
+      locationContent = (
+        /* Error State - Fallback to manual selection */
+        <div className="flex flex-col items-center justify-center min-h-[300px] space-y-4 text-center px-4">
+          <div className="h-16 w-16 rounded-full bg-amber-100 flex items-center justify-center">
+            <AlertTriangle className="h-8 w-8 text-amber-600" />
+          </div>
+          <div className="space-y-2">
+            <p className="text-lg font-bold text-zinc-800">
+              {isAr ? "تعذر تحديد الموقع تلقائياً" : "Impossible de localiser automatiquement"}
+            </p>
+            <p className="text-sm text-zinc-600">{geoError}</p>
+          </div>
+          <Button
+            type="button"
+            onClick={() => {
+              setView("clients");
+              setShowNearbyList(true);
+            }}
+            className="w-full max-w-xs bg-[#0059b3] hover:bg-[#004a99] text-white font-bold py-3 rounded-xl"
+          >
+            {isAr ? "الاختيار اليدوي للقطاع والزبون" : "Sélection manuelle secteur / client"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setGeoError(null);
+              setGeoLoading(true);
+              setShowNearbyList(false);
+            }}
+            className="w-full max-w-xs mt-2"
+          >
+            {isAr ? "إعادة المحاولة" : "Réessayer"}
+          </Button>
+        </div>
+      );
+    } else if (matchedClient) {
+      locationContent = (
+        /* Exact Match Found - Show QR Code to Scan */
+        <div className="flex flex-col items-center justify-center min-h-[300px] space-y-6 px-4">
+          <div className="h-16 w-16 rounded-full bg-emerald-100 flex items-center justify-center animate-pulse">
+            <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+          </div>
+          <div className="text-center space-y-2">
+            <p className="text-lg font-bold text-emerald-800">
+              {isAr ? "تم العثور على الزبون تلقائياً!" : "Client détecté automatiquement !"}
+            </p>
+            <p className="text-sm text-zinc-600">
+              {isAr ? "مسح رمز QR المعلق على النافذة" : "Scannez le QR Code affiché en vitrine"}
+            </p>
+          </div>
 
-  useEffect(() => {
-    setMounted(true);
-    if (!seller) {
-      login(
-        {
-          id: "11111111-1111-1111-1111-111111111174",
-          full_name: "MOUTIA MOHAMED",
-          seller_code: "174",
-        },
-        {
-          id: "11111111-0000-0000-0000-000000000174",
-          code: "174",
-          name: "MOUTIA MOHAMED",
-        }
+          {/* Client Info Card */}
+          <div className="w-full max-w-sm bg-white rounded-2xl border border-emerald-200 shadow-lg p-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-xl bg-emerald-50 flex items-center justify-center">
+                <Landmark className="h-6 w-6 text-emerald-600" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-zinc-900 truncate">{matchedClient.name}</p>
+                <p className="text-xs text-zinc-500 truncate">
+                  {matchedClient.sector?.name || (isAr ? "بدون قطاع" : "Sans secteur")}
+                </p>
+                <p className="text-xs font-mono text-sky-600">
+                  {matchedClient.code}
+                </p>
+              </div>
+            </div>
+            <div className="rounded-lg bg-sky-50 border border-sky-200 p-3 text-center">
+              <p className="text-xs font-semibold text-sky-800 mb-1">
+                {isAr ? "رمز QR / الباركود للزبون" : "QR Code / Barcode Client"}
+              </p>
+              <div className="h-24 flex items-center justify-center bg-white rounded border border-sky-200 font-mono text-sky-700 text-sm select-all">
+                {matchedClient.code}
+              </div>
+              <p className="text-[10px] text-sky-600 mt-1">
+                {isAr ? "اضغط لنسخ الكود للمسح" : "Appuyez pour copier le code"}
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              onClick={() => {
+                setClient(matchedClient);
+                setPriceType(matchedClient.prix_type === "gros" ? "gros" : "detail");
+                setView("catalog");
+              }}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2"
+            >
+              <CheckCircle2 className="h-5 w-5" />
+              <span>
+                {isAr ? "تأكيد واختيار هذا الزبون" : "Confirmer et sélectionner ce client"}
+              </span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setView("clients");
+                setShowNearbyList(true);
+              }}
+              className="w-full"
+            >
+              {isAr ? "عرض الزبائن القريبين" : "Voir clients à proximité"}
+            </Button>
+          </div>
+        </div>
+      );
+    } else if (showNearbyList) {
+      locationContent = (
+        /* Nearby Clients List */
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-zinc-800 flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-sky-600" />
+              <span>
+                {nearbyClients.length > 0
+                  ? isAr
+                    ? `أقرب ${nearbyClients.length} زبون`
+                    : `${nearbyClients.length} clients les plus proches`
+                  : isAr
+                  ? "لا يوجد زبائن بإحداثيات GPS"
+                  : "Aucun client avec coordonnées GPS"}
+              </span>
+            </h2>
+          </div>
+
+          {nearbyClients.length === 0 ? (
+            <div className="text-center py-8 text-zinc-500">
+              <p className="font-medium mb-1">
+                {isAr ? "لا يوجد زبائن مسجلين بإحداثيات GPS" : "Aucun client avec coordonnées GPS"}
+              </p>
+              <p className="text-sm">
+                {isAr ? "الرجاء الاختيار اليدوي" : "Merci de choisir manuellement"}
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Top Actions: Barcode Scanner + Manual Selection */}
+              <div className="flex gap-2 mb-3">
+                <button
+                  type="button"
+                  onClick={() => setShowBarcodeScanner(true)}
+                  className="flex-1 rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold text-sm py-3 shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <ScanBarcode className="h-5 w-5" />
+                  <span>{isAr ? "مسح الباركود" : "Scanner code-barres"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView("clients")}
+                  className="flex-1 rounded-xl bg-[#1e3a8a] hover:bg-[#15306d] text-white font-semibold text-sm py-3 shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <MapPin className="h-5 w-5" />
+                  <span>{isAr ? "اختيار القطاع والزبون" : "Choisir secteur / client"}</span>
+                </button>
+              </div>
+
+              <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+              {nearbyClients.map((c, index) => {
+                const _distance = clientsList.find((cl) => cl.id === c.client.id);
+                return (
+                  <button
+                    key={c.client.id}
+                    type="button"
+                    onClick={() => {
+                      setClient(c.client);
+                      setPriceType(c.client.prix_type === "gros" ? "gros" : "detail");
+                      setView("catalog");
+                    }}
+                    className="w-full rounded-xl border border-zinc-200/90 bg-white p-3 shadow-sm flex items-center gap-3 cursor-pointer active:scale-[0.99] transition hover:bg-zinc-50"
+                  >
+                    <div className="h-10 w-10 shrink-0 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600 font-bold">
+                      {index + 1}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="font-semibold text-zinc-900 truncate">{c.client.name}</p>
+                      <p className="text-xs text-zinc-500 truncate">
+                        {c.client.sector?.name || (isAr ? "بدون قطاع" : "Sans secteur")}
+                      </p>
+                      <p className="text-xs font-mono text-sky-600">{c.client.code}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-xs font-bold text-emerald-700">
+                        {isAr ? "اختر" : "Choisir"}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setView("clients")}
+                className="w-full mt-4"
+              >
+                {isAr ? "الاختيار اليدوي للقطاع والزبون" : "Sélection manuelle secteur / client"}
+              </Button>
+            </>
+          )}
+        </div>
+      );
+    } else {
+      locationContent = (
+        /* Initial State - Tap to detect location */
+        <div className="flex flex-col items-center justify-center min-h-[300px] space-y-6 px-4 text-center">
+          <div className="h-20 w-20 rounded-full bg-sky-100 flex items-center justify-center">
+            <MapPin className="h-10 w-10 text-sky-600" />
+          </div>
+          <div className="space-y-2">
+            <p className="text-lg font-bold text-zinc-800">
+              {isAr ? "اضغط لتحديد موقعك" : "Appuyez pour détecter votre position"}
+            </p>
+            <p className="text-sm text-zinc-600">
+              {isAr ? "سيتم البحث عن أقرب الزبائن تلقائياً" : "Recherche automatique des clients proches"}
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={() => {
+              setGeoError(null);
+              setGeoLoading(true);
+              setShowNearbyList(false);
+            }}
+            className="w-full max-w-xs bg-[#0059b3] hover:bg-[#004a99] text-white font-bold py-3 rounded-xl"
+          >
+            {isAr ? "بدء تحديد الموقع" : "Démarrer la localisation"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setView("clients");
+              setShowNearbyList(true);
+            }}
+            className="w-full max-w-xs mt-2"
+          >
+            {isAr ? "الاختيار اليدوي للقطاع والزبون" : "Sélection manuelle secteur / client"}
+          </Button>
+        </div>
       );
     }
-  }, [seller, login]);
 
-  if (!mounted || !seller) {
     return (
-      <div className="flex h-screen flex-col bg-[#f2f4f7]">
-        <div className="flex flex-1 items-center justify-center">
-          <p className="text-sm text-zinc-500">
-            {isAr ? "جاري التحميل..." : "Chargement..."}
-          </p>
-        </div>
+      <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
+        {/* Header */}
+        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-zinc-200/80 shadow-sm">
+          <div className="max-w-md mx-auto w-full px-4 py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center shadow-lg">
+                  <MapPin className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold text-zinc-900">
+                    {isAr ? "تحديد موقع البيع" : "Localisation de Vente"}
+                  </h1>
+                  <p className="text-xs text-zinc-500">
+                    {isAr ? "جاري تحديد موقعك للعثور على الزبون..." : "Détection de votre position..."}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setView("clients");
+                  setShowNearbyList(true);
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 cursor-pointer"
+                title={isAr ? "اختيار يدوي" : "Choix manuel"}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-auto p-4 max-w-md mx-auto w-full">
+          {locationContent}
+
+          <FastBarcodeScanner
+            open={showBarcodeScanner}
+            onClose={() => setShowBarcodeScanner(false)}
+            onScan={(code) => {
+              const found = clientsList.find(
+                (c) => c.code === code || c.qr_code === code
+              );
+              if (found) {
+                setClient(found);
+                setPriceType(found.prix_type === "gros" ? "gros" : "detail");
+                setView("catalog");
+                toast.success(isAr ? "تم العثور على الزبون!" : "Client trouvé !");
+              } else {
+                toast.error(isAr ? "لم يتم العثور على زبون بهذا الباركود" : "Aucun client trouvé avec ce code-barres");
+              }
+              setShowBarcodeScanner(false);
+            }}
+          />
+        </main>
       </div>
     );
   }
@@ -2075,7 +2832,7 @@ function VenteClientInner() {
     return (
       <div dir="ltr" className="flex min-h-screen flex-col bg-[#eef1f4]">
         <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0">
-          {/* Top White Bar with Back Arrow & Green Storefront Icon */}
+          {/* Top White Bar with Back Arrow, Refresh & Green Storefront Icon */}
           <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-4 py-2.5 border-b border-zinc-200/80 shadow-2xs">
             <button
               type="button"
@@ -2084,6 +2841,24 @@ function VenteClientInner() {
               title={isAr ? "رجوع" : "Retour"}
             >
               <ArrowLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoadingClients(true);
+                const agId = agency?.id || "11111111-0000-0000-0000-000000000105";
+                getClientsByAgency(agency?.code || agency?.name || agId, seller?.seller_code)
+                  .then((list) =>
+                    setClientsList(list.filter((c) => c.shop_status !== "FERME" && c.is_active !== false))
+                  )
+                  .finally(() => setLoadingClients(false));
+                toast.success(isAr ? "تم تحديث بيانات الزبائن" : "Données clients actualisées");
+              }}
+              disabled={loadingClients}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition"
+              title={isAr ? "تحديث قائمة الزبائن" : "Actualiser liste clients"}
+            >
+              <RefreshCw className="h-5 w-5" />
             </button>
             <button
               type="button"
@@ -2156,8 +2931,8 @@ function VenteClientInner() {
             </div>
           </div>
 
-          {/* Client Cards List (Matches Photo 4 / media_1792861246477_bc5e66fa.jpg) */}
-          <div className="flex-1 overflow-y-auto px-2.5 pb-6 space-y-2.5">
+          {/* Client Cards List grouped by Sector (Photo 4) */}
+          <div className="flex-1 overflow-y-auto px-2.5 pb-6 space-y-2">
             {loadingClients ? (
               <p className="py-10 text-center text-sm text-zinc-500">
                 {isAr ? "جاري تحميل الزبناء..." : "Chargement des clients..."}
@@ -2167,83 +2942,151 @@ function VenteClientInner() {
                 {isAr ? "لا يوجد زبناء" : "Aucun client trouvé"}
               </p>
             ) : (
-              filteredClients.map((c) => (
-                <div
-                  key={c.id}
-                  onClick={() => handleSelectClient(c)}
-                  className="rounded-xl border border-zinc-200/90 bg-white p-2.5 shadow-2xs flex items-center gap-3.5 cursor-pointer active:scale-[0.99] transition"
-                >
-                  {/* Left Gray Image Placeholder Square */}
-                  <div className="h-16 w-16 shrink-0 rounded-lg bg-[#dfe3e8] flex items-center justify-center text-zinc-800">
-                    <ImageIcon className="h-6 w-6 stroke-[2]" />
-                  </div>
-
-                  {/* Right Client Info */}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    {/* Bright Green Highlight Strip with Client Name */}
-                    <div className="bg-[#10a310] px-2 py-0.5">
-                      <p className="truncate text-[15px] font-semibold text-zinc-950 leading-tight">
-                        {c.name}
-                      </p>
-                    </div>
-
-                    {/* Note / Address Line (dir="auto" aligns pure Arabic right & Latin left) */}
-                    <p
-                      dir="auto"
-                      className="truncate text-[13px] text-[#8c7a6b] px-0.5 leading-snug"
-                    >
-                      {c.notes || c.address || c.code}
-                    </p>
-
-                    {/* Credit Status & Debt Badges */}
-                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                      {c.is_cash_only && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
-                          <Ban className="h-2.5 w-2.5" />
-                          {isAr ? "كاش فقط" : "Comptant"}
-                        </span>
-                      )}
-                      {c.is_credit_blocked && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
-                          <Lock className="h-2.5 w-2.5" />
-                          {isAr ? "دين محظور" : "Bloqué"}
-                        </span>
-                      )}
-                      {c.balance > 0 ? (
-                        <span
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
-                            c.credit_limit && c.balance > c.credit_limit
-                              ? "bg-rose-100 text-rose-800 border border-rose-300"
-                              : "bg-amber-100 text-amber-800 border border-amber-300"
-                          }`}
+              <>
+                {(() => {
+                  const bySector = new Map<string, Client[]>();
+                  filteredClients.forEach((c) => {
+                    const sectorName = c.sector?.name || (isAr ? "بدون قطاع" : "Sans secteur");
+                    const bucket = bySector.get(sectorName) || [];
+                    bucket.push(c);
+                    bySector.set(sectorName, bucket);
+                  });
+                  return Array.from(bySector.entries()).map(([sectorName, items]) => {
+                    const isOpen = openSector === sectorName;
+                    return (
+                      <section key={sectorName} className="space-y-1">
+                        {/* Sector Header Card - Clickable to expand/collapse */}
+                        <div
+                          onClick={() => setOpenSector(isOpen ? null : sectorName)}
+                          className="px-2.5 py-1.5 rounded-lg border border-zinc-200/80 bg-gradient-to-r from-zinc-50 via-slate-50/50 to-zinc-100 shadow-sm flex items-center justify-between gap-2 cursor-pointer transition hover:bg-zinc-100/50"
                         >
-                          <ShieldAlert className="h-2.5 w-2.5" />
-                          {isAr ? `دين: ${fmt(c.balance)} DH` : `Solde: ${fmt(c.balance)} DH`}
-                        </span>
-                      ) : (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          {isAr ? "خالص ✓" : "À jour ✓"}
-                        </span>
-                      )}
-                      {c.credit_limit ? (
-                        <span className="text-[10px] text-zinc-500 font-mono">
-                          {isAr ? `سقف: ${c.credit_limit} DH` : `Plafond: ${c.credit_limit} DH`}
-                        </span>
-                      ) : null}
-                    </div>
+                          <div className="flex items-center gap-2">
+                            <Landmark className="w-4 h-4 text-[#e66712] shrink-0" />
+                            <span className="text-xs font-bold text-[#5b4a3b] truncate">
+                              {sectorName}
+                            </span>
+                            <span className="text-[10px] font-mono text-zinc-500 bg-white px-1.5 py-0.5 rounded border border-zinc-200">
+                              {items.length}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[10px] font-medium bg-orange-50/50 px-1.5 py-0.5 rounded border border-orange-200 transition-transform ${
+                              isOpen ? "rotate-180" : ""
+                            }`}
+                          >
+                            {isOpen ? (isAr ? "طيّ" : "Réduire") : (isAr ? "توسيع" : "Développer")}
+                          </span>
+                        </div>
 
-                    {/* Phone & Orange Sector Line */}
-                    <div className="flex items-center justify-between gap-2 text-[13px] pt-0.5">
-                      <span className="font-medium text-zinc-800 shrink-0">
-                        {c.phone || "0000"}
-                      </span>
-                      <span className="truncate text-[#e66712] font-medium">
-                        {isAr ? "القطاع :" : "Secteur :"} {c.sector?.name || "ART.N: شارع الحسن الثاني"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))
+                        {/* Clients within this sector - only visible when expanded */}
+                        {isOpen && (
+                          <div className="space-y-1">
+                            {items.map((c) => (
+                              <div
+                                key={c.id}
+                                onClick={() => handleSelectClient(c)}
+                                className="rounded-xl border border-zinc-200/90 bg-white p-2.5 shadow-2xs flex items-center gap-3.5 cursor-pointer active:scale-[0.99] transition"
+                              >
+                                {/* Left Gray Image Placeholder Square */}
+                                <div className="h-16 w-16 shrink-0 rounded-lg bg-[#dfe3e8] flex items-center justify-center text-zinc-800">
+                                  <ImageIcon className="h-6 w-6 stroke-[2]" />
+                                </div>
+
+                                {/* Right Client Info */}
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  {/* Bright Green Highlight Strip with Client Name */}
+                                  <div className="bg-[#10a310] px-2 py-0.5">
+                                    <p className="truncate text-[15px] font-semibold text-zinc-950 leading-tight">
+                                      {c.name}
+                                    </p>
+                                  </div>
+
+                                  {/* Note / Address Line (dir="auto" aligns pure Arabic right & Latin left) */}
+                                  <p
+                                    dir="auto"
+                                    className="truncate text-[13px] text-[#8c7a6b] px-0.5 leading-snug"
+                                  >
+                                    {c.notes || c.address || c.code}
+                                  </p>
+
+                                  {/* Credit Status & Debt Badges */}
+                                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                    {c.is_cash_only && (
+                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                                        <Ban className="h-2.5 w-2.5" />
+                                        {isAr ? "كاش فقط" : "Comptant"}
+                                      </span>
+                                    )}
+                                    {c.is_credit_blocked && (
+                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                                        <Lock className="h-2.5 w-2.5" />
+                                        {isAr ? "دين محظور" : "Bloqué"}
+                                      </span>
+                                    )}
+                                    {c.balance > 0 ? (
+                                      <span
+                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                          c.credit_limit && c.balance > c.credit_limit
+                                            ? "bg-rose-100 text-rose-800 border border-rose-300"
+                                            : "bg-amber-100 text-amber-800 border border-amber-300"
+                                        }`}
+                                      >
+                                        <ShieldAlert className="h-2.5 w-2.5" />
+                                        {isAr ? `دين: ${fmt(c.balance)} DH` : `Solde: ${fmt(c.balance)} DH`}
+                                      </span>
+                                    ) : (
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        {isAr ? "خالص ✓" : "À jour ✓"}
+                                      </span>
+                                    )}
+                                    {c.credit_limit ? (
+                                      <span className="text-[10px] text-zinc-500 font-mono">
+                                        {isAr ? `سقف: ${c.credit_limit} DH` : `Plafond: ${c.credit_limit} DH`}
+                                      </span>
+                                    ) : null}
+                                  </div>
+
+                                  {/* Phone Line */}
+                                  <div className="flex items-center gap-2 text-[13px] pt-0.5">
+                                    <span className="font-medium text-zinc-800 shrink-0">
+                                      {formatPhone(c.phone)}
+                                    </span>
+                                  </div>
+
+                                  {/* Visit Status Badge */}
+                                  <div className="flex items-center gap-1 px-2 py-0.75 rounded-lg text-xs font-bold border">
+                                    {c.shop_status === "FERME" ? (
+                                      <span className="bg-rose-100 text-rose-700 border-rose-200 flex items-center gap-1">
+                                        <Lock className="h-3 w-3" />
+                                        <span>{isAr ? "مغلق" : "Fermé"}</span>
+                                      </span>
+                                    ) : c.last_visit_outcome ? (
+                                      <span className="bg-emerald-100 text-emerald-700 border-emerald-200 flex items-center gap-1">
+                                        <CheckCircle2 className="h-3 w-3" />
+                                        <span>{isAr ? "تمت الزيارة" : "Visité"}</span>
+                                      </span>
+                                    ) : c.last_visit_at ? (
+                                      <span className="bg-amber-100 text-amber-700 border-amber-200 flex items-center gap-1">
+                                        <Clock className="h-3 w-3" />
+                                        <span>{isAr ? "زار سابقًا" : "Déjà visité"}</span>
+                                      </span>
+                                    ) : (
+                                      <span className="bg-slate-100 text-slate-500 border-slate-200 flex items-center gap-1">
+                                        <Clock className="h-3 w-3 text-slate-400" />
+                                        <span>{isAr ? "غير مبرمج" : "Non prévu"}</span>
+                                      </span>
+                                     )}
+                                   </div>
+                                 </div>
+                               </div>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+                    );
+                  });
+                })()}
+              </>
             )}
           </div>
         </div>
@@ -3066,6 +3909,12 @@ function VenteClientInner() {
         <header className="shrink-0 bg-white px-4 py-3 border-b border-zinc-200/80 flex items-center justify-between">
           <div
             onClick={() => router.push("/")}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+            title={isAr ? "رجوع" : "Retour"}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </div>
+          <div
             className="flex items-center gap-2 cursor-pointer"
           >
             <h1 className="text-lg font-bold text-zinc-700">
@@ -3155,6 +4004,21 @@ function VenteClientInner() {
                 />
               </svg>
             </button>
+
+            {/* Blue Barcode Scanner Button - Quick access to camera scanner (only if seller has assigned clients) */}
+            {clientsList.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!requireSelectedClient()) return;
+                  setShowClientBarcodeScanner(true);
+                }}
+                className="flex h-10 w-10 items-center justify-center bg-[#2196f3] text-white hover:bg-[#1e88e5] active:scale-95 rounded-full shadow-md transition cursor-pointer"
+                title={isAr ? "مسح باركود / QR الزبون" : "Scanner Code-barres / QR Client"}
+              >
+                <ScanBarcode className="h-5 w-5" />
+              </button>
+            )}
           </div>
 
           {/* Row Danone Active Promotions Banner */}
@@ -3395,16 +4259,21 @@ function VenteClientInner() {
                       catalogMode === "exchange" && inExchange
                         ? "border-rose-500 ring-1 ring-rose-300"
                         : inCart
-                        ? "border-[#2196f3] ring-1 ring-[#2196f3]/30"
+                        ? "border-[#2196f3] ring-1 ring-[#2196f3]/30 bg-[#e7f3ff]"
                         : "border-zinc-200/80"
                     }`}
                   >
-                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1 relative">
                       <ProductIllustration
                         code={item.product.code}
                         imageUrl={item.product.image_url}
                         size="sm"
                       />
+                      {inCart && (
+                        <span className="absolute right-0 rounded-full bg-[#2196f3] px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
+                          ✓ {inCart.quantity}
+                        </span>
+                      )}
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[15px] font-semibold text-zinc-900">
@@ -3415,7 +4284,8 @@ function VenteClientInner() {
                         {showPrice && (
                           <p className="mt-1 text-xs font-medium text-[#7c6f64] truncate">
                             {isAr ? "الثمن :" : "PU :"} {fmtPu(up)}{" "}
-                            {isAr ? "المخزون :" : "Stock :"} {item.stock}{" "}
+                            {isAr ? "المخزون :" : "Stock :"}{" "}
+                            {fmtCartonsUnits(item.stock, item.product.packaging_qty, isAr)}{" "}
                             {isAr ? "المرجع :" : "Ref :"}{" "}
                             {item.product.ref || ""}
                           </p>
@@ -3468,7 +4338,7 @@ function VenteClientInner() {
                       catalogMode === "exchange" && inExchange
                         ? "border-rose-500 ring-1 ring-rose-300"
                         : inCart
-                        ? "border-[#2196f3] ring-1 ring-[#2196f3]/30"
+                        ? "border-[#2196f3] ring-2 ring-[#2196f3]/40 bg-[#e7f3ff]"
                         : "border-zinc-200/80"
                     }`}
                   >
@@ -3478,8 +4348,13 @@ function VenteClientInner() {
                         imageUrl={item.product.image_url}
                         size="lg"
                       />
+                      {inCart && (
+                        <span className="absolute top-1 right-1 rounded-full bg-[#2196f3] px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
+                          ✓ {inCart.quantity}
+                        </span>
+                      )}
                       {inExchange && (
-                        <span className="absolute top-0 right-0 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="absolute top-1 right-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md">
                           -{inExchange.quantity}
                         </span>
                       )}
@@ -3500,7 +4375,8 @@ function VenteClientInner() {
                     )}
 
                     <p className="mt-0.5 text-[11px] font-medium text-[#8d7b68] truncate w-full text-center">
-                      {isAr ? "المخزون :" : "Stock :"} {item.stock}{" "}
+                      {isAr ? "المخزون :" : "Stock :"}{" "}
+                      {fmtCartonsUnits(item.stock, item.product.packaging_qty, isAr)}{" "}
                       {isAr ? "المرجع :" : "Ref :"} {item.product.ref || ""}
                     </p>
 
@@ -3605,6 +4481,8 @@ function VenteClientInner() {
           item={selectedTruckItem}
           priceType={priceType}
           isAr={isAr}
+          clientId={hasSelectedClient ? client.id : null}
+          clientCode={hasSelectedClient ? client.code : null}
           onClose={() => setSelectedTruckItem(null)}
           onAddToCart={handleAddToCart}
         />
@@ -3997,12 +4875,32 @@ function VenteClientInner() {
           isAr={isAr}
         />
 
-        <FastBarcodeScanner
+<FastBarcodeScanner
           open={showBarcodeScanner}
           onClose={() => setShowBarcodeScanner(false)}
           onScan={handleBarcodeScanned}
           isAr={isAr}
           recentScanLabel={recentScannedLabel}
+        />
+
+        {/* Client Barcode Scanner - for scanning client QR/barcode to change/select client */}
+        <FastBarcodeScanner
+          open={showClientBarcodeScanner}
+          onClose={() => setShowClientBarcodeScanner(false)}
+          onScan={(code) => {
+            const found = clientsList.find(
+              (c) => c.code === code || c.qr_code === code
+            );
+            if (found) {
+              setClient(found);
+              setPriceType(found.prix_type === "gros" ? "gros" : "detail");
+              toast.success(isAr ? "تم تغيير الزبون!" : "Client changé !");
+            } else {
+              toast.error(isAr ? "لم يتم العثور على زبون بهذا الباركود" : "Aucun client trouvé avec ce code-barres");
+            }
+            setShowClientBarcodeScanner(false);
+          }}
+          isAr={isAr}
         />
 
         {renderReceipt()}

@@ -1,4 +1,5 @@
 import fs from 'fs'
+import path from 'path'
 import {
   getCandidateFilePaths,
   getSalgesRootDir,
@@ -211,14 +212,32 @@ function loadYocomCatalogSync(): RawYocomCatalogEntry[] {
   return []
 }
 
-function extractImageUrl(imagesMap: Record<string, any> | null | undefined, code: string, ref: string): string | null {
+function extractImageUrl(
+  imagesMap: Record<string, any> | null | undefined,
+  code: string,
+  ref: string,
+  designation?: string
+): string | null {
   if (!imagesMap || typeof imagesMap !== 'object') return null
   const candidate = imagesMap[code] ?? imagesMap[ref] ?? imagesMap[ref?.toUpperCase()] ?? imagesMap[`prod-${code}`]
-  if (!candidate) return null
-  if (typeof candidate === 'string') return candidate
-  if (typeof candidate === 'object') {
-    const url = candidate.imageUrl ?? candidate.image_url ?? candidate.image ?? candidate.url
-    return typeof url === 'string' && url.trim() ? url : null
+  if (candidate) {
+    if (typeof candidate === 'string') return candidate
+    if (typeof candidate === 'object') {
+      const url = candidate.imageUrl ?? candidate.image_url ?? candidate.image ?? candidate.url
+      if (typeof url === 'string' && url.trim()) return url
+    }
+  }
+  if (designation) {
+    const norm = String(designation).replace(/^\d[\d.,\s]*\s*/, '').trim().toLowerCase()
+    if (norm) {
+      for (const entry of Object.values(imagesMap)) {
+        if (!entry || typeof entry !== 'object') continue
+        const url = entry.imageUrl ?? entry.image_url ?? entry.image ?? entry.url
+        if (!(typeof url === 'string' && url.trim())) continue
+        const entryDes = String(entry.designation || '').replace(/^\d[\d.,\s]*\s*/, '').trim().toLowerCase()
+        if (entryDes && entryDes === norm) return url
+      }
+    }
   }
   return null
 }
@@ -352,9 +371,20 @@ export async function getSharedSellerTruckItems(sellerId?: string, sellerCodeHin
     {}
   )
 
+  if ((!imagesMap || Object.keys(imagesMap).length === 0)) {
+    try {
+      const publicPath = path.join(process.cwd(), 'public', 'shared-article-images.json')
+      const raw = await fs.promises.readFile(publicPath, 'utf8')
+      if (raw && raw.trim()) {
+        const parsed = JSON.parse(raw.replace(/^\uFEFF/, '').trim())
+        if (parsed && Object.keys(parsed).length > 0) Object.assign(imagesMap, parsed)
+      }
+    } catch {}
+  }
+
   const nowIso = ledger.updatedAt || new Date().toISOString()
   return ledger.items.map((it) => {
-    const imageUrl = extractImageUrl(imagesMap, it.code, it.ref)
+    const imageUrl = extractImageUrl(imagesMap, it.code, it.ref, it.designation)
     return {
       id: `trk-${it.code}-${ctx.sellerCode}`,
       seller_id: ctx.sellerId,

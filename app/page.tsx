@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ShoppingCart,
   FileText,
@@ -209,50 +208,13 @@ const variantStyles: Record<MenuItem["variant"], string> = {
 export default function DashboardPage() {
   const { isAuthenticated, seller, agency } = useSeller();
   const { language, t } = useLanguage();
-  const router = useRouter();
-  const [mounted, setMounted] = useState(false);
   const isAr = language === "ar";
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (mounted && !isAuthenticated) {
-      router.replace("/login");
-    }
-  }, [mounted, isAuthenticated, router]);
-
-  // Pre-warm & prefetch all primary POS routes so clicking any button opens in <10ms
-  useEffect(() => {
-    if (!mounted || !isAuthenticated) return;
-    const routesToPrefetch = [
-      "/sales/new",
-      "/clients",
-      "/inventory",
-      "/caisse",
-      "/summary",
-      "/exchanges",
-      "/expenses",
-      "/sales/pre-orders",
-      "/sales/history",
-      "/transfers",
-      "/returns/new",
-      "/delivery",
-    ];
-    routesToPrefetch.forEach((r) => {
-      try {
-        router.prefetch(r);
-      } catch {}
-    });
-  }, [mounted, isAuthenticated, router]);
-
-  if (!mounted || !isAuthenticated) {
+  // Redirect to login if not authenticated - no auto-login fallback
+  if (!isAuthenticated) {
     return (
-      <div className="flex min-h-screen flex-col bg-[#e8edf2]">
-        <div className="flex flex-1 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-zinc-300 border-t-[#0059b3]" />
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0059b3]" />
       </div>
     );
   }
