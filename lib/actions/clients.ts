@@ -998,39 +998,20 @@ export async function updateClient(input: {
     })
   } catch {}
 
-  // Update Supabase - main fields first (without lat/lng to avoid column errors)
+  // Update Supabase - only columns that exist in public.clients table
   try {
     const supabase = await createClient()
     const updateData: Record<string, any> = { updated_at: nowIso }
-    if (input.qr_code !== undefined) updateData.qr_code = input.qr_code
     if (input.name !== undefined) updateData.name = input.name
     if (input.phone !== undefined) updateData.phone = input.phone
     if (input.ice !== undefined) updateData.ice = input.ice
     if (input.address !== undefined) updateData.address = input.address
-    if (input.notes !== undefined) updateData.notes = input.notes
     if (input.prix_type !== undefined) updateData.prix_type = input.prix_type
-    if (input.sector_id !== undefined) updateData.sector_id = input.sector_id && input.sector_id.length > 20 ? null : input.sector_id
-    if (input.visit_frequency !== undefined) updateData.visit_frequency = input.visit_frequency
-    if (input.visit_days !== undefined) updateData.visit_days = input.visit_days
 
     const { error } = await supabase.from('clients').update(updateData).eq('id', input.clientId)
     if (error) console.error('Supabase update error (non-blocking):', error)
   } catch (err) {
     console.error('Error updating client in Supabase (non-blocking):', err)
-  }
-
-  // Separate lat/lng update - won't block main update if columns don't exist
-  if (input.latitude !== undefined || input.longitude !== undefined) {
-    try {
-      const supabase = await createClient()
-      const latLngData: Record<string, any> = { updated_at: nowIso }
-      if (input.latitude !== undefined) latLngData.latitude = input.latitude
-      if (input.longitude !== undefined) latLngData.longitude = input.longitude
-      const { error } = await supabase.from('clients').update(latLngData).eq('id', input.clientId)
-      if (error) console.error('Supabase lat/lng update error (non-blocking):', error)
-    } catch (err) {
-      console.error('Error updating client lat/lng in Supabase (non-blocking):', err)
-    }
   }
 
   revalidatePath('/clients')
