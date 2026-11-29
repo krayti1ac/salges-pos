@@ -1,0 +1,250 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, MapPin, Phone, FileText, Building2, Save } from "lucide-react";
+import { useSeller } from "@/lib/context/SellerContext";
+import { useLanguage } from "@/lib/context/LanguageContext";
+import { getClientsByAgency, updateClient } from "@/lib/actions/clients";
+import { toast } from "sonner";
+import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import type { Client } from "@/lib/types/sales";
+
+export default function EditClientPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { agency, seller, isAuthenticated } = useSeller();
+  const { language } = useLanguage();
+  const isAr = language === "ar";
+
+  const [client, setClient] = useState<Client | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    ice: "",
+    address: "",
+    notes: "",
+  });
+
+  const loadClient = useCallback(async (clientId: string) => {
+    setLoading(true);
+    try {
+      const agId = agency?.id || "11111111-0000-0000-0000-000000000105";
+      const clients = await getClientsByAgency(
+        agency?.code || agency?.name || agId,
+        seller?.seller_code
+      );
+      const found = clients.find((c) => c.id === clientId || c.code === clientId);
+      if (found) {
+        setClient(found);
+        setForm({
+          name: found.name || "",
+          phone: found.phone || "",
+          ice: found.ice || "",
+          address: found.address || "",
+          notes: found.notes || "",
+        });
+      } else {
+        toast.error(isAr ? "الزبون غير موجود" : "Client introuvable");
+        router.back();
+      }
+    } catch {
+      toast.error(isAr ? "تعذر تحميل بيانات الزبون" : "Erreur chargement client");
+      router.back();
+    } finally {
+      setLoading(false);
+    }
+  }, [agency?.id, agency?.code, agency?.name, seller?.seller_code, router, isAr]);
+
+  useEffect(() => {
+    params.then((p) => loadClient(p.id));
+  }, [params, loadClient]);
+
+  const handleChange = (field: string, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!client) return;
+    if (!form.name.trim()) {
+      toast.error(isAr ? "يرجى إدخال اسم الزبون" : "Veuillez saisir le nom");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateClient({
+        clientId: client.id,
+        name: form.name.trim(),
+        phone: form.phone || null,
+        ice: form.ice || null,
+        address: form.address || null,
+        notes: form.notes || null,
+      });
+      toast.success(isAr ? "تم تحديث بيانات الزبون بنجاح" : "Client mis à jour");
+      router.push(`/clients`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : isAr ? "حدث خطأ أثناء التحديث" : "Erreur mise à jour"
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading || !client) {
+    return (
+      <div className="min-h-screen bg-[#eef1f4] p-4" dir="rtl">
+        <div className="max-w-md mx-auto">
+          <div className="flex items-center gap-2 mb-4">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="p-2 rounded-lg bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <h1 className="text-lg font-bold text-zinc-900">
+              {isAr ? "تعديل بيانات الزبون" : "Modifier Client"}
+            </h1>
+          </div>
+          <div className="rounded-lg bg-white p-6 shadow-sm border border-zinc-200 text-center">
+            <p className="text-zinc-500">{isAr ? "جاري التحميل..." : "Chargement..."}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#eef1f4] p-4" dir="rtl">
+      <div className="max-w-md mx-auto">
+        <div className="flex items-center gap-2 mb-4">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="p-2 rounded-lg bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-lg font-bold text-zinc-900">
+            {isAr ? "تعديل بيانات الزبون" : "Modifier Client"}
+          </h1>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="rounded-lg bg-white p-5 shadow-sm border border-zinc-200 space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-zinc-500 mb-1">
+                {isAr ? "اسم الزبون / المتجر" : "Nom du client"}
+              </label>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => handleChange("name", e.target.value)}
+                placeholder={isAr ? "اسم الزبون" : "Nom"}
+                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+              />
+            </div>
+
+            <div className="flex items-stretch gap-2">
+              <div className="flex-1">
+                <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  {isAr ? "رقم الهاتف" : "Téléphone"}
+                </label>
+                <input
+                  type="tel"
+                  value={form.phone}
+                  onChange={(e) => handleChange("phone", e.target.value)}
+                  placeholder={isAr ? "رقم الهاتف" : "Téléphone"}
+                  className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (typeof navigator !== "undefined" && navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                      (pos) => {
+                        handleChange("address", `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`);
+                        toast.success(isAr ? "تم تحديد الموقع" : "Position GPS récupérée");
+                      },
+                      () => toast.error(isAr ? "تعذر تحديد الموقع" : "Impossible GPS")
+                    );
+                  }
+                }}
+                className="shrink-0 rounded-lg bg-[#38a1f3] hover:bg-[#1e88e5] text-white p-3.5 shadow-2xs cursor-pointer transition"
+                title={isAr ? "تحديد الموقع الجغرافي GPS" : "GPS"}
+              >
+                <MapPin className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-500 mb-1">
+                {isAr ? "العنوان أو الإحداثيات" : "Adresse"}
+              </label>
+              <input
+                type="text"
+                value={form.address}
+                onChange={(e) => handleChange("address", e.target.value)}
+                placeholder={isAr ? "العنوان" : "Adresse"}
+                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-500 mb-1">
+                {isAr ? "ICE (التعريف الضريبي)" : "ICE fiscal"}
+              </label>
+              <input
+                type="text"
+                value={form.ice}
+                onChange={(e) => handleChange("ice", e.target.value)}
+                placeholder={isAr ? "ICE" : "ICE"}
+                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-500 mb-1">
+                {isAr ? "ملاحظات" : "Notes"}
+              </label>
+              <textarea
+                value={form.notes}
+                onChange={(e) => handleChange("notes", e.target.value)}
+                placeholder={isAr ? "ملاحظات إضافية..." : "Notes complémentaires..."}
+                rows={3}
+                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+              />
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full rounded-lg bg-[#0059b3] hover:bg-[#004a99] text-white py-3.5 font-semibold text-[15px] shadow-sm transition disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {saving ? (
+                <Save className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              <span>{saving ? (isAr ? "جاري الحفظ..." : "Enregistrement...") : isAr ? "حفظ التعديلات" : "Enregistrer"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

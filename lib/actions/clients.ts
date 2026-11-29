@@ -939,6 +939,82 @@ export async function addClient(input: {
   return fallbackClient
 }
 
+export async function updateClient(input: {
+  clientId: string
+  name?: string
+  phone?: string | null
+  ice?: string | null
+  address?: string | null
+  notes?: string | null
+  prix_type?: 'detail' | 'gros' | 'demi_gros'
+  sector_id?: string | null
+  visit_frequency?: string | null
+  visit_days?: number[] | null
+}) {
+  const nowIso = new Date().toISOString()
+
+  // Update fallback clients
+  const target = FALLBACK_CLIENTS.find((c) => c.id === input.clientId || c.code === input.clientId)
+  if (target) {
+    if (input.name !== undefined) target.name = input.name
+    if (input.phone !== undefined) target.phone = input.phone
+    if (input.ice !== undefined) target.ice = input.ice
+    if (input.address !== undefined) target.address = input.address
+    if (input.notes !== undefined) target.notes = input.notes
+    if (input.prix_type !== undefined) target.prix_type = input.prix_type
+    if (input.sector_id !== undefined) target.sector_id = input.sector_id
+    if (input.visit_frequency !== undefined) target.visit_frequency = input.visit_frequency
+    if (input.visit_days !== undefined) target.visit_days = input.visit_days
+    target.updated_at = nowIso
+  }
+
+  // Update shared clients data
+  try {
+    await mutateSharedClients((list) => {
+      return list.map((c) => {
+        const idMatch = String(c.id) === String(input.clientId) || String(c.code) === String(input.clientId)
+        if (!idMatch) return c
+        const updated: Record<string, any> = { ...c, updated_at: nowIso }
+        if (input.name !== undefined) updated.nom = input.name
+        if (input.phone !== undefined) updated.tel = input.phone
+        if (input.ice !== undefined) updated.ice = input.ice
+        if (input.address !== undefined) updated.adresse = input.address
+        if (input.notes !== undefined) updated.notes = input.notes
+        if (input.prix_type !== undefined) updated.prixType = input.prix_type === 'gros' ? 'GROS' : 'BOUTIQUE'
+        if (input.sector_id !== undefined) updated.secteur = input.sector_id
+        if (input.visit_frequency !== undefined) updated.visit_frequency = input.visit_frequency
+        if (input.visit_days !== undefined) updated.visit_days = input.visit_days
+        return updated
+      })
+    })
+  } catch {}
+
+  // Update Supabase
+  try {
+    const supabase = await createClient()
+    const updateData: Record<string, any> = { updated_at: nowIso }
+    if (input.name !== undefined) updateData.name = input.name
+    if (input.phone !== undefined) updateData.phone = input.phone
+    if (input.ice !== undefined) updateData.ice = input.ice
+    if (input.address !== undefined) updateData.address = input.address
+    if (input.notes !== undefined) updateData.notes = input.notes
+    if (input.prix_type !== undefined) updateData.prix_type = input.prix_type
+    if (input.sector_id !== undefined) updateData.sector_id = input.sector_id && input.sector_id.length > 20 ? null : input.sector_id
+    if (input.visit_frequency !== undefined) updateData.visit_frequency = input.visit_frequency
+    if (input.visit_days !== undefined) updateData.visit_days = input.visit_days
+
+    await supabase.from('clients').update(updateData).eq('id', input.clientId)
+  } catch (err) {
+    console.error('Error updating client in Supabase:', err)
+  }
+
+  revalidatePath('/clients')
+  revalidatePath('/clients/new')
+  revalidatePath('/sales')
+  revalidatePath('/sales/new')
+  return { success: true }
+}
+
 /**
  * تسجيل زيارة ميدانية لزبون (بيع أو بدون بيع)
  * وتحديث تاريخ الزيارة الفوري ليظهر باللون الأخضر

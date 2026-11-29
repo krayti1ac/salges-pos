@@ -1,8 +1,24 @@
 {
-  "version": "3.0.82",
-  "build": 83,
+  "version": "3.0.85",
+  "build": 86,
   "updatedAt": "2026-11-29",
   "history": [
+    {
+      "version": "3.0.85",
+      "build": 86,
+      "bumpType": "patch",
+      "date": "2026-11-29",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+    },
+    {
+      "version": "3.0.84",
+      "build": 85,
+      "bumpType": "patch",
+      "date": "2026-11-29",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+    },
     {
       "version": "3.0.82",
       "build": 83,
@@ -102,22 +118,6 @@
     {
       "version": "3.0.62",
       "build": 63,
-      "bumpType": "patch",
-      "date": "2026-11-28",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.61",
-      "build": 62,
-      "bumpType": "patch",
-      "date": "2026-11-28",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.60",
-      "build": 61,
       "bumpType": "patch",
       "date": "2026-11-28",
       "deployId": "local",
@@ -234,8 +234,12 @@
       "lines": 436
     },
     "app/clients/page.tsx": {
-      "hash": "46cc65969e0593af56a63f5d8038bdb18d133b839fd539af2b9eab6c60d0789b",
-      "lines": 1646
+      "hash": "ec6e5ca82bd692d25cbcff789648d716807cc3afcec04afba0d5f3c9fd87203a",
+      "lines": 1660
+    },
+    "app/clients/[id]/edit/page.tsx": {
+      "hash": "1883799eac56da35d523068c5af5aec9ff87d73437f5519d18b5a04e0360e50f",
+      "lines": 233
     },
     "app/delivery/page.tsx": {
       "hash": "904e9ae38c5130f972cb2695c011c242b2593ceeda567096e16a750d48d19c6b",
@@ -450,8 +454,8 @@
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "99711a1282289f86f50ed88ca3fc7911a95cf9bdf2e9556d360ff3ca71dc5b9d",
-      "lines": 1883
+      "hash": "dd38de9c35fb0b5cc69dbd881acab6b70ad237a558440ffd853c1eb7e9390664",
+      "lines": 1950
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",

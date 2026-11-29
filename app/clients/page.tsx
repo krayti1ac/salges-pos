@@ -22,6 +22,7 @@ import {
   Loader2,
   MessageCircle,
   Phone,
+  Edit,
   Snowflake,
   Lock,
   Unlock,
@@ -1466,6 +1467,20 @@ function ClientsContent() {
                                         ? `${mdfAuditMap[client.id].tempC}°C`
                                         : "MDF"}
                                     </span>
+                                  </button>
+
+                                  {/* Edit Client Data Button */}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      router.push(`/clients/${encodeURIComponent(client.id)}/edit`);
+                                    }}
+                                    className="px-2.5 py-1 rounded-md bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-50 font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer"
+                                    title={isAr ? "تعديل بيانات الزبون" : "Modifier le client"}
+                                  >
+                                    <Edit className="w-3 h-3 text-[#0059b3]" />
+                                    <span>{isAr ? "تعديل" : "Modifier"}</span>
                                   </button>
 
                                   <button
