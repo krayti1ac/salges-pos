@@ -1,8 +1,24 @@
 {
-  "version": "3.0.100",
-  "build": 101,
+  "version": "3.0.103",
+  "build": 104,
   "updatedAt": "2026-11-29",
   "history": [
+    {
+      "version": "3.0.103",
+      "build": 104,
+      "bumpType": "patch",
+      "date": "2026-11-29",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.102",
+      "build": 103,
+      "bumpType": "patch",
+      "date": "2026-11-29",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
     {
       "version": "3.0.100",
       "build": 101,
@@ -106,22 +122,6 @@
       "date": "2026-11-29",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (28 ملف)"
-    },
-    {
-      "version": "3.0.81",
-      "build": 82,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (28 ملف)"
-    },
-    {
-      "version": "3.0.79",
-      "build": 80,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
     }
   ],
   "files": {
@@ -238,8 +238,8 @@
       "lines": 1667
     },
     "app/clients/[id]/edit/page.tsx": {
-      "hash": "791e92bd63042eb1d009efa77b7fe4f03d42da056cc912ac8a2ab9fa011c5bff",
-      "lines": 303
+      "hash": "798b179a7bde0d08c2d5ed8697a17d58ef7079b82d2503b4cd26ef6f1d42202d",
+      "lines": 304
     },
     "app/delivery/page.tsx": {
       "hash": "904e9ae38c5130f972cb2695c011c242b2593ceeda567096e16a750d48d19c6b",
@@ -454,8 +454,8 @@
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "4dda661a2a3f8a5cfd43cd95bd6d62d3844493687d52db65c4615286988f9c76",
-      "lines": 1964
+      "hash": "f542b4d90dc6f21a862d2afbb2d037008bc2adf9b6b4cd87bf1599ff251d9cda",
+      "lines": 1973
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",

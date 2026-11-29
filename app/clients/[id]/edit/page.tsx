@@ -231,7 +231,8 @@ export default function EditClientPage({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            {/* Latitude/Longitude fields - desktop only */}
+            <div className="hidden lg:block grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-medium text-zinc-500 mb-1">
                   {isAr ? "خط العرض (緯ة)" : "Latitude"}

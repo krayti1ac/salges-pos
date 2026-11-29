@@ -998,7 +998,7 @@ export async function updateClient(input: {
     })
   } catch {}
 
-  // Update Supabase
+  // Update Supabase - main fields first (without lat/lng to avoid column errors)
   try {
     const supabase = await createClient()
     const updateData: Record<string, any> = { updated_at: nowIso }
@@ -1007,8 +1007,6 @@ export async function updateClient(input: {
     if (input.phone !== undefined) updateData.phone = input.phone
     if (input.ice !== undefined) updateData.ice = input.ice
     if (input.address !== undefined) updateData.address = input.address
-    if (input.latitude !== undefined) updateData.latitude = input.latitude
-    if (input.longitude !== undefined) updateData.longitude = input.longitude
     if (input.notes !== undefined) updateData.notes = input.notes
     if (input.prix_type !== undefined) updateData.prix_type = input.prix_type
     if (input.sector_id !== undefined) updateData.sector_id = input.sector_id && input.sector_id.length > 20 ? null : input.sector_id
@@ -1020,6 +1018,19 @@ export async function updateClient(input: {
   } catch (err) {
     console.error('Error updating client in Supabase:', err)
     throw err
+  }
+
+  // Separate lat/lng update - won't block main update if columns don't exist
+  if (input.latitude !== undefined || input.longitude !== undefined) {
+    try {
+      const supabase = await createClient()
+      const latLngData: Record<string, any> = { updated_at: nowIso }
+      if (input.latitude !== undefined) latLngData.latitude = input.latitude
+      if (input.longitude !== undefined) latLngData.longitude = input.longitude
+      await supabase.from('clients').update(latLngData).eq('id', input.clientId)
+    } catch (err) {
+      console.error('Error updating client lat/lng in Supabase (columns may not exist):', err)
+    }
   }
 
   revalidatePath('/clients')
