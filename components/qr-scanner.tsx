@@ -22,12 +22,22 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
   const [selectedCamera, setSelectedCamera] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const scannerRef = useRef<Html5Qrcode | null>(null);
-  const containerId = "qr-reader";
+  const containerIdRef = useRef<string>("qr-reader");
   const mountRef = useRef(false);
   const lastScanTimestamp = useRef<number>(0);
   const lastScannedText = useRef<string>("");
+  const scanGuard = useRef<string | null>(null);
+  const isStopping = useRef(false);
+
+  // Unique container id per instance to avoid conflicts across pages
+  if (!containerIdRef.current) {
+    containerIdRef.current = `qr-reader-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+  const containerId = containerIdRef.current;
 
   const stopScanning = useCallback(async () => {
+    if (isStopping.current) return;
+    isStopping.current = true;
     if (scannerRef.current) {
       try {
         await scannerRef.current.stop();
@@ -42,6 +52,7 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
       scannerRef.current = null;
     }
     setScanning(false);
+    isStopping.current = false;
   }, []);
 
   const startScanningWithCamera = useCallback(
@@ -61,13 +72,12 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
             aspectRatio: 1.0,
           },
           (decodedText) => {
+            // Strong guard: ignore duplicate scans of the same code within 2 seconds
             const now = Date.now();
-            if (
-              decodedText === lastScannedText.current &&
-              now - lastScanTimestamp.current < 1400
-            ) {
+            if (scanGuard.current === decodedText && now - lastScanTimestamp.current < 2000) {
               return;
             }
+            scanGuard.current = decodedText;
             lastScanTimestamp.current = now;
             lastScannedText.current = decodedText;
             onScan(decodedText);
@@ -102,6 +112,7 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
     setError(null);
     setScanning(true);
     setRetryCount(0);
+    scanGuard.current = null;
 
     try {
       const cameraDevices = await Html5Qrcode.getCameras();
