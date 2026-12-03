@@ -1,3 +1,8 @@
+-- ==============================================================================
+-- DEPRECATED: This file is a stale snapshot. Do NOT use for fresh provisioning.
+-- The canonical schema is defined in supabase/migrations/*.sql.
+-- Run migrations in order to get the correct, up-to-date schema.
+-- ==============================================================================
 -- Enable UUID extension
 create extension if not exists "uuid-ossp";
 

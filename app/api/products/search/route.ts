@@ -27,20 +27,24 @@ export async function GET(request: Request) {
     const { data: products, error } = await dbQuery;
 
     if (!error && products && products.length > 0) {
-      const list = products.map((p: any) => ({
-        id: p.id,
-        code: p.code,
-        designation: p.designation || `Article ${p.code}`,
-        pu: Number(p.pu) || 0,
-        ref: p.ref || null,
-        packaging_qty: Number(p.packaging_qty) || 1,
-        stock: Number(p.stock) || 0,
-        category: p.category || null,
-        image_url: p.image_url || null,
-        truck_stock: Number(p.stock) || 0,
-        synced_at: new Date().toISOString(),
-      }));
-      return NextResponse.json(list);
+      const list = products.map((p: any) => {
+        const rawDes = p.designation || p.name || `Article ${p.code}`;
+        const bareDes = String(rawDes).replace(new RegExp(`^${p.code}\\s+`), '').trim() || rawDes;
+        return {
+          id: p.id,
+          code: p.code,
+          designation: bareDes,
+          pu: Number(p.pu) || 0,
+          ref: p.ref || null,
+          packaging_qty: Number(p.packaging_qty) || 1,
+          stock: Number(p.stock) || 0,
+          category: p.category || null,
+          image_url: p.image_url || null,
+          truck_stock: Number(p.stock) || 0,
+          synced_at: new Date().toISOString(),
+        };
+      });
+      return NextResponse.json({ products: list });
     }
   } catch (err) {
     console.warn("Falling back to shared/local product list:", err);
@@ -139,5 +143,5 @@ export async function GET(request: Request) {
       synced_at: new Date().toISOString(),
     }));
 
-  return NextResponse.json(list);
+  return NextResponse.json({ products: list });
 }

@@ -1482,9 +1482,7 @@ export async function recordSellerEncaissement(input: {
     await supabase.from('payments').insert({
       client_id: input.clientId,
       amount: paid,
-      payment_method: input.paymentMethod,
-      check_number: input.checkNumber || null,
-      description: input.notes || `Recouvrement ${receiptNumber}`,
+      description: `${input.notes || `Recouvrement ${receiptNumber}`} [${input.paymentMethod}${input.checkNumber ? ` / CHQ ${input.checkNumber}` : ''}]`,
       date: nowIso,
     })
   } catch {}

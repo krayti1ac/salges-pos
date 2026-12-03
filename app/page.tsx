@@ -226,24 +226,6 @@ export default function DashboardPage() {
         dir={isAr ? "rtl" : "ltr"}
         className="flex-1 px-3 py-2.5 max-w-md mx-auto w-full space-y-2.5 pb-6"
       >
-        {/* Top Seller Welcome & Agency Strip */}
-        <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#0059b3] dark:text-sky-400 shrink-0" />
-              <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                {seller?.full_name || "Vendeur Centrale Danone"}
-              </p>
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {agency?.name || "Depositaire Centrale Danone"} • Code #{seller?.seller_code}
-            </p>
-          </div>
-          <span className="shrink-0 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2.5 py-1 text-[10px] font-extrabold text-[#0059b3] dark:text-sky-300 font-mono">
-            PDA v{APP_VERSION}
-          </span>
-        </div>
-
         {/* Tactile Action Grid */}
         <div className="grid grid-cols-2 gap-2">
           {menuItems.map((item, idx) => {
@@ -268,6 +250,24 @@ export default function DashboardPage() {
               </Link>
             );
           })}
+        </div>
+
+        {/* Seller Welcome & Agency Strip (bottom) */}
+        <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#0059b3] dark:text-sky-400 shrink-0" />
+              <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                {seller?.full_name || "Vendeur Centrale Danone"}
+              </p>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {agency?.name || "Depositaire Centrale Danone"} • Code #{seller?.seller_code}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2.5 py-1 text-[10px] font-extrabold text-[#0059b3] dark:text-sky-300 font-mono">
+            PDA v{APP_VERSION}
+          </span>
         </div>
       </main>
     </div>

@@ -78,27 +78,33 @@ export const DEFAULT_TRUCK_CATALOG: Array<{
   packaging_qty: number
   category: string
   stock: number
+  altRefs?: string[]
 }> = [
-  { code: '1010', ref: 'C1035', designation: 'LP SALIM ELO 47CL', pu: 3.7, packaging_qty: 24, category: 'LAIT', stock: 287 },
-  { code: '1011', ref: 'C1102', designation: 'LAIT DEMI-ECREME 200ML', pu: 2.25, packaging_qty: 24, category: 'LAIT', stock: 144 },
-  { code: '1022', ref: 'C1180', designation: 'CENTRALE JIBI *24', pu: 3.55, packaging_qty: 24, category: 'LAIT', stock: 239 },
-  { code: '1040', ref: 'C1187', designation: 'SALIM 1L ENTIER', pu: 10.1, packaging_qty: 6, category: 'UHT', stock: 120 },
-  { code: '1050', ref: 'C1189', designation: 'SALIM 1/2L ENTIER', pu: 5.5, packaging_qty: 12, category: 'UHT', stock: 96 },
-  { code: '1070', ref: 'C1267', designation: 'DANONE MAX 250G', pu: 3.47, packaging_qty: 24, category: 'YAOURT', stock: 83 },
-  { code: '1080', ref: 'C1223', designation: 'DANONE A BOIRE 170 G', pu: 3.05, packaging_qty: 24, category: 'YAOURT', stock: 143 },
+  { code: '1010', ref: 'C1035', altRefs: ['C103', 'C1031'], designation: 'LP SALIM ELO 47CL', pu: 3.7, packaging_qty: 24, category: 'LAIT', stock: 287 },
+  { code: '1011', ref: 'C1102', altRefs: ['C110', 'C1104'], designation: 'LAIT DEMI-ECREME 200ML', pu: 2.25, packaging_qty: 24, category: 'LAIT', stock: 144 },
+  { code: '1022', ref: 'C1180', altRefs: ['C118', 'C1182'], designation: 'CENTRALE JIBI *24', pu: 3.55, packaging_qty: 24, category: 'LAIT', stock: 239 },
+  { code: '1030', ref: 'C1005', altRefs: ['C100', 'C1003'], designation: 'LAIT DE CROISSANCE 500ML', pu: 8.3572, packaging_qty: 24, category: 'UHT', stock: 0 },
+  { code: '1040', ref: 'C1187', altRefs: ['C1192'], designation: 'SALIM 1L ENTIER', pu: 10.1, packaging_qty: 6, category: 'UHT', stock: 120 },
+  { code: '1041', ref: 'C1192', altRefs: ['C1190'], designation: 'LAIT UHT ENTIER SALIM 1L SQUAR', pu: 10.1, packaging_qty: 6, category: 'UHT', stock: 0 },
+  { code: '1050', ref: 'C1189', altRefs: ['C1181'], designation: 'SALIM 1/2L ENTIER', pu: 5.5, packaging_qty: 12, category: 'UHT', stock: 96 },
+  { code: '1070', ref: 'C1267', altRefs: ['C1260'], designation: 'DANONE MAX 250G', pu: 3.47, packaging_qty: 24, category: 'YAOURT', stock: 83 },
+  { code: '1080', ref: 'C1223', altRefs: ['C1222', 'C1303'], designation: 'DANONE A BOIRE 170G', pu: 3.05, packaging_qty: 24, category: 'YAOURT', stock: 143 },
   { code: '1111', ref: 'C1111', designation: 'DANAO 240ML', pu: 3.05, packaging_qty: 12, category: 'BOISSON', stock: 96 },
-  { code: '1160', ref: 'C2001', designation: 'JAMILA GRENADINE 165G', pu: 2.2, packaging_qty: 24, category: 'YAOURT', stock: 1364 },
-  { code: '1161', ref: 'C2041', designation: 'JAMILA ELOPAK 440G', pu: 5.2, packaging_qty: 12, category: 'LAIT', stock: 48 },
+  { code: '1160', ref: 'C2001', altRefs: [], designation: 'JAMILA GRENADINE 165G', pu: 2.2, packaging_qty: 24, category: 'YAOURT', stock: 1364 },
+  { code: '1161', ref: 'C2041', altRefs: ['C2040'], designation: 'JAMILA ELOPAK 440G', pu: 5.2, packaging_qty: 12, category: 'LAIT', stock: 48 },
   { code: '1170', ref: 'C1170', designation: 'JAMILA CUP 220G', pu: 3.47, packaging_qty: 12, category: 'YAOURT', stock: 96 },
-  { code: '1180', ref: 'C1180', designation: 'JAMILA MINI 75G', pu: 1.3, packaging_qty: 30, category: 'YAOURT', stock: 150 },
+  { code: '1180', ref: 'C2043', designation: 'JAMILA MINI 75G', pu: 1.3, packaging_qty: 30, category: 'YAOURT', stock: 150 },
   { code: '1191', ref: 'C1191', designation: 'DANONE ASSIL 110G', pu: 2.2, packaging_qty: 16, category: 'YAOURT', stock: 400 },
-  { code: '1230', ref: 'C1230', designation: 'ACTIVIA 110G', pu: 2.6, packaging_qty: 16, category: 'YAOURT', stock: 240 },
-  { code: '1251', ref: 'C1251', designation: 'ACTIVIA A BOIRE 240ML', pu: 4.3, packaging_qty: 12, category: 'BOISSON', stock: 80 },
-  { code: '1290', ref: 'C1290', designation: 'DANETTE CREME CHOC 80 G', pu: 2.2, packaging_qty: 16, category: 'DESSERT', stock: 300 },
-  { code: '1300', ref: 'C1300', designation: 'DANETTE FLAN CARA 80G', pu: 2.2, packaging_qty: 16, category: 'DESSERT', stock: 250 },
-  { code: '1340', ref: 'C1340', designation: 'DANINO FRAISE 45G', pu: 1.33, packaging_qty: 24, category: 'YAOURT', stock: 320 },
-  { code: '1380', ref: 'C1380', designation: 'SALIM LBEN SACHET 440G', pu: 3.5, packaging_qty: 20, category: 'LAIT', stock: 200 },
-  { code: '1420', ref: 'C1420', designation: 'JEBLI 190G 12', pu: 13.0, packaging_qty: 12, category: 'FROMAGE', stock: 90 },
+  { code: '1200', ref: 'C3493', altRefs: ['C1200', 'C3490'], designation: 'RAIBI JAMILA 170G', pu: 2.5, packaging_qty: 24, category: 'YAOURT', stock: 0 },
+  { code: '1210', ref: 'C3484', altRefs: ['C1210'], designation: 'YAWMI FRAISE 110G', pu: 2.0, packaging_qty: 16, category: 'YAOURT', stock: 0 },
+  { code: '1220', ref: 'C3102', altRefs: ['C1220'], designation: 'YAWMI BANANE 110G', pu: 2.0, packaging_qty: 16, category: 'YAOURT', stock: 0 },
+  { code: '1230', ref: 'C3331', altRefs: ['C1230', 'C3330'], designation: 'ACTIVIA 110G', pu: 2.6, packaging_qty: 16, category: 'YAOURT', stock: 240 },
+  { code: '1251', ref: 'C3366', altRefs: ['C1251', 'C3360'], designation: 'ACTIVIA A BOIRE 240ML', pu: 4.3, packaging_qty: 12, category: 'BOISSON', stock: 80 },
+  { code: '1290', ref: 'C6505', altRefs: ['C1290', 'C6500'], designation: 'DANETTE CREME CHOC 80G', pu: 2.2, packaging_qty: 16, category: 'DESSERT', stock: 300 },
+  { code: '1300', ref: 'C6528', altRefs: ['C1300'], designation: 'DANETTE FLAN CARA 80G', pu: 2.2, packaging_qty: 16, category: 'DESSERT', stock: 250 },
+  { code: '1340', ref: 'C7033', altRefs: ['C1340', 'C7070'], designation: 'DANINO FRAISE 45G', pu: 1.33, packaging_qty: 24, category: 'YAOURT', stock: 320 },
+  { code: '1380', ref: 'C8018', altRefs: ['C1380'], designation: 'SALIM LBEN SACHET 440G', pu: 3.5, packaging_qty: 20, category: 'LAIT', stock: 200 },
+  { code: '1420', ref: 'F9220', altRefs: ['C1420'], designation: 'JEBLI 190G 12', pu: 13.0, packaging_qty: 12, category: 'FROMAGE', stock: 90 },
 ]
 
 export function normalizePosSellerCode(raw?: string | null): string {
@@ -134,7 +140,10 @@ export function resolvePosArticleMeta(codeOrId: string, designationHint?: string
     (p) => p.code.toUpperCase() === upper || p.ref.toUpperCase() === upper
   )
   const found = DEFAULT_TRUCK_CATALOG.find(
-    (p) => p.code.toUpperCase() === upper || p.ref.toUpperCase() === upper
+    (p) =>
+      p.code.toUpperCase() === upper ||
+      p.ref.toUpperCase() === upper ||
+      (p.altRefs && p.altRefs.some((ar) => ar.toUpperCase() === upper))
   )
   if (found) {
     return yocomMatch
@@ -243,10 +252,16 @@ function extractImageUrl(
 }
 
 export async function getSharedYocomCatalog(): Promise<PosYocomCatalogItem[]> {
-  const rawList = await readJsonSafely<RawYocomCatalogEntry[]>(
-    getCandidateFilePaths('shared-articles-yocom.json'),
-    []
-  )
+  const [rawList, sharedImagesStore] = await Promise.all([
+    readJsonSafely<RawYocomCatalogEntry[]>(
+      getCandidateFilePaths('shared-articles-yocom.json'),
+      []
+    ),
+    readJsonSafely<Record<string, any>>(
+      getCandidateFilePaths('shared-article-images.json'),
+      {}
+    ),
+  ])
   const map = new Map<string, PosYocomCatalogItem>()
 
   for (const def of DEFAULT_TRUCK_CATALOG) {
@@ -277,6 +292,30 @@ export async function getSharedYocomCatalog(): Promise<PosYocomCatalogItem[]> {
         packaging_qty: Number(item.packagingQty || item.packaging_qty || existing?.packaging_qty || 12),
         category: String(item.category || existing?.category || 'DANONE').trim(),
         stock: existing?.stock ?? 0,
+      })
+    }
+  }
+
+  if (sharedImagesStore && typeof sharedImagesStore === 'object') {
+    for (const entry of Object.values(sharedImagesStore)) {
+      if (!entry || typeof entry !== 'object') continue
+      if (entry.suspendu === true || entry.isActive === false || entry.isMobile === false) {
+        const suspCode = String(entry.code || entry.ref || '').trim()
+        if (suspCode) map.delete(suspCode)
+        continue
+      }
+      const code = String(entry.code || entry.ref || '').trim()
+      if (!code) continue
+      const existing = map.get(code)
+      map.set(code, {
+        code,
+        ref: String(entry.ref || existing?.ref || `C${code}`).trim(),
+        designation: String(entry.designation || existing?.designation || `Article ${code}`).trim(),
+        posName: String(entry.posName || existing?.posName || '').trim(),
+        pu: Number(entry.pu ?? existing?.pu ?? 0),
+        packaging_qty: Number(entry.packaging_qty || existing?.packaging_qty || 12),
+        category: String(entry.category || existing?.category || 'DANONE').trim(),
+        stock: Number(entry.stock ?? existing?.stock ?? 0),
       })
     }
   }
@@ -458,7 +497,8 @@ export async function deductSharedTruckStockForSale(
           const idx = nextItems.findIndex(
             (x) =>
               x.code.toUpperCase() === meta.code.toUpperCase() ||
-              x.ref.toUpperCase() === meta.ref.toUpperCase()
+              x.ref.toUpperCase() === meta.ref.toUpperCase() ||
+              (meta.altRefs && meta.altRefs.some((ar) => ar.toUpperCase() === x.ref.toUpperCase()))
           )
           const qty = Math.max(0, Number(saleItem.quantity) || 0)
           if (idx >= 0) {
@@ -556,7 +596,8 @@ export async function adjustSharedTruckStockMovement(
         const idx = nextItems.findIndex(
           (x) =>
             x.code.toUpperCase() === meta.code.toUpperCase() ||
-            x.ref.toUpperCase() === meta.ref.toUpperCase()
+            x.ref.toUpperCase() === meta.ref.toUpperCase() ||
+            (meta.altRefs && meta.altRefs.some((ar) => ar.toUpperCase() === x.ref.toUpperCase()))
         )
         if (idx >= 0) {
           const cur = nextItems[idx]

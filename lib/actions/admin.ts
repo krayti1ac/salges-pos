@@ -3596,17 +3596,42 @@ export async function getPdaPermissions(profileId: string): Promise<PdaPermissio
     .select('*')
     .eq('profile_id', profileId)
 
-  if (error) {
-    console.error('Error fetching pda permissions:', error)
-    return []
+  if (!error && data && data.length > 0) {
+    return data.map((row: Record<string, unknown>) => ({
+      id: asString(row.id),
+      profile_id: asString(row.profile_id),
+      permission_key: asString(row.permission_key),
+      is_allowed: row.is_allowed === true || row.is_allowed === 'true',
+    }))
   }
 
-  return (data || []).map((row: Record<string, unknown>) => ({
-    id: asString(row.id),
-    profile_id: asString(row.profile_id),
-    permission_key: asString(row.permission_key),
-    is_allowed: row.is_allowed === true || row.is_allowed === 'true',
-  }))
+  // Fallback to shared-permissions.json synced from SALGES_Desktop
+  try {
+    const { getCandidateFilePaths, readJsonSafely } = await import('@/lib/shared-paths')
+    const doc = await readJsonSafely<{ mobilePermissions?: Record<string, Record<string, boolean>> }>(
+      getCandidateFilePaths('shared-permissions.json'),
+      {}
+    )
+    const map = doc?.mobilePermissions || {}
+    const clean = String(profileId || '').trim()
+    const tail3 = /^[0-9a-f-]{36}$/i.test(clean) && /^\d{3}$/.test(clean.slice(-3)) ? clean.slice(-3) : ''
+    const noZeros = (tail3 || clean).replace(/^0+/, '')
+    const matched =
+      map[clean] ||
+      (tail3 ? map[tail3] : undefined) ||
+      (noZeros ? map[noZeros] : undefined) ||
+      null
+    if (matched && typeof matched === 'object') {
+      return Object.entries(matched).map(([key, allowed], idx) => ({
+        id: `shared-perm-${idx}`,
+        profile_id: profileId,
+        permission_key: key,
+        is_allowed: Boolean(allowed),
+      }))
+    }
+  } catch {}
+
+  return []
 }
 
 export async function updatePdaPermissions(

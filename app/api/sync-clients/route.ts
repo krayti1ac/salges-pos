@@ -106,11 +106,13 @@ export async function POST(req: Request) {
         return mergeClientDynamicOps(inc, existingById.get(idKey))
       })
 
+      // Preserve clients on the server that are not in the incoming push (unless explicitly deleted).
+      // This prevents Desktop-created clients (non c- UUIDs) from being wiped by a POS full sync.
       const preservedFromServer = existingList.filter((ex) => {
         const idKey = String(ex?.id ?? '')
         if (!idKey) return false
         if (deletedId && String(deletedId) === idKey) return false
-        return !incomingById.has(idKey) && String(idKey).startsWith('c-')
+        return !incomingById.has(idKey)
       })
 
       return [...preservedFromServer, ...mergedIncoming]

@@ -20,6 +20,9 @@ export function normalizeCanonicalClientRecord<T extends Record<string, any>>(ra
 
   const lastVisit = raw.last_visit_at ?? raw.dernierVisite
 
+  const rawPrixType = String(raw.prixType ?? raw.prix_type ?? 'detail').toLowerCase()
+  const canonicalPrixType = rawPrixType.includes('gros') ? 'gros' : 'detail'
+
   const normalized: Record<string, any> = {
     ...raw,
     soldeActuel: canonicalBalance,
@@ -31,6 +34,8 @@ export function normalizeCanonicalClientRecord<T extends Record<string, any>>(ra
     shop_status: isClosed ? 'FERME' : 'ACTIF',
     active: !isClosed,
     is_active: !isClosed,
+    prixType: canonicalPrixType,
+    prix_type: canonicalPrixType,
   }
 
   if (lastVisit !== undefined && lastVisit !== null && String(lastVisit).trim() !== '') {

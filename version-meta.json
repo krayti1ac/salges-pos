@@ -1,8 +1,16 @@
 {
-  "version": "3.0.130",
-  "build": 131,
+  "version": "3.0.132",
+  "build": 133,
   "updatedAt": "2026-12-03",
   "history": [
+    {
+      "version": "3.0.132",
+      "build": 133,
+      "bumpType": "patch",
+      "date": "2026-12-03",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
+    },
     {
       "version": "3.0.130",
       "build": 131,
@@ -114,14 +122,6 @@
       "date": "2026-11-29",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.103",
-      "build": 104,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
     }
   ],
   "files": {
@@ -162,8 +162,8 @@
       "lines": 77
     },
     "app/api/products/search/route.ts": {
-      "hash": "1e49009d02f2d3beeb00501b5338ff6dc2f465be4bb47a95ce65f3e0736656d6",
-      "lines": 130
+      "hash": "0910addb095cb498778a120581248f8856e0535297a19728b4d8769bad711df7",
+      "lines": 134
     },
     "app/api/return-policy/route.ts": {
       "hash": "062e95fb7b5147c0b07d03805e87677ed1e0c48b04381085b75697ec9d301608",
@@ -190,7 +190,7 @@
       "lines": 23
     },
     "app/api/sync-clients/route.ts": {
-      "hash": "cbf205a2bbf90bf58c94ab118d88b21e75a2fae9cef4caa394c8fb5ed3538523",
+      "hash": "920697035f77780690e9e25cbb425ca68d783f59c2da6383d0af854052b6d483",
       "lines": 109
     },
     "app/api/sync-emballages/route.ts": {
@@ -286,7 +286,7 @@
       "lines": 174
     },
     "app/page.tsx": {
-      "hash": "1e2304208401e8030549252454b7fbd3e5fd3e467c3842933f05aa468232628f",
+      "hash": "70324e1596c66321fa144e54fe4329967e946a9e7b9481840a8de45821da6de7",
       "lines": 244
     },
     "app/returns/history/page.tsx": {
@@ -462,16 +462,16 @@
       "lines": 67
     },
     "lib/actions/admin.ts": {
-      "hash": "58edb4c7a2f971c2b0709bb6436e3e9a0c399fca2bbbc434b303b319b966f5d1",
-      "lines": 3430
+      "hash": "5ab013bbb61630f8b4a1cfc7498a2d161a7224bcf3500a7f09c1cc0d2f0a16fc",
+      "lines": 3453
     },
     "lib/actions/auth-session.ts": {
       "hash": "a48de814fe72f77d4f17c9d1abb3db3432478ec8c2d6738e4d8df77169597214",
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "8990a0738093bb2064b2e7daf57a5d5ce0deb705afc1fd48f053f4b199da54b6",
-      "lines": 1963
+      "hash": "8c48f742c4f3eff8718dc21fee414328155a371b3aa0d23e5c171a718e544532",
+      "lines": 1961
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",
@@ -514,8 +514,8 @@
       "lines": 134
     },
     "lib/canonical-client-normalizer.ts": {
-      "hash": "a1f10cf6cbb845943095747a79ec6210af5f11323bfa4c0ead020ca2b74ba20e",
-      "lines": 35
+      "hash": "dc48ae13b0fe6060f5ac6867a380c9803d51a50db0f509cf5fcbde931eda5635",
+      "lines": 39
     },
     "lib/chunk-processor.ts": {
       "hash": "666c4ca7127cf2c062da21aa5ec8630a0ef42a102a749ed35e554ac8851c2a78",
@@ -586,12 +586,12 @@
       "lines": 207
     },
     "lib/shared-paths.ts": {
-      "hash": "2b3d8dbdc99293270ac46bd1921531ac898d5869caaf99acc95a313a68f351f4",
-      "lines": 376
+      "hash": "ab8eec0c1f2824a7335c0b7f434842992dcdf3e04a8ed3e74f1a72e834d5bca2",
+      "lines": 397
     },
     "lib/shared-truck-store.ts": {
-      "hash": "ad5f3e37912f58c8bfd4d83bf326507f14dfc768f11900d264857301ac2a792d",
-      "lines": 796
+      "hash": "7e468800eabff27c87fbedf79de612121d9a3c519b614bc16f8c70218b25f0c4",
+      "lines": 836
     },
     "lib/smart-alerts.ts": {
       "hash": "429878af1cd45a0488926ea38c4502a6499e5edc08177167b70795c319429cfc",

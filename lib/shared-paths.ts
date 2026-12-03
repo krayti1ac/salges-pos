@@ -160,6 +160,7 @@ export const SHARED_DATA_FILES = [
   'shared-client-types.json',
   'shared-user-credentials.json',
   'shared-return-policy.json',
+  'shared-familles.json',
 ] as const
 
 const SHARED_FILES_SET = new Set<string>(SHARED_DATA_FILES)
@@ -283,27 +284,33 @@ async function writeToBlobSafely(filePath: string, payload: string, parsedData: 
   if (!token) return false
 
   const blobPathname = getBlobPathname(filePath)
-  try {
-    const { put } = await import('@vercel/blob')
-    const putResult = await withTimeout(
-      put(blobPathname, payload, {
-        access: 'private',
-        token,
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: 'application/json',
-      }),
-      8000
-    )
-    if (!putResult) {
-      return false
+  const maxRetries = 2
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const { put } = await import('@vercel/blob')
+      const putResult = await withTimeout(
+        put(blobPathname, payload, {
+          access: 'private',
+          token,
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          contentType: 'application/json',
+        }),
+        8000
+      )
+      if (putResult) {
+        blobReadCache.set(blobPathname, { fetchedAt: Date.now(), data: parsedData })
+        return true
+      }
+    } catch (err) {
+      if (attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)))
+        continue
+      }
+      console.error(`[writeToBlobSafely] Failed writing ${blobPathname} after ${maxRetries + 1} attempts:`, err)
     }
-    blobReadCache.set(blobPathname, { fetchedAt: Date.now(), data: parsedData })
-    return true
-  } catch (err) {
-    console.error(`[writeToBlobSafely] Failed writing ${blobPathname}:`, err)
-    return false
   }
+  return false
 }
 
 async function writeLocalFileBestEffort(targetPath: string, payload: string, parsedData: unknown): Promise<boolean> {
@@ -408,6 +415,17 @@ export async function writeJsonAtomically(targetPath: string, data: unknown): Pr
   })
 }
 
+export async function sharedFileExistsSafely(filePath: string): Promise<boolean> {
+  if (fs.existsSync(/*turbopackIgnore: true*/ filePath)) {
+    return true
+  }
+  if (isManagedSharedFile(filePath)) {
+    const blobRes = await readFromBlobSafely<unknown>(filePath)
+    if (blobRes.found) return true
+  }
+  return false
+}
+
 export async function updateJsonAtomically<T>(
   targetPath: string,
   defaultValue: T,
@@ -418,9 +436,14 @@ export async function updateJsonAtomically<T>(
     const next = await updater(current)
     const payload = JSON.stringify(next, null, 2)
 
-    await writeLocalFileBestEffort(targetPath, payload, next)
+    const localOk = await writeLocalFileBestEffort(targetPath, payload, next)
+    let blobOk = false
     if (isManagedSharedFile(targetPath)) {
-      await writeToBlobSafely(targetPath, payload, next)
+      blobOk = await writeToBlobSafely(targetPath, payload, next)
+    }
+
+    if (!localOk && !blobOk) {
+      console.error(`[updateJsonAtomically] Failed writing ${targetPath} (disk and blob both failed)`)
     }
 
     return next
