@@ -237,7 +237,7 @@ export default function PdaHeader() {
           {pathname === "/" && (
             <button
               type="button"
-              onClick={() => router.push("/settings")}
+              onClick={() => router.push("/caisse")}
               className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
               title={language === "ar" ? "الإعدادات" : "Configuration"}
             >
