@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, Suspense } from "react";
+import { useState, useEffect, useMemo, useCallback, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
@@ -130,6 +130,9 @@ function ClientsContent() {
   const [sortByDistance, setSortByDistance] = useState(false);
   const [locatingGps, setLocatingGps] = useState(false);
   const [calibratingClientId, setCalibratingClientId] = useState<string | null>(null);
+  const [revealedActionsClientId, setRevealedActionsClientId] = useState<string | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -1269,7 +1272,37 @@ function ClientsContent() {
                               return (
                                 <div
                                   key={client.id}
-                                  onClick={() => handleClientClick(client)}
+                                  onClick={() => {
+                                    if (longPressTriggeredRef.current) {
+                                      longPressTriggeredRef.current = false;
+                                      return;
+                                    }
+                                    if (revealedActionsClientId === client.id) {
+                                      setRevealedActionsClientId(null);
+                                      return;
+                                    }
+                                    handleClientClick(client);
+                                  }}
+                                  onPointerDown={() => {
+                                    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+                                    longPressTriggeredRef.current = false;
+                                    longPressTimerRef.current = setTimeout(() => {
+                                      longPressTriggeredRef.current = true;
+                                      setRevealedActionsClientId((prev) => prev === client.id ? null : client.id);
+                                    }, 450);
+                                  }}
+                                  onPointerUp={() => {
+                                    if (longPressTimerRef.current) {
+                                      clearTimeout(longPressTimerRef.current);
+                                      longPressTimerRef.current = null;
+                                    }
+                                  }}
+                                  onPointerLeave={() => {
+                                    if (longPressTimerRef.current) {
+                                      clearTimeout(longPressTimerRef.current);
+                                      longPressTimerRef.current = null;
+                                    }
+                                  }}
                                   className={`rounded-xl border p-2.5 shadow-2xs flex flex-col gap-2 cursor-pointer active:scale-[0.99] transition ${cardBorderClass}`}
                                 >
                               <div className="flex items-center gap-3">
@@ -1370,6 +1403,8 @@ function ClientsContent() {
                                 </div>
                               </div>
 
+                              {revealedActionsClientId === client.id && (
+                              <>
                               {/* Visit Status Bar & Quick Actions Row */}
                               <div className="pt-1.5 border-t border-zinc-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                 {/* Status Badge */}
@@ -1526,6 +1561,8 @@ function ClientsContent() {
                                   )}
                                 </div>
                               </div>
+                              </>
+                              )}
                             </div>
                           );
                         })}
