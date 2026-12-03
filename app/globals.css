@@ -196,6 +196,12 @@
   }
 }
 
+@supports (-webkit-text-security: disc) {
+  .salges-masked-secret {
+    -webkit-text-security: disc;
+  }
+}
+
 @layer components {
   .btn-pda {
     @apply rounded-lg px-6 py-3 font-medium text-white transition-opacity hover:opacity-90;

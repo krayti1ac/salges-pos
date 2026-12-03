@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { X, Settings, Smartphone, User, EyeOff, Search, Check } from "lucide-react";
+import { X, Settings, Smartphone, User, Eye, EyeOff, Search, Check } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import LanguageToggle from "@/components/common/LanguageToggle";
+import { NoSavePasswordInput } from "@/components/common/NoSavePasswordInput";
 import { getAuthorizedAgenciesForUser, authenticateSeller } from "@/lib/actions/clients";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 import { APP_VERSION, APP_BUILD_NUMBER, APP_VERSION_UPDATED_AT } from "@/lib/app-version";
@@ -313,7 +314,15 @@ export default function LoginView() {
           </div>
 
           {/* White Form Card with Outlined Floating Labels */}
-          <div className="w-full rounded-2xl bg-white p-5 shadow-xs border border-zinc-100 space-y-4">
+          <div
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !loading && !success) {
+                e.preventDefault();
+                void handleConnexion();
+              }
+            }}
+            className="w-full rounded-2xl bg-white p-5 shadow-xs border border-zinc-100 space-y-4"
+          >
             {/* Utilisateur Input */}
             <div className="relative">
               <span className="absolute -top-2 left-3 bg-white px-1 text-[11px] font-medium text-zinc-600 z-10">
@@ -323,6 +332,15 @@ export default function LoginView() {
                 <User className="h-4 w-4 text-zinc-500 shrink-0" />
                 <input
                   type="text"
+                  name="salges_pos_agent_ref"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-form-type="other"
                   value={username}
                   onChange={(e) => handleUsernameChange(e.target.value)}
                   placeholder="315"
@@ -380,8 +398,9 @@ export default function LoginView() {
                 {isAr ? "كلمة المرور" : "Mot de passe"}
               </span>
               <div className="relative flex items-center rounded-xl border border-zinc-400 px-3.5 py-3 focus-within:border-[#007bff]">
-                <input
-                  type={showPassword ? "text" : "password"}
+                <NoSavePasswordInput
+                  name="salges_pos_access_key"
+                  revealed={showPassword}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -393,9 +412,10 @@ export default function LoginView() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? (isAr ? "إخفاء كلمة المرور" : "Masquer le mot de passe") : (isAr ? "إظهار كلمة المرور" : "Afficher le mot de passe")}
                   className="absolute right-3 text-zinc-400 hover:text-zinc-600 cursor-pointer"
                 >
-                  <EyeOff className="h-4 w-4" />
+                  {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                 </button>
               </div>
             </div>

@@ -1,8 +1,16 @@
 {
-  "version": "3.0.126",
-  "build": 127,
+  "version": "3.0.128",
+  "build": 129,
   "updatedAt": "2026-12-03",
   "history": [
+    {
+      "version": "3.0.128",
+      "build": 129,
+      "bumpType": "patch",
+      "date": "2026-12-03",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+    },
     {
       "version": "3.0.126",
       "build": 127,
@@ -114,14 +122,6 @@
       "date": "2026-11-29",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.100",
-      "build": 101,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
     }
   ],
   "files": {
@@ -258,8 +258,8 @@
       "lines": 521
     },
     "app/globals.css": {
-      "hash": "223cff6300f23a55cf930f7856581e3bc57b7ee85ec51fb3c0c9a4c3b366ea5f",
-      "lines": 280
+      "hash": "e24e847f4a22f889b1b3c9abfa4516c001bded9545e663655d92483e5a46c82f",
+      "lines": 285
     },
     "app/inventory/change/page.tsx": {
       "hash": "b5a7d4791cd6c7fdfcbc786a13230cb6c8d718cd227f8ccaa1135c5369b78028",
@@ -326,8 +326,8 @@
       "lines": 186
     },
     "components/auth/LoginView.tsx": {
-      "hash": "1acb1033c69f307b9fd2effa379a04fa226cbb7d5767e27284c3b271fc2a2084",
-      "lines": 510
+      "hash": "f33b24e452654753fab51f38dc0f0d1d4608ac18435f662ecdc9e39abaa862d8",
+      "lines": 530
     },
     "components/client-account-statement-print.tsx": {
       "hash": "a2f044436c589f59d2fdd46f80cf2af55d52720fa72512325880b8147988ff4d",
@@ -352,6 +352,10 @@
     "components/common/LanguageToggle.tsx": {
       "hash": "74f17302a86e1899744da26cc1701d6a06e3fc8a0fe4ca79225f5af95eb06e77",
       "lines": 80
+    },
+    "components/common/NoSavePasswordInput.tsx": {
+      "hash": "40014dc5372fb46e70efb28bf067268d598ae8ac7a6f20cb89403d4cf7cbe8b9",
+      "lines": 52
     },
     "components/common/SignaturePad.tsx": {
       "hash": "9eb810903eaa084179d90a446cbc7bf793350c93ab4f2c4c808dfa23f69d4845",
@@ -434,8 +438,8 @@
       "lines": 118
     },
     "components/ui/input.tsx": {
-      "hash": "5890322da1a96d85889896bcfd7503bf42543ea03015cd04382678a25e6e82af",
-      "lines": 17
+      "hash": "76fcfb26bbfb922dffb8486326ba04ef1d50f5e0319230517436f35630677bd4",
+      "lines": 53
     },
     "components/ui/label.tsx": {
       "hash": "4beea74dedead24b58bd42a1fc0429b0078368f96c76a8806514f2984d24fcf6",
