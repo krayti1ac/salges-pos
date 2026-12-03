@@ -1,8 +1,16 @@
 {
-  "version": "3.0.128",
-  "build": 129,
+  "version": "3.0.130",
+  "build": 131,
   "updatedAt": "2026-12-03",
   "history": [
+    {
+      "version": "3.0.130",
+      "build": 131,
+      "bumpType": "patch",
+      "date": "2026-12-03",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+    },
     {
       "version": "3.0.128",
       "build": 129,
@@ -114,14 +122,6 @@
       "date": "2026-11-29",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.102",
-      "build": 103,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
     }
   ],
   "files": {
@@ -190,8 +190,8 @@
       "lines": 23
     },
     "app/api/sync-clients/route.ts": {
-      "hash": "d2a065fb79a7ffeac0a85b1d33d1ac167aef06b5ea8a83fd6b8c9fbacbd190c7",
-      "lines": 105
+      "hash": "cbf205a2bbf90bf58c94ab118d88b21e75a2fae9cef4caa394c8fb5ed3538523",
+      "lines": 109
     },
     "app/api/sync-emballages/route.ts": {
       "hash": "e884065688a6cdf3986df74d74efe7aed182d28aa186cbf5fbd24fbce9f2db8b",
@@ -513,6 +513,10 @@
       "hash": "849ff6e66dcab3f661e63f904ec05158b991ee0c1775fb2a4f6b59bf26b6e8e0",
       "lines": 134
     },
+    "lib/canonical-client-normalizer.ts": {
+      "hash": "a1f10cf6cbb845943095747a79ec6210af5f11323bfa4c0ead020ca2b74ba20e",
+      "lines": 35
+    },
     "lib/chunk-processor.ts": {
       "hash": "666c4ca7127cf2c062da21aa5ec8630a0ef42a102a749ed35e554ac8851c2a78",
       "lines": 103
@@ -586,7 +590,7 @@
       "lines": 376
     },
     "lib/shared-truck-store.ts": {
-      "hash": "03aa54d5268999e4b836b60ae1cc88c632b13c951ed2c285ae0301a7250b93cc",
+      "hash": "ad5f3e37912f58c8bfd4d83bf326507f14dfc768f11900d264857301ac2a792d",
       "lines": 796
     },
     "lib/smart-alerts.ts": {

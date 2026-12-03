@@ -79,13 +79,13 @@ export const DEFAULT_TRUCK_CATALOG: Array<{
   category: string
   stock: number
 }> = [
-  { code: '1010', ref: 'C1035', designation: 'LP SALIM ELO 47CL', pu: 3.7, packaging_qty: 12, category: 'LAIT', stock: 287 },
+  { code: '1010', ref: 'C1035', designation: 'LP SALIM ELO 47CL', pu: 3.7, packaging_qty: 24, category: 'LAIT', stock: 287 },
   { code: '1011', ref: 'C1102', designation: 'LAIT DEMI-ECREME 200ML', pu: 2.25, packaging_qty: 24, category: 'LAIT', stock: 144 },
   { code: '1022', ref: 'C1180', designation: 'CENTRALE JIBI *24', pu: 3.55, packaging_qty: 24, category: 'LAIT', stock: 239 },
   { code: '1040', ref: 'C1187', designation: 'SALIM 1L ENTIER', pu: 10.1, packaging_qty: 6, category: 'UHT', stock: 120 },
   { code: '1050', ref: 'C1189', designation: 'SALIM 1/2L ENTIER', pu: 5.5, packaging_qty: 12, category: 'UHT', stock: 96 },
-  { code: '1070', ref: 'C1267', designation: 'DANONE MAX 250G', pu: 3.47, packaging_qty: 20, category: 'YAOURT', stock: 83 },
-  { code: '1080', ref: 'C1223', designation: 'DANONE A BOIRE 170 G', pu: 3.05, packaging_qty: 20, category: 'YAOURT', stock: 143 },
+  { code: '1070', ref: 'C1267', designation: 'DANONE MAX 250G', pu: 3.47, packaging_qty: 24, category: 'YAOURT', stock: 83 },
+  { code: '1080', ref: 'C1223', designation: 'DANONE A BOIRE 170 G', pu: 3.05, packaging_qty: 24, category: 'YAOURT', stock: 143 },
   { code: '1111', ref: 'C1111', designation: 'DANAO 240ML', pu: 3.05, packaging_qty: 12, category: 'BOISSON', stock: 96 },
   { code: '1160', ref: 'C2001', designation: 'JAMILA GRENADINE 165G', pu: 2.2, packaging_qty: 24, category: 'YAOURT', stock: 1364 },
   { code: '1161', ref: 'C2041', designation: 'JAMILA ELOPAK 440G', pu: 5.2, packaging_qty: 12, category: 'LAIT', stock: 48 },
