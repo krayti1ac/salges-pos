@@ -181,6 +181,9 @@ export default function PdaHeader() {
                 </>
               )}
               <button
+                type="button"
+                onClick={() => {
+                  void handleSync();
                   setShowSellerMenu(false);
                 }}
                 disabled={syncing || !isOnline}
