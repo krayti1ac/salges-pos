@@ -59,7 +59,6 @@ import {
 } from "@/components/ui/dialog";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import LanguageToggle from "@/components/common/LanguageToggle";
 import { formatAmount, formatPhone } from "@/lib/utils";
 import type {
   Client,
@@ -3134,7 +3133,6 @@ function VenteClientInner() {
                 {isAr ? "سلة المشتريات" : "Panier"}
               </h2>
             </div>
-            <LanguageToggle />
           </div>
 
           <div className="flex-1 space-y-2 overflow-auto p-3">
@@ -3941,7 +3939,6 @@ function VenteClientInner() {
               {isAr ? "بيع للزبون" : "Vente Client"}
             </h1>
           </div>
-          <LanguageToggle />
         </header>
 
         {/* ========== CLIENT BAR + FILTER BAR ========== */}

@@ -6,7 +6,6 @@ import { ArrowLeft, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import LanguageToggle from "@/components/layout/LanguageToggle";
 import DateRangeFilter from "@/components/common/DateRangeFilter";
 import { getReturns } from "@/lib/actions/operations";
 import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
@@ -116,7 +115,6 @@ export default function ReturnsHistoryPage() {
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
-          <LanguageToggle variant="light" />
         </div>
       </div>
 

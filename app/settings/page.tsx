@@ -11,7 +11,6 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import LanguageToggle from "@/components/common/LanguageToggle";
 import { getAgenciesForLogin } from "@/lib/actions/clients";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 import { APP_VERSION, APP_BUILD_NUMBER, APP_VERSION_UPDATED_AT } from "@/lib/app-version";
@@ -190,7 +189,6 @@ export default function MobileSettingsPage() {
               {isAr ? "إعدادات الطابعة" : "Imprimante"}
             </h1>
           </div>
-          <LanguageToggle />
         </header>
 
         {/* Printer Form Body */}
@@ -500,7 +498,6 @@ export default function MobileSettingsPage() {
             {isAr ? "الإعدادات" : "Configuration"}
           </h1>
         </div>
-        <LanguageToggle />
       </header>
 
       {/* Main Content */}

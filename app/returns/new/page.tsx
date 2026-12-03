@@ -6,7 +6,6 @@ import { ArrowLeft, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import LanguageToggle from "@/components/layout/LanguageToggle";
 import ReturnPolicyBanner from "@/components/returns/ReturnPolicyBanner";
 import { getClientsForSelect, getProductsForSelect, createReturn } from "@/lib/actions/operations";
 import {
@@ -370,7 +369,6 @@ export default function NewReturnPage() {
             {isAr ? "المرتجعات" : "Avoirs"}
           </h1>
         </div>
-        <LanguageToggle variant="light" />
       </div>
 
       <main className="flex-1 overflow-auto p-4">

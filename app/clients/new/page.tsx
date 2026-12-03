@@ -15,7 +15,6 @@ import {
 } from "@/lib/visit-scheduler";
 import { toast } from "sonner";
 import QrScanner from "@/components/qr-scanner";
-import LanguageToggle from "@/components/layout/LanguageToggle";
 import type { Sector } from "@/lib/types/sales";
 import { safeLocalStorageSetItem } from "@/lib/safe-storage";
 
@@ -223,7 +222,6 @@ export default function NewClientPage() {
               {isAr ? "إضافة زبون جديد" : "Ajouter Client"}
             </h1>
           </div>
-          <LanguageToggle variant="light" />
         </header>
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col">

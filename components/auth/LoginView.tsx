@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { X, Settings, Smartphone, User, Eye, EyeOff, Search, Check } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import LanguageToggle from "@/components/common/LanguageToggle";
 import { NoSavePasswordInput } from "@/components/common/NoSavePasswordInput";
 import { getAuthorizedAgenciesForUser, authenticateSeller } from "@/lib/actions/clients";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
@@ -275,9 +274,7 @@ export default function LoginView() {
             title={`Build #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT}`}
           >
             v{APP_VERSION}
-          </span>
-          <LanguageToggle />
-        </div>
+          </span>        </div>
 
         <div className="flex items-center gap-2.5">
           {/* Green Gear Settings Button -> Opens /settings */}

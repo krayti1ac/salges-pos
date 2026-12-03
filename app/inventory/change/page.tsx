@@ -6,7 +6,6 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import LanguageToggle from "@/components/layout/LanguageToggle";
 import { getExchanges } from "@/lib/actions/operations";
 
 type ExchangeWithDetails = {
@@ -92,7 +91,6 @@ export default function StockChangePage() {
             {isAr ? "مخزون التبديلات والتوالف" : "Stock Change"}
           </h1>
         </div>
-        <LanguageToggle variant="light" />
       </div>
 
       <main className="flex-1 overflow-auto p-4">
