@@ -3,9 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   Plus,
-  ShoppingCart,
   UserPlus,
   Search,
   X,
@@ -486,81 +484,54 @@ export default function PreOrdersPage() {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
-      <PdaHeader />
+      <PdaHeader
+        bottomBar={
+          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("new")}
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+                activeTab === "new"
+                  ? "bg-white text-[#004a99] shadow-2xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{isAr ? "طلبية زبون" : "Nouvelle"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("list")}
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+                activeTab === "list"
+                  ? "bg-white text-emerald-700 shadow-2xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>
+                {isAr ? "السجل" : "Carnet"} ({savedPreOrders.length})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("jplus1")}
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+                activeTab === "jplus1"
+                  ? "bg-white text-indigo-700 shadow-2xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Truck className="w-3.5 h-3.5" />
+              <span>{isAr ? "حمولة الغد J+1" : "Camion J+1"}</span>
+            </button>
+          </div>
+        }
+      />
       <main className="flex-1 p-3.5 pb-20">
         <div className="mx-auto max-w-lg space-y-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm font-semibold text-zinc-600 hover:text-zinc-900"
-          >
-            <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-            {t("back")}
-          </button>
-
-          {/* Header & 3-Tab Switcher */}
-          <div className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-xs space-y-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-100 text-blue-700">
-                <ShoppingCart className="h-5 w-5" />
-              </div>
-              <div>
-                <h1 className="text-base font-bold text-zinc-900">
-                  {isAr
-                    ? "الطلبيات المسبقة وطلب شحن الغد (J+1)"
-                    : "Pré-commandes & Chargement J+1"}
-                </h1>
-                <p className="text-[11px] text-zinc-500">
-                  {isAr
-                    ? "تسجيل طلبيات الزبائن وتحويلها إلى BL أو إرسال حمولة الغد للمستودع"
-                    : "Carnet de commandes clients et préparation du chargement camion J+1"}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-1.5 bg-zinc-100 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setActiveTab("new")}
-                className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
-                  activeTab === "new"
-                    ? "bg-white text-blue-700 shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900"
-                }`}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{isAr ? "طلبية زبون" : "Nouvelle"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("list")}
-                className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
-                  activeTab === "list"
-                    ? "bg-white text-emerald-700 shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900"
-                }`}
-              >
-                <ClipboardList className="w-3.5 h-3.5" />
-                <span>
-                  {isAr ? "السجل" : "Carnet"} ({savedPreOrders.length})
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("jplus1")}
-                className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
-                  activeTab === "jplus1"
-                    ? "bg-white text-indigo-700 shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900"
-                }`}
-              >
-                <Truck className="w-3.5 h-3.5" />
-                <span>{isAr ? "حمولة الغد J+1" : "Camion J+1"}</span>
-              </button>
-            </div>
-          </div>
 
           {/* TAB 1: New Client Pre-Order */}
           {activeTab === "new" && (

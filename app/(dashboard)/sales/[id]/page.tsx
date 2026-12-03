@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { ArrowRight, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
+import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
@@ -178,9 +179,12 @@ export default function SaleDetailPage({ params }: { params: { id: string } }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background" dir="rtl">
-        <div className="text-center">
-          <div className="mb-4 text-lg font-medium text-foreground">جاري التحميل...</div>
+      <div className="min-h-screen flex flex-col bg-background" dir="rtl">
+        <PdaHeader maxWidthClass="max-w-6xl" backHref="/sales" />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <div className="mb-4 text-lg font-medium text-foreground">جاري التحميل...</div>
+          </div>
         </div>
       </div>
     );
@@ -188,12 +192,15 @@ export default function SaleDetailPage({ params }: { params: { id: string } }) {
 
   if (!sale) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background" dir="rtl">
-        <div className="text-center">
-          <div className="mb-4 text-lg font-medium text-foreground">الفاتورة غير موجودة</div>
-          <Link href="/sales">
-            <Button>العودة إلى المبيعات</Button>
-          </Link>
+      <div className="min-h-screen flex flex-col bg-background" dir="rtl">
+        <PdaHeader maxWidthClass="max-w-6xl" backHref="/sales" />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <div className="mb-4 text-lg font-medium text-foreground">الفاتورة غير موجودة</div>
+            <Link href="/sales">
+              <Button>العودة إلى المبيعات</Button>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -203,26 +210,24 @@ export default function SaleDetailPage({ params }: { params: { id: string } }) {
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      <div className="mx-auto max-w-6xl p-4 md:p-8">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/sales"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800"
+      <PdaHeader
+        title={`Facture ${sale.invoice_number}`}
+        maxWidthClass="max-w-6xl"
+        backHref="/sales"
+        actions={
+          invoiceData ? (
+            <button
+              type="button"
+              onClick={handlePrint}
+              className={POS_HEADER_ICON_BTN_CLASS}
+              title="طباعة"
             >
-              <ArrowRight className="h-5 w-5" />
-            </Link>
-            <h1 className="text-2xl font-bold text-foreground">
-              تفاصيل الفاتورة {sale.invoice_number}
-            </h1>
-          </div>
-          {invoiceData && (
-            <Button onClick={handlePrint} className="gap-2">
               <Printer className="h-4 w-4" />
-              طباعة
-            </Button>
-          )}
-        </div>
+            </button>
+          ) : undefined
+        }
+      />
+      <div className="mx-auto max-w-6xl p-4 md:p-8">
 
         <Card>
           <CardHeader>

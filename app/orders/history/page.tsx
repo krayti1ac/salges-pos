@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, FileSearch, RefreshCw } from "lucide-react";
-import PdaHeader from "@/components/layout/PdaHeader";
+import { RefreshCw } from "lucide-react";
+import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import DateRangeFilter from "@/components/common/DateRangeFilter";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getPreOrders } from "@/lib/actions/operations";
@@ -24,7 +23,6 @@ interface PreOrder {
 }
 
 export default function OrdersHistoryPage() {
-  const router = useRouter();
   const { t, language } = useLanguage();
   const isAr = language === "ar";
   const [orders, setOrders] = useState<PreOrder[]>([]);
@@ -84,30 +82,20 @@ export default function OrdersHistoryPage() {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
-      <PdaHeader />
+      <PdaHeader
+        actions={
+          <button
+            type="button"
+            onClick={() => void loadOrders()}
+            className={POS_HEADER_ICON_BTN_CLASS}
+            title={isAr ? "تحديث" : "Actualiser"}
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
+        }
+      />
       <main className="flex-1 p-4">
         <div className="mx-auto max-w-lg space-y-3">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="flex items-center gap-1 text-sm font-semibold text-zinc-600 hover:text-zinc-900 cursor-pointer"
-            >
-              <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-              {t("back")}
-            </button>
-            <div className="flex items-center gap-2">
-              <FileSearch className="h-5 w-5 text-blue-600" />
-              <h1 className="text-base font-bold text-zinc-900">{t("ordersReview")}</h1>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadOrders()}
-              className="flex items-center gap-1 rounded-xl bg-blue-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-            </button>
-          </div>
 
           <DateRangeFilter
             startDate={startDate}

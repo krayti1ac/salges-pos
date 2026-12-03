@@ -3,8 +3,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  ArrowRightLeft,
   Truck,
   Package,
   Printer,
@@ -309,32 +307,6 @@ export default function NewTransferPage() {
       <PdaHeader />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm font-semibold text-zinc-600 hover:text-zinc-900"
-          >
-            <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-            {t("back")}
-          </button>
-
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-orange-100 text-orange-600">
-              <ArrowRightLeft className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold text-zinc-900">
-                {isAr
-                  ? "إمداد وتحويل بين الشاحنات (Dépannage)"
-                  : "Dépannage & Transfert Inter-Camions"}
-              </h1>
-              <p className="text-[11px] text-zinc-500">
-                {isAr
-                  ? "تسليم أو استلام بضاعة بين بائعين في الميدان أو مع شاحنة التموين"
-                  : "Cession ou réception de stock entre vendeurs en tournée"}
-              </p>
-            </div>
-          </div>
 
           <form onSubmit={(e) => handleSubmit(e, false)} className="space-y-3">
             {/* Direction Selector */}

@@ -132,7 +132,7 @@
   color: #f1f5f9 !important;
 }
 
-.dark header {
+.dark header:not([data-pos-unified-header]) {
   background-color: #0e1526 !important;
   border-bottom-color: #1e293b !important;
 }

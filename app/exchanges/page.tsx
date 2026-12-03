@@ -3,16 +3,15 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   RefreshCw,
   AlertTriangle,
   ShieldAlert,
   CheckCircle2,
   Calendar,
-  PackageX,
   Lock,
   History,
 } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -482,31 +481,7 @@ export default function ExchangesPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100">
-      {/* Top Bar */}
-      <div className="sticky top-0 z-50 flex items-center justify-between bg-[#1e3a8a] px-4 py-3 text-white shadow-sm">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <h1 className="text-sm font-bold leading-tight">
-              {isAr
-                ? "إدارة التبديل والتوالف (Change / Avaries)"
-                : "Gestion du Change & Avaries Danone"}
-            </h1>
-            <p className="text-[11px] text-blue-200">
-              {isAr
-                ? "مراقبة سقف التبديل اليومي وتاريخ الصلاحية DLC"
-                : "Contrôle du quota journalier & DLC"}
-            </p>
-          </div>
-        </div>
-        <PackageX className="h-5 w-5 text-amber-300" />
-      </div>
+      <PdaHeader />
 
       <main className="flex-1 overflow-auto p-3.5">
         <div className="mx-auto max-w-lg space-y-4">

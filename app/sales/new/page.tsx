@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
   Search,
   Eye,
   LayoutGrid,
@@ -57,6 +56,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { formatAmount, formatPhone } from "@/lib/utils";
@@ -2613,37 +2613,30 @@ function VenteClientInner() {
   if (view === "location") {
     return (
       <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
-        {/* Header */}
-        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-zinc-200/80 shadow-sm">
-          <div className="max-w-md mx-auto w-full px-4 py-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center shadow-lg">
-                  <MapPin className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-lg font-bold text-zinc-900">
-                    {isAr ? "تحديد موقع البيع" : "Localisation de Vente"}
-                  </h1>
-                  <p className="text-xs text-zinc-500">
-                    {isAr ? "اختر الزبون عبر أحد الخيارات الثلاثة" : "Choisissez le client via l'une des trois options"}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setView("clients");
-                  setShowNearbyList(true);
-                }}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 cursor-pointer"
-                title={isAr ? "اختيار يدوي" : "Choix manuel"}
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-        </header>
+        <PdaHeader
+          title={isAr ? "تحديد موقع البيع" : "Localisation de Vente"}
+          subtitle={
+            isAr
+              ? "اختر الزبون عبر أحد الخيارات الثلاثة"
+              : "Choisissez le client via l'une des trois options"
+          }
+          code="GPS"
+          backHref="/"
+          maxWidthClass="max-w-md"
+          actions={
+            <button
+              type="button"
+              onClick={() => {
+                setView("clients");
+                setShowNearbyList(true);
+              }}
+              className={POS_HEADER_ICON_BTN_CLASS}
+              title={isAr ? "اختيار يدوي" : "Choix manuel"}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          }
+        />
 
         {/* Main Content - 3 options indépendantes */}
         <main className="flex-1 overflow-auto p-4 max-w-md mx-auto w-full space-y-4">
@@ -2850,17 +2843,17 @@ function VenteClientInner() {
   if (view === "clients") {
     return (
       <div dir="ltr" className="flex min-h-screen flex-col bg-[#eef1f4]">
-        <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0">
-          {/* Top White Bar with Back Arrow, Refresh & Green Storefront Icon */}
-          <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-4 py-2.5 border-b border-zinc-200/80 shadow-2xs">
-            <button
-              type="button"
-              onClick={() => setView("catalog")}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer"
-              title={isAr ? "رجوع" : "Retour"}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
+        <PdaHeader
+          title={isAr ? "اختيار الزبون" : "Sélection du Client"}
+          subtitle={
+            isAr
+              ? `${clientsList.length} زبون نشط`
+              : `${clientsList.length} clients actifs`
+          }
+          code="CLI"
+          onBack={() => setView("catalog")}
+          maxWidthClass="max-w-md"
+          actions={
             <button
               type="button"
               onClick={() => {
@@ -2874,20 +2867,14 @@ function VenteClientInner() {
                 toast.success(isAr ? "تم تحديث بيانات الزبائن" : "Données clients actualisées");
               }}
               disabled={loadingClients}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition"
+              className={POS_HEADER_ICON_BTN_CLASS}
               title={isAr ? "تحديث قائمة الزبائن" : "Actualiser liste clients"}
             >
-              <RefreshCw className="h-5 w-5" />
+              <RefreshCw className={`h-4 w-4 ${loadingClients ? "animate-spin" : ""}`} />
             </button>
-            <button
-              type="button"
-              onClick={() => router.push("/")}
-              className="flex h-8 w-8 items-center justify-center text-[#1aa61a] cursor-pointer"
-              title="SALGES"
-            >
-              <Landmark className="h-5 w-5 stroke-[2.2]" />
-            </button>
-          </header>
+          }
+        />
+        <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0">
 
           {/* Search & Sector Filter Area (Matches Photo 4 / media_1792861246477_bc5e66fa.jpg) */}
           <div className="p-2.5 space-y-2 bg-[#eef1f4]">
@@ -3119,21 +3106,14 @@ function VenteClientInner() {
   if (view === "checkout") {
     return (
       <div dir="ltr" className="flex min-h-screen flex-col bg-[#f2f4f7]">
+        <PdaHeader
+          title={isAr ? "سلة المشتريات" : "Panier & Validation"}
+          subtitle={hasSelectedClient ? client.name : undefined}
+          code="BL"
+          onBack={() => setView("catalog")}
+          maxWidthClass="max-w-md"
+        />
         <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0 bg-white">
-          <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setView("catalog")}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 cursor-pointer"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </button>
-              <h2 className="text-base font-bold text-zinc-900">
-                {isAr ? "سلة المشتريات" : "Panier"}
-              </h2>
-            </div>
-          </div>
 
           <div className="flex-1 space-y-2 overflow-auto p-3">
             {cart.map((line) => {
@@ -3922,24 +3902,13 @@ function VenteClientInner() {
   /* ================================================================== */
   return (
     <div dir="ltr" className="flex h-screen flex-col bg-[#f2f4f7]">
+      <PdaHeader
+        title={isAr ? "بيع للزبون" : "Vente Client"}
+        subtitle={hasSelectedClient ? `${client.name} (#${client.code})` : undefined}
+        backHref="/"
+        maxWidthClass="max-w-md"
+      />
       <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0 bg-[#f2f4f7] relative">
-        {/* ========== TOP TITLE BAR: "Vente Client" ========== */}
-        <header className="shrink-0 bg-white px-4 py-3 border-b border-zinc-200/80 flex items-center justify-between">
-          <div
-            onClick={() => router.push("/")}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer"
-            title={isAr ? "رجوع" : "Retour"}
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </div>
-          <div
-            className="flex items-center gap-2 cursor-pointer"
-          >
-            <h1 className="text-lg font-bold text-zinc-700">
-              {isAr ? "بيع للزبون" : "Vente Client"}
-            </h1>
-          </div>
-        </header>
 
         {/* ========== CLIENT BAR + FILTER BAR ========== */}
         <div className="shrink-0 px-2.5 pt-2.5 pb-1.5 space-y-2 bg-[#f2f4f7]">

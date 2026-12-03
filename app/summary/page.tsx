@@ -1,9 +1,8 @@
 "use client"
 
 import { useEffect, useState, useMemo, useCallback } from "react"
-import { useRouter } from "next/navigation"
-import { ArrowLeft, Printer, RefreshCw, Calendar, DollarSign, AlertCircle, CheckCircle2, PackageCheck, Coins, Boxes, Trophy, Target } from "lucide-react"
-import PdaHeader from "@/components/layout/PdaHeader"
+import { Printer, RefreshCw, DollarSign, AlertCircle, CheckCircle2, PackageCheck, Coins, Boxes, Trophy, Target } from "lucide-react"
+import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader"
 import { useLanguage } from "@/lib/context/LanguageContext"
 import { useSeller } from "@/lib/context/SellerContext"
 import { getSalesHistory } from "@/lib/actions/sales"
@@ -78,7 +77,6 @@ const StatCard = ({
 }
 
 export default function SummaryPage() {
-  const router = useRouter()
   const { language } = useLanguage()
   const isAr = language === "ar"
   const { seller, agency, isAuthenticated } = useSeller()
@@ -399,36 +397,21 @@ export default function SummaryPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100" dir={isAr ? "rtl" : "ltr"}>
-      <PdaHeader />
+      <PdaHeader
+        actions={
+          <button
+            type="button"
+            onClick={fetchData}
+            disabled={loading}
+            className={POS_HEADER_ICON_BTN_CLASS}
+            title={isAr ? "تحديث" : "Actualiser"}
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
+        }
+      />
       <main className="flex-1 p-3">
         <div className="mx-auto max-w-lg space-y-4 pb-12">
-          {/* Top Bar */}
-          <div className="flex items-center justify-between rounded-xl bg-white p-3 shadow-sm border border-zinc-200">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="flex items-center gap-1.5 text-sm font-semibold text-zinc-600 hover:text-zinc-900"
-            >
-              <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-              <span>{isAr ? "رجوع" : "Retour"}</span>
-            </button>
-            <div className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-blue-600" />
-              <h1 className="text-base font-bold text-zinc-900">
-                {isAr ? "إغلاق اليومية" : "Clôture Journalière"}
-              </h1>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={fetchData}
-              disabled={loading}
-              className="h-8 w-8 text-blue-600"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            </Button>
-          </div>
 
           {/* Date Selector */}
           <div className="rounded-xl bg-white p-3 shadow-sm border border-zinc-200 flex items-center justify-between gap-3">

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import Link from "next/link";
-import { RotateCcw, ArrowLeft } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { toast } from "sonner";
 import { createReturn } from "@/lib/actions/operations";
 import { getProductsForSelect } from "@/lib/actions/inventory";
@@ -178,19 +177,8 @@ export default function ReturnsPage() {
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
+      <PdaHeader maxWidthClass="max-w-6xl" />
       <div className="mx-auto max-w-2xl p-4 md:p-8">
-        <div className="mb-6 flex items-center gap-4">
-          <Link
-            href="/"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <div className="flex items-center gap-3">
-            <RotateCcw className="h-8 w-8" />
-            <h1 className="text-2xl font-bold text-foreground">إرجاع منتجات</h1>
-          </div>
-        </div>
 
         <form
           onSubmit={handleSubmit}

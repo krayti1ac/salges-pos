@@ -3,9 +3,7 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   RefreshCw,
-  Wallet,
   Printer,
   Share2,
   CheckCircle2,
@@ -15,6 +13,7 @@ import {
   UserCheck,
   Search,
 } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -282,61 +281,36 @@ export default function CaissePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100">
-      {/* Header */}
-      <div className="sticky top-0 z-50 bg-[#1e3a8a] px-4 py-3 text-white shadow-md">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <PdaHeader
+        bottomBar={
+          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-2 gap-1.5">
             <button
               type="button"
-              onClick={() => router.back()}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition"
+              onClick={() => setActiveTab("RECOUVREMENT")}
+              className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                activeTab === "RECOUVREMENT"
+                  ? "bg-white text-[#004a99] shadow-xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
             >
-              <ArrowLeft className="h-4 w-4" />
+              {isAr ? "💳 تحصيل دفعة زبون" : "💳 Encaissement Client"}
             </button>
-            <div>
-              <h1 className="text-sm font-bold leading-tight">
-                {isAr
-                  ? "الصندوق وتحصيل الديون (Caisse & Recouvrement)"
-                  : "Caisse & Recouvrement Clients"}
-              </h1>
-              <p className="text-[11px] text-blue-200">
-                {isAr
-                  ? "إصدار وصل استلام دفعة حراري 58mm وكشف حساب الزبون"
-                  : "Quittance thermique 58mm & Relevé de compte"}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("JOURNAL")}
+              className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                activeTab === "JOURNAL"
+                  ? "bg-white text-[#004a99] shadow-xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              {isAr
+                ? `📜 سجل الوصولات (${quittances.length})`
+                : `📜 Journal & Quittances (${quittances.length})`}
+            </button>
           </div>
-          <Wallet className="h-5 w-5 text-emerald-300" />
-        </div>
-
-        {/* Mode Switch Tabs */}
-        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-blue-950/60 p-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab("RECOUVREMENT")}
-            className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              activeTab === "RECOUVREMENT"
-                ? "bg-white text-[#1e3a8a] shadow-xs"
-                : "text-blue-200 hover:text-white"
-            }`}
-          >
-            {isAr ? "💳 تحصيل دفعة زبون" : "💳 Encaissement Client"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("JOURNAL")}
-            className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              activeTab === "JOURNAL"
-                ? "bg-white text-[#1e3a8a] shadow-xs"
-                : "text-blue-200 hover:text-white"
-            }`}
-          >
-            {isAr
-              ? `📜 سجل الوصولات (${quittances.length})`
-              : `📜 Journal & Quittances (${quittances.length})`}
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       <main className="flex-1 overflow-auto p-3.5">
         <div className="mx-auto max-w-lg space-y-4">

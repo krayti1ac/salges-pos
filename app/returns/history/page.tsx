@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import DateRangeFilter from "@/components/common/DateRangeFilter";
@@ -34,7 +34,6 @@ type ReturnRecord = {
 }
 
 export default function ReturnsHistoryPage() {
-  const router = useRouter();
   const { seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
@@ -94,29 +93,18 @@ export default function ReturnsHistoryPage() {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
-      <div className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900 cursor-pointer"
-          >
-            <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-          </button>
-          <h1 className="text-base font-bold text-zinc-900">
-            {isAr ? "مراجعة الإرجاعات" : "C.Avoirs"}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
+      <PdaHeader
+        actions={
           <button
             type="button"
             onClick={() => void loadReturns()}
-            className="flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-sky-700 cursor-pointer"
+            className={POS_HEADER_ICON_BTN_CLASS}
+            title={isAr ? "تحديث" : "Actualiser"}
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <main className="flex-1 overflow-auto p-4">
         <div className="mx-auto max-w-lg space-y-3">

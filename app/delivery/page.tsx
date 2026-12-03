@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Truck, CheckCircle2, X } from "lucide-react";
+import { Truck, CheckCircle2, X } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -41,7 +40,6 @@ interface ProductOption {
 }
 
 export default function DeliveryPage() {
-  const router = useRouter();
   const { t, language } = useLanguage();
   const isAr = language === "ar";
   const { seller, isAuthenticated } = useSeller();
@@ -161,23 +159,13 @@ export default function DeliveryPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100">
-      <PdaHeader />
+      <PdaHeader
+        title={selectedOrder ? selectedOrder.client_name : undefined}
+        subtitle={selectedOrder ? formatDate(selectedOrder.created_at) : undefined}
+        onBack={selectedOrder ? () => setSelectedOrder(null) : undefined}
+      />
       <main className="flex-1 p-4">
         <div className="mx-auto max-w-lg">
-          <div className="mb-4 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {t("back")}
-            </button>
-            <div className="flex items-center gap-2">
-              <Truck className="h-5 w-5 text-green-600" />
-              <h1 className="text-lg font-bold text-zinc-900">{t("delivery")}</h1>
-            </div>
-          </div>
 
           {!selectedOrder ? (
             <>

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ArrowRight, FileSearch, Calendar, User, Eye } from "lucide-react";
+import { Search, Calendar, User, Eye } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -155,19 +155,8 @@ export default function SalesPage() {
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
+      <PdaHeader maxWidthClass="max-w-6xl" />
       <div className="mx-auto max-w-6xl p-4 md:p-8">
-        <div className="mb-6 flex items-center gap-4">
-          <Link
-            href="/"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800"
-          >
-            <ArrowRight className="h-5 w-5" />
-          </Link>
-          <div className="flex items-center gap-3">
-            <FileSearch className="h-8 w-8" />
-            <h1 className="text-2xl font-bold text-foreground">مراجعة المبيعات</h1>
-          </div>
-        </div>
 
         <Card className="mb-6">
           <CardHeader>

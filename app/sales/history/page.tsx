@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   RefreshCw,
   Printer,
   X,
@@ -15,7 +13,7 @@ import {
   Receipt,
 } from "lucide-react";
 import { toast } from "sonner";
-import PdaHeader from "@/components/layout/PdaHeader";
+import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import { getSalesHistory } from "@/lib/actions/sales";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -77,7 +75,6 @@ const CANCELLED_BL_KEY = "salges_cancelled_bls_v1";
 const SUPERVISOR_PINS = ["2026", "1050", "9999"];
 
 export default function SalesHistoryPage() {
-  const router = useRouter();
   const { seller, agency, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
@@ -373,43 +370,30 @@ export default function SalesHistoryPage() {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
-      <PdaHeader />
+      <PdaHeader
+        subtitle={`${filteredSales.length} ${isAr ? "فاتورة" : "factures"}`}
+        actions={
+          <button
+            type="button"
+            onClick={loadSales}
+            className={POS_HEADER_ICON_BTN_CLASS}
+            title={isAr ? "تحديث" : "Actualiser"}
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
+        }
+      />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="flex items-center gap-1 text-sm font-semibold text-zinc-600 hover:text-zinc-900"
-            >
-              <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-              <span>{isAr ? "رجوع" : "Retour"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={loadSales}
-              className="flex items-center gap-1.5 rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-sky-700 cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>{isAr ? "تحديث" : "Actualiser"}</span>
-            </button>
-          </div>
-
-          {/* Summary Header Card */}
-          <div className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-xs flex items-center justify-between">
+          {/* Summary KPI Card */}
+          <div className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-xs flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="p-2 rounded-xl bg-sky-100 text-sky-700">
-                <Receipt className="w-5 h-5" />
+                <Receipt className="w-4 h-4" />
               </div>
-              <div>
-                <h1 className="text-base font-bold text-zinc-900">
-                  {isAr ? "سجل الفواتير ونسخ الوصولات" : "Rapport BLs & Duplicata"}
-                </h1>
-                <p className="text-[11px] text-zinc-500">
-                  {filteredSales.length} {isAr ? "فاتورة" : "factures"}
-                </p>
-              </div>
+              <span className="text-xs font-bold text-zinc-700">
+                {filteredSales.length} {isAr ? "فاتورة" : "factures"}
+              </span>
             </div>
             <div className="text-right">
               <span className="text-[10px] text-zinc-400 font-bold block">

@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 import { ClientDetailData } from "@/types";
 import AccountStatementPrint from "@/components/client-account-statement-print";
 import PaymentForm from "@/components/client-payment-form";
-import { ArrowLeft, User, Phone, MapPin, Building2, FileText, DollarSign, Receipt, History } from "lucide-react";
-import Link from "next/link";
+import { User, Phone, MapPin, Building2, FileText, DollarSign, Receipt, History } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { formatAmount, formatPhone } from "@/lib/utils";
 
 async function getClientData(id: string): Promise<ClientDetailData | null> {
@@ -60,17 +60,9 @@ export default function ClientDetailPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background p-4 md:p-8" dir="rtl">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-6 flex items-center gap-4">
-            <Link
-              href="/"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-            <h1 className="text-2xl font-bold text-foreground">تفاصيل العميل</h1>
-          </div>
+      <div className="min-h-screen bg-background" dir="rtl">
+        <PdaHeader maxWidthClass="max-w-6xl" />
+        <div className="mx-auto max-w-4xl p-4 md:p-8">
           <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
             <p className="text-zinc-500 dark:text-zinc-400">جاري التحميل...</p>
           </div>
@@ -81,17 +73,9 @@ export default function ClientDetailPage({
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-background p-4 md:p-8" dir="rtl">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-6 flex items-center gap-4">
-            <Link
-              href="/"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-            <h1 className="text-2xl font-bold text-foreground">تفاصيل العميل</h1>
-          </div>
+      <div className="min-h-screen bg-background" dir="rtl">
+        <PdaHeader maxWidthClass="max-w-6xl" />
+        <div className="mx-auto max-w-4xl p-4 md:p-8">
           <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
             <p className="text-zinc-500 dark:text-zinc-400">{error || "العميل غير موجود"}</p>
           </div>
@@ -125,20 +109,9 @@ export default function ClientDetailPage({
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8" dir="rtl">
-      <div className="mx-auto max-w-4xl">
-        <div className="mb-6 flex items-center gap-4">
-          <Link
-            href="/"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <User className="h-6 w-6" />
-            {client.name}
-          </h1>
-        </div>
+    <div className="min-h-screen bg-background" dir="rtl">
+      <PdaHeader title={client.name} maxWidthClass="max-w-6xl" />
+      <div className="mx-auto max-w-4xl p-4 md:p-8">
 
         <div className="grid gap-6 md:grid-cols-2">
           <div className="rounded-lg border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Plus, ArrowRightLeft, Printer } from "lucide-react";
-import PdaHeader from "@/components/layout/PdaHeader";
+import { Plus, Printer } from "lucide-react";
+import PdaHeader, { POS_HEADER_PILL_BTN_CLASS } from "@/components/layout/PdaHeader";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { useSeller } from "@/lib/context/SellerContext";
 import { getTransfers } from "@/lib/actions/operations";
@@ -93,43 +93,21 @@ export default function TransfersPage() {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
-      <PdaHeader />
+      <PdaHeader
+        subtitle={`${transfers.length} ${isAr ? "عملية تحويل" : "opérations"}`}
+        actions={
+          <button
+            type="button"
+            onClick={() => router.push("/transfers/new")}
+            className={POS_HEADER_PILL_BTN_CLASS}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{isAr ? "جديد" : "Nouveau"}</span>
+          </button>
+        }
+      />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="flex items-center gap-1 text-sm font-semibold text-zinc-600 hover:text-zinc-900"
-            >
-              <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-              {t("back")}
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push("/transfers/new")}
-              className="flex items-center gap-1 rounded-xl bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-orange-700 cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              {isAr ? "تحويل بيني جديد" : t("newTransfer")}
-            </button>
-          </div>
-
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-orange-100 text-orange-600">
-              <ArrowRightLeft className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold text-zinc-900">
-                {isAr
-                  ? "سجل التحويلات والإمداد بين الشاحنات"
-                  : "Historique des Transferts Inter-Camions"}
-              </h1>
-              <p className="text-[11px] text-zinc-500">
-                {transfers.length} {isAr ? "عملية تحويل" : "opérations"}
-              </p>
-            </div>
-          </div>
 
           {loading ? (
             <div className="py-12 text-center text-sm text-zinc-500">

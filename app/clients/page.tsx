@@ -7,7 +7,6 @@ import {
   MapPin,
   Image as ImageIcon,
   Landmark,
-  ArrowLeft,
   CheckCircle2,
   AlertTriangle,
   Calendar,
@@ -36,6 +35,7 @@ import {
   getWhatsAppUrl,
 } from "@/lib/whatsapp";
 import { formatPhone } from "@/lib/utils";
+import PdaHeader, { POS_HEADER_PILL_BTN_CLASS } from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import {
@@ -808,105 +808,104 @@ function ClientsContent() {
       className="min-h-screen bg-[#c8d0d8] text-zinc-900 font-sans flex flex-col justify-between"
     >
       <div className="flex-1 flex flex-col">
-        {/* Top Header */}
-        <div className="sticky top-0 z-20 bg-[#0059b3] text-white shadow-md">
-          <div className="p-3 flex items-center justify-between">
+        <PdaHeader
+          title={
+            activeFilter === "TODAY"
+              ? isAr
+                ? "جولة اليوم والتوجيه (GPS)"
+                : "Tournée du jour (GPS)"
+              : undefined
+          }
+          subtitle={`${agency?.name || "Agence"} — ${seller?.seller_code || "Vendeur"}`}
+          backHref="/"
+          actions={
             <button
-              onClick={() => router.push("/")}
-              className="p-1.5 -ml-1 text-white/90 hover:text-white rounded-lg active:bg-white/10"
-              title={isAr ? "رجوع" : "Retour"}
-            >
-              <ArrowLeft className={`h-6 w-6 ${isAr ? "rotate-180" : ""}`} />
-            </button>
-            <div className="text-center">
-              <h1 className="text-base font-bold tracking-wide">
-                {isAr ? "قائمة الزبناء والتوجيه (GPS)" : "Clients & Tournée (GPS)"}
-              </h1>
-              <span className="text-[11px] text-sky-200">
-                {agency?.name || "Agence"} — {seller?.full_name || seller?.seller_code || "Vendeur"}
-              </span>
-            </div>
-            <button
+              type="button"
               onClick={() => router.push("/clients/new")}
-              className="text-xs font-bold bg-white text-[#0059b3] px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-sky-50 active:scale-95"
+              className={POS_HEADER_PILL_BTN_CLASS}
             >
               + {isAr ? "جديد" : "Nouveau"}
             </button>
-          </div>
+          }
+          bottomBar={
+            <div className="max-w-lg mx-auto w-full grid grid-cols-5 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setActiveFilter("ALL")}
+                className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
+                  activeFilter === "ALL"
+                    ? "bg-white text-[#0059b3] font-bold shadow-xs"
+                    : "text-white/80 hover:bg-white/10"
+                }`}
+              >
+                <span>{isAr ? "الكل" : "Tous"}</span>
+                <span className="text-[10px] opacity-80">({counters.all})</span>
+              </button>
 
-          {/* Visit Status & Shop Status Filter Tabs */}
-          <div className="grid grid-cols-5 bg-[#004a99] text-xs font-medium border-t border-sky-700/50">
-            <button
-              onClick={() => setActiveFilter("ALL")}
-              className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 ${
-                activeFilter === "ALL"
-                  ? "bg-white text-[#0059b3] font-bold shadow-xs"
-                  : "text-white/80 hover:bg-white/10"
-              }`}
-            >
-              <span>{isAr ? "الكل" : "Tous"}</span>
-              <span className="text-[10px] opacity-80">({counters.all})</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveFilter("TODAY")}
+                className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 relative cursor-pointer ${
+                  activeFilter === "TODAY"
+                    ? "bg-white text-amber-700 font-bold shadow-xs"
+                    : "text-white/80 hover:bg-white/10"
+                }`}
+              >
+                <span className="flex items-center gap-1">
+                  <span>{isAr ? "اليوم" : "Aujourd'hui"}</span>
+                  {counters.today > 0 && (
+                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                  )}
+                </span>
+                <span className="text-[10px] font-bold">({counters.today})</span>
+              </button>
 
-            <button
-              onClick={() => setActiveFilter("TODAY")}
-              className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 relative ${
-                activeFilter === "TODAY"
-                  ? "bg-white text-amber-700 font-bold shadow-xs"
-                  : "text-white/80 hover:bg-white/10"
-              }`}
-            >
-              <span className="flex items-center gap-1">
-                <span>{isAr ? "اليوم" : "Aujourd'hui"}</span>
-                {counters.today > 0 && (
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                )}
-              </span>
-              <span className="text-[10px] font-bold">({counters.today})</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveFilter("OVERDUE")}
+                className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
+                  activeFilter === "OVERDUE"
+                    ? "bg-white text-red-600 font-bold shadow-xs"
+                    : "text-white/80 hover:bg-white/10"
+                }`}
+              >
+                <span className="flex items-center gap-1">
+                  <span>{isAr ? "متأخر" : "En retard"}</span>
+                  {counters.overdue > 0 && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                  )}
+                </span>
+                <span className="text-[10px] font-bold">({counters.overdue})</span>
+              </button>
 
-            <button
-              onClick={() => setActiveFilter("OVERDUE")}
-              className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 ${
-                activeFilter === "OVERDUE"
-                  ? "bg-white text-red-600 font-bold shadow-xs"
-                  : "text-white/80 hover:bg-white/10"
-              }`}
-            >
-              <span className="flex items-center gap-1">
-                <span>{isAr ? "متأخر" : "En retard"}</span>
-                {counters.overdue > 0 && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
-                )}
-              </span>
-              <span className="text-[10px] font-bold">({counters.overdue})</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveFilter("VISITED")}
+                className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
+                  activeFilter === "VISITED"
+                    ? "bg-white text-emerald-700 font-bold shadow-xs"
+                    : "text-white/80 hover:bg-white/10"
+                }`}
+              >
+                <span>{isAr ? "تمت زيارتهم" : "Visités"}</span>
+                <span className="text-[10px] font-bold">({counters.visited})</span>
+              </button>
 
-            <button
-              onClick={() => setActiveFilter("VISITED")}
-              className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 ${
-                activeFilter === "VISITED"
-                  ? "bg-white text-emerald-700 font-bold shadow-xs"
-                  : "text-white/80 hover:bg-white/10"
-              }`}
-            >
-              <span>{isAr ? "تمت زيارتهم" : "Visités"}</span>
-              <span className="text-[10px] font-bold">({counters.visited})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveFilter("CLOSED")}
-              className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 ${
-                activeFilter === "CLOSED"
-                  ? "bg-white text-rose-700 font-bold shadow-xs"
-                  : "text-white/80 hover:bg-white/10"
-              }`}
-            >
-              <span>{isAr ? "مغلق" : "Fermés"}</span>
-              <span className="text-[10px] font-bold">({counters.closed})</span>
-            </button>
-          </div>
-        </div>
+              <button
+                type="button"
+                onClick={() => setActiveFilter("CLOSED")}
+                className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
+                  activeFilter === "CLOSED"
+                    ? "bg-white text-rose-700 font-bold shadow-xs"
+                    : "text-white/80 hover:bg-white/10"
+                }`}
+              >
+                <span>{isAr ? "مغلق" : "Fermés"}</span>
+                <span className="text-[10px] font-bold">({counters.closed})</span>
+              </button>
+            </div>
+          }
+        />
 
         {/* Search & Sector Filter Area */}
         <div className="p-2.5 space-y-2 bg-[#eef1f4]">

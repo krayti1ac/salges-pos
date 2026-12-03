@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getExchanges } from "@/lib/actions/operations";
@@ -32,7 +31,6 @@ type ExchangeWithDetails = {
 }
 
 export default function StockChangePage() {
-  const router = useRouter();
   const { seller, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
@@ -77,21 +75,8 @@ export default function StockChangePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-100">
-      <div className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900 cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <h1 className="text-base font-bold text-zinc-900">
-            {isAr ? "مخزون التبديلات والتوالف" : "Stock Change"}
-          </h1>
-        </div>
-      </div>
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
+      <PdaHeader />
 
       <main className="flex-1 overflow-auto p-4">
         <div className="mx-auto max-w-lg">

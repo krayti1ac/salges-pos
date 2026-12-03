@@ -1,15 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   Wifi,
   Printer,
   ChevronRight,
   Info,
   CheckCircle2,
 } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getAgenciesForLogin } from "@/lib/actions/clients";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
@@ -44,7 +43,6 @@ const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
 };
 
 export default function MobileSettingsPage() {
-  const router = useRouter();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -174,22 +172,13 @@ export default function MobileSettingsPage() {
   if (subView === "printer") {
     return (
       <div dir="ltr" className="min-h-screen bg-white flex flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-4 py-3.5 border-b border-zinc-100">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setSubView("main")}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-900 hover:bg-zinc-100 active:scale-95 transition"
-              aria-label={isAr ? "رجوع" : "Retour"}
-            >
-              <ArrowLeft className="h-6 w-6" />
-            </button>
-            <h1 className="text-lg font-bold text-zinc-900">
-              {isAr ? "إعدادات الطابعة" : "Imprimante"}
-            </h1>
-          </div>
-        </header>
+        <PdaHeader
+          title={isAr ? "إعدادات الطابعة" : "Imprimante"}
+          subtitle={printerConfig.printerModel}
+          code="IMP"
+          onBack={() => setSubView("main")}
+          maxWidthClass="max-w-md"
+        />
 
         {/* Printer Form Body */}
         <main className="flex-1 w-full max-w-md mx-auto pt-2 pb-8 space-y-2.5">
@@ -483,22 +472,7 @@ export default function MobileSettingsPage() {
   // ============================================================================
   return (
     <div dir="ltr" className="min-h-screen bg-[#f4f6f9] flex flex-col">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 flex items-center justify-between bg-[#f4f6f9] px-4 py-3.5">
-        <div className="flex items-center gap-5">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-900 hover:bg-zinc-200/70 active:scale-95 transition cursor-pointer"
-            aria-label="Retour"
-          >
-            <ArrowLeft className="h-6 w-6" />
-          </button>
-          <h1 className="text-xl font-bold text-zinc-900">
-            {isAr ? "الإعدادات" : "Configuration"}
-          </h1>
-        </div>
-      </header>
+      <PdaHeader maxWidthClass="max-w-md" />
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-md mx-auto px-4 pt-2 pb-8 space-y-5">

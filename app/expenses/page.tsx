@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  Receipt,
   Fuel,
   Gauge,
   CheckCircle2,
@@ -52,7 +49,6 @@ interface ChargeCategoryOption {
 }
 
 export default function ExpensesPage() {
-  const router = useRouter();
   const { t, language } = useLanguage();
   const { seller, agency, isAuthenticated } = useSeller();
   const isAr = language === "ar";
@@ -307,35 +303,11 @@ export default function ExpensesPage() {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
-      <PdaHeader />
+      <PdaHeader
+        subtitle={`${t("today")}: ${formatAmount(todayTotal)} DH • ${t("cumulative")}: ${formatAmount(cumulativeTotal)} DH`}
+      />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3.5">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm font-semibold text-zinc-600 hover:text-zinc-900"
-          >
-            <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-            {t("back")}
-          </button>
-
-          {/* Header Summary Card */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100">
-                <Receipt className="h-5 w-5 text-red-600" />
-              </div>
-              <div>
-                <h1 className="text-base font-bold text-zinc-900">
-                  {isAr ? "مصاريف الجولة وعداد الشاحنة" : "Dépenses & Kilométrage Camion"}
-                </h1>
-                <p className="text-xs text-zinc-500">
-                  {t("today")}: <b className="text-red-600">{formatAmount(todayTotal)}</b> |{" "}
-                  {t("cumulative")}: {formatAmount(cumulativeTotal)}
-                </p>
-              </div>
-            </div>
-          </div>
 
           {/* Phase 13: Truck Odometer & Fuel Consumption Card */}
           <div className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-indigo-50/40 p-4 shadow-xs space-y-3">

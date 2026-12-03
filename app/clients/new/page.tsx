@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getSectors, addClient } from "@/lib/actions/clients";
@@ -207,22 +208,8 @@ export default function NewClientPage() {
 
   return (
     <div dir="ltr" className="flex min-h-screen flex-col bg-[#eef1f4]">
+      <PdaHeader maxWidthClass="max-w-md" />
       <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0">
-        {/* Top White Bar: "<-   Ajouter Client" (Matches media_1792861458572_c97b661c.jpg) */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-white px-4 py-3 border-b border-zinc-200/90 shadow-2xs">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 cursor-pointer"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <h1 className="text-[18px] font-bold text-zinc-600">
-              {isAr ? "إضافة زبون جديد" : "Ajouter Client"}
-            </h1>
-          </div>
-        </header>
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col">
           {/* Top Picture Placeholder Banner (Matches media_1792861458572_c97b661c.jpg) */}

@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, MapPin, Phone, FileText, Building2, Save } from "lucide-react";
+import { MapPin, Phone, FileText, Building2, Save } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getClientsByAgency, updateClient } from "@/lib/actions/clients";
@@ -125,43 +126,27 @@ export default function EditClientPage({
 
   if (loading || !client) {
     return (
-      <div className="min-h-screen bg-[#eef1f4] p-4" dir="rtl">
-        <div className="max-w-md mx-auto">
-          <div className="flex items-center gap-2 mb-4">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="p-2 rounded-lg bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-100 cursor-pointer"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <h1 className="text-lg font-bold text-zinc-900">
-              {isAr ? "تعديل بيانات الزبون" : "Modifier Client"}
-            </h1>
+      <div className="flex min-h-screen flex-col bg-[#eef1f4]" dir={isAr ? "rtl" : "ltr"}>
+        <PdaHeader maxWidthClass="max-w-md" />
+        <main className="flex-1 p-4">
+          <div className="max-w-md mx-auto">
+            <div className="rounded-lg bg-white p-6 shadow-sm border border-zinc-200 text-center">
+              <p className="text-zinc-500">{isAr ? "جاري التحميل..." : "Chargement..."}</p>
+            </div>
           </div>
-          <div className="rounded-lg bg-white p-6 shadow-sm border border-zinc-200 text-center">
-            <p className="text-zinc-500">{isAr ? "جاري التحميل..." : "Chargement..."}</p>
-          </div>
-        </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#eef1f4] p-4" dir="rtl">
-      <div className="max-w-md mx-auto">
-        <div className="flex items-center gap-2 mb-4">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="p-2 rounded-lg bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-100 cursor-pointer"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="text-lg font-bold text-zinc-900">
-            {isAr ? "تعديل بيانات الزبون" : "Modifier Client"}
-          </h1>
-        </div>
+    <div className="flex min-h-screen flex-col bg-[#eef1f4]" dir={isAr ? "rtl" : "ltr"}>
+      <PdaHeader
+        subtitle={`${client.name} (#${client.code})`}
+        maxWidthClass="max-w-md"
+      />
+      <main className="flex-1 p-4">
+        <div className="max-w-md mx-auto">
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="rounded-lg bg-white p-5 shadow-sm border border-zinc-200 space-y-3">
@@ -320,7 +305,8 @@ export default function EditClientPage({
           onClose={() => setShowQrScanner(false)}
           onScan={handleQrScan}
         />
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

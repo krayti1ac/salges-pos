@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   Receipt,
   Package,
   ClipboardCheck,
@@ -12,6 +11,7 @@ import {
   Search,
   RotateCcw,
 } from "lucide-react";
+import PdaHeader from "@/components/layout/PdaHeader";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -253,64 +253,48 @@ export default function InventoryPage() {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
-      {/* Header */}
-      <div className="sticky top-0 z-50 bg-white shadow-sm">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm font-semibold text-zinc-600 hover:text-zinc-900"
-          >
-            <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
-            {t("back")}
-          </button>
-          <div className="text-center">
-            <h1 className="text-sm font-bold text-zinc-800">
-              {isAr ? "مخزون الشاحنة وجرد التفريغ" : "Stock Camion & Déchargement"}
-            </h1>
-            <p className="text-[11px] text-zinc-500">
-              {seller?.seller_code} — {seller?.full_name}
-            </p>
-          </div>
+      <PdaHeader
+        subtitle={seller ? seller.seller_code : undefined}
+        actions={
           <button
             type="button"
             onClick={() => setShowPrintModal(true)}
-            className="flex items-center justify-center rounded-full bg-amber-500 p-2 text-white shadow hover:bg-amber-600 cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition active:scale-95 cursor-pointer"
             title={t("print")}
           >
-            <Receipt className="h-5 w-5" />
+            <Receipt className="h-4 w-4" />
           </button>
-        </div>
+        }
+        bottomBar={
+          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("theorique")}
+              className={`py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                activeTab === "theorique"
+                  ? "bg-white text-[#004a99] shadow-xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Package className="w-3.5 h-3.5" />
+              <span>{isAr ? "المخزون النظري" : "Stock Théorique"}</span>
+            </button>
 
-        {/* Mode Switch Tabs */}
-        <div className="mx-auto max-w-lg px-3 py-2 bg-zinc-50 border-b border-zinc-200 flex gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab("theorique")}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              activeTab === "theorique"
-                ? "bg-[#0059b3] text-white shadow-xs"
-                : "bg-white text-zinc-600 border border-zinc-200"
-            }`}
-          >
-            <Package className="w-4 h-4" />
-            <span>{isAr ? "المخزون النظري" : "Stock Théorique"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("physique")}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              activeTab === "physique"
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-white text-zinc-600 border border-zinc-200"
-            }`}
-          >
-            <ClipboardCheck className="w-4 h-4" />
-            <span>{isAr ? "الجرد الفعلي والتفريغ" : "Déchargement & Écart"}</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("physique")}
+              className={`py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                activeTab === "physique"
+                  ? "bg-emerald-500 text-white shadow-xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              <span>{isAr ? "الجرد الفعلي والتفريغ" : "Déchargement & Écart"}</span>
+            </button>
+          </div>
+        }
+      />
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto pb-32">

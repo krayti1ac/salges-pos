@@ -1,0 +1,203 @@
+export interface PosHeaderMeta {
+  code: string;
+  title: string;
+  subtitle: string;
+}
+
+/**
+ * Pure route metadata resolver for the unified POS header (`PdaHeader`).
+ * Kept framework-agnostic so Node contract tests can import it directly.
+ */
+export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeaderMeta {
+  const path = (pathname || "/").split("?")[0].replace(/\/+$/, "") || "/";
+
+  if (path === "/") {
+    return {
+      code: "POS",
+      title: isAr ? "نقطة البيع المتنقلة" : "SALGES Mobile POS",
+      subtitle: "",
+    };
+  }
+
+  if (path === "/sales/new") {
+    return {
+      code: "BL",
+      title: isAr ? "بيع للزبون" : "Vente Client",
+      subtitle: isAr ? "البيع المباشر وسلة المشتريات" : "Facturation directe & Panier",
+    };
+  }
+
+  if (path === "/sales/history") {
+    return {
+      code: "HIST",
+      title: isAr ? "سجل الفواتير ونسخ الوصولات" : "Rapport BLs & Duplicata",
+      subtitle: isAr ? "مراجعة المبيعات وإعادة الطباعة" : "Historique des ventes & impression",
+    };
+  }
+
+  if (path === "/sales/pre-orders") {
+    return {
+      code: "CMD",
+      title: isAr ? "الطلبيات المسبقة وشحن الغد" : "Pré-commandes & J+1",
+      subtitle: isAr ? "طلبيات الزبائن وتحضير حمولة الغد" : "Carnet clients & chargement J+1",
+    };
+  }
+
+  if (path === "/orders/history") {
+    return {
+      code: "R-CMD",
+      title: isAr ? "مراجعة الطلبيات" : "Revue des Commandes",
+      subtitle: isAr ? "تتبع وحالة الطلبيات" : "Suivi & états des commandes",
+    };
+  }
+
+  if (path === "/delivery") {
+    return {
+      code: "LIV",
+      title: isAr ? "تسليم الطلبيات" : "Livraison Commandes",
+      subtitle: isAr ? "تأكيد وتسليم طلبيات الزبائن" : "Validation & remise client",
+    };
+  }
+
+  if (path === "/clients") {
+    return {
+      code: "CLI",
+      title: isAr ? "قائمة الزبناء والتوجيه (GPS)" : "Clients & Tournée (GPS)",
+      subtitle: isAr ? "الزيارات المبرمجة والموقع الجغرافي" : "Visites planifiées & géolocalisation",
+    };
+  }
+
+  if (path === "/clients/new") {
+    return {
+      code: "N-CLI",
+      title: isAr ? "إضافة زبون جديد" : "Ajouter Client",
+      subtitle: isAr ? "بطاقة زبون جديد وتحديد الموقع" : "Nouvelle fiche client & GPS",
+    };
+  }
+
+  if (/^\/clients\/[^/]+\/edit$/.test(path)) {
+    return {
+      code: "M-CLI",
+      title: isAr ? "تعديل بيانات الزبون" : "Modifier Client",
+      subtitle: isAr ? "تحديث بيانات وإحداثيات الزبون" : "Mise à jour fiche & coordonnées",
+    };
+  }
+
+  if (/^\/clients\/[^/]+$/.test(path)) {
+    return {
+      code: "F-CLI",
+      title: isAr ? "بطاقة الزبون" : "Fiche Client",
+      subtitle: isAr ? "تفاصيل الحساب والرصيد" : "Détails & solde du compte",
+    };
+  }
+
+  if (path === "/caisse") {
+    return {
+      code: "CAISSE",
+      title: isAr ? "الصندوق وتحصيل الديون" : "Caisse & Recouvrement",
+      subtitle: isAr ? "وصل استلام دفعة 58mm وكشف الحساب" : "Quittance 58mm & relevé client",
+    };
+  }
+
+  if (path === "/inventory") {
+    return {
+      code: "STOCK",
+      title: isAr ? "مخزون الشاحنة وجرد التفريغ" : "Stock Camion & Déchargement",
+      subtitle: isAr ? "المخزون النظري والجرد الفعلي" : "Stock théorique & écart physique",
+    };
+  }
+
+  if (path === "/inventory/change") {
+    return {
+      code: "S-CHG",
+      title: isAr ? "مخزون التبديلات والتوالف" : "Stock Change & Avaries",
+      subtitle: isAr ? "المنتجات المسترجعة والتالفة" : "Produits récupérés en tournée",
+    };
+  }
+
+  if (path === "/exchanges") {
+    return {
+      code: "CHG",
+      title: isAr ? "إدارة التبديل والتوالف" : "Change & Avaries",
+      subtitle: isAr ? "مراقبة سقف التبديل اليومي و DLC" : "Contrôle du quota journalier & DLC",
+    };
+  }
+
+  if (path === "/returns/new" || path === "/returns") {
+    return {
+      code: "AVOIR",
+      title: isAr ? "المرتجعات والأفوار" : "Avoirs & Retours",
+      subtitle: isAr ? "تسجيل مرتجع سلعة للزبون" : "Saisie d'un retour client",
+    };
+  }
+
+  if (path === "/returns/history") {
+    return {
+      code: "H-AVR",
+      title: isAr ? "مراجعة الإرجاعات" : "Revue des Retours",
+      subtitle: isAr ? "سجل ومراقبة المرتجعات" : "Historique & contrôle des avoirs",
+    };
+  }
+
+  if (path === "/transfers") {
+    return {
+      code: "TRF",
+      title: isAr ? "سجل التحويلات والإمداد" : "Transferts Inter-Camions",
+      subtitle: isAr ? "عمليات التحويل بين الشاحنات" : "Historique des cessions en tournée",
+    };
+  }
+
+  if (path === "/transfers/new") {
+    return {
+      code: "N-TRF",
+      title: isAr ? "إمداد وتحويل بين الشاحنات" : "Nouveau Transfert (Dépannage)",
+      subtitle: isAr ? "تسليم أو استلام بضاعة في الميدان" : "Cession ou réception entre vendeurs",
+    };
+  }
+
+  if (path === "/expenses") {
+    return {
+      code: "FRAIS",
+      title: isAr ? "مصاريف الجولة وعداد الشاحنة" : "Dépenses & Kilométrage",
+      subtitle: isAr ? "الوقود ومصاريف الطريق والعداد" : "Carburant, frais de route & compteur",
+    };
+  }
+
+  if (path === "/summary") {
+    return {
+      code: "CLÔT",
+      title: isAr ? "إغلاق اليومية (Ticket Z)" : "Clôture Journalière (Ticket Z)",
+      subtitle: isAr ? "ملخص الصندوق والمبيعات والعمولة" : "Récapitulatif caisse, ventes & prime",
+    };
+  }
+
+  if (path === "/settings") {
+    return {
+      code: "CONF",
+      title: isAr ? "الإعدادات" : "Configuration",
+      subtitle: isAr ? "الطابعة والمزامنة وإعدادات النظام" : "Imprimante, synchronisation & système",
+    };
+  }
+
+  if (path === "/sales") {
+    return {
+      code: "VENTES",
+      title: isAr ? "مراجعة المبيعات" : "Revue des Ventes",
+      subtitle: isAr ? "بحث وتصفية الفواتير" : "Recherche & filtrage des factures",
+    };
+  }
+
+  if (/^\/sales\/[^/]+$/.test(path)) {
+    return {
+      code: "FACT",
+      title: isAr ? "تفاصيل الفاتورة" : "Détails Facture",
+      subtitle: isAr ? "معاينة وطباعة الفاتورة" : "Consultation & impression",
+    };
+  }
+
+  return {
+    code: "POS",
+    title: isAr ? "نقطة البيع SALGES" : "SALGES POS",
+    subtitle: "",
+  };
+}
