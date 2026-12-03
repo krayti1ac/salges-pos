@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import LanguageToggle from "@/components/layout/LanguageToggle";
+import DateRangeFilter from "@/components/common/DateRangeFilter";
 import { getReturns } from "@/lib/actions/operations";
+import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,14 +43,35 @@ export default function ReturnsHistoryPage() {
   const [returns, setReturns] = useState<ReturnRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<ReturnRecord | null>(null);
+  const [startDate, setStartDate] = useState(() => getTodayLocalDate());
+  const [endDate, setEndDate] = useState(() => getTodayLocalDate());
+
+  const loadReturns = useCallback(async () => {
+    if (!seller?.id) return;
+    setLoading(true);
+    try {
+      const data = await getReturns(startDate || undefined, endDate || undefined);
+      setReturns((data as ReturnRecord[]) || []);
+    } catch {
+      toast.error(isAr ? "فشل تحميل الإرجاعات" : "Échec du chargement des avoirs");
+    } finally {
+      setLoading(false);
+    }
+  }, [seller?.id, startDate, endDate, isAr]);
 
   useEffect(() => {
-    if (!seller?.id) return;
-    getReturns()
-      .then((data) => setReturns(data as ReturnRecord[]))
-      .catch(() => toast.error("فشل تحميل الإرجاعات"))
-      .finally(() => setLoading(false));
-  }, [seller?.id]);
+    void loadReturns();
+  }, [loadReturns]);
+
+  const filteredReturns = useMemo(
+    () => returns.filter((r) => isDateInRange(r.created_at, startDate, endDate)),
+    [returns, startDate, endDate]
+  );
+
+  const totalRefundDH = useMemo(
+    () => filteredReturns.reduce((sum, r) => sum + (Number(r.refund_amount) || 0), 0),
+    [filteredReturns]
+  );
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("fr-FR", {
@@ -71,7 +94,7 @@ export default function ReturnsHistoryPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-100">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
       <div className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm">
         <div className="flex items-center gap-3">
           <button
@@ -79,28 +102,53 @@ export default function ReturnsHistoryPage() {
             onClick={() => router.back()}
             className="flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900 cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className={`h-4 w-4 ${isAr ? "rotate-180" : ""}`} />
           </button>
           <h1 className="text-base font-bold text-zinc-900">
-            {isAr ? "سجل المرتجعات" : "C.Avoirs"}
+            {isAr ? "مراجعة الإرجاعات" : "C.Avoirs"}
           </h1>
         </div>
-        <LanguageToggle variant="light" />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadReturns()}
+            className="flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-sky-700 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+          </button>
+          <LanguageToggle variant="light" />
+        </div>
       </div>
 
       <main className="flex-1 overflow-auto p-4">
-        <div className="mx-auto max-w-lg">
+        <div className="mx-auto max-w-lg space-y-3">
+          <DateRangeFilter
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
+
+          <div className="rounded-2xl border border-zinc-200 bg-white px-3.5 py-2.5 shadow-2xs flex items-center justify-between text-xs">
+            <span className="font-bold text-zinc-600">
+              {filteredReturns.length} {isAr ? "إرجاع" : "avoirs"}
+            </span>
+            <span className="font-mono font-extrabold text-emerald-700">
+              {formatAmount(totalRefundDH)}
+            </span>
+          </div>
+
           {loading ? (
             <div className="py-12 text-center text-sm text-zinc-500">
               {isAr ? "جاري التحميل..." : "Chargement..."}
             </div>
-          ) : returns.length === 0 ? (
-            <div className="py-12 text-center text-sm text-zinc-500">
-              {isAr ? "لا توجد مرتجعات مسجلة" : "Aucun avoir enregistré"}
+          ) : filteredReturns.length === 0 ? (
+            <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
+              {isAr ? "لا توجد مرتجعات مسجلة في هذه الفترة" : "Aucun avoir enregistré sur cette période"}
             </div>
           ) : (
             <div className="space-y-3">
-              {returns.map((r) => (
+              {filteredReturns.map((r) => (
                 <button
                   key={r.id}
                   type="button"

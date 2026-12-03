@@ -37,6 +37,17 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  DEFAULT_RETURN_POLICY,
+  RETURN_POLICY_CACHE_KEY,
+  checkArticleExclusion,
+  evaluateReturnRequest,
+  getEffectiveSellerDailyCap,
+  isGlobalOverrideActive,
+  normalizeReturnPolicy,
+  type ReturnMetricsContext,
+  type ReturnPolicyConfig,
+} from "@/lib/return-policy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -1375,6 +1386,13 @@ function VenteClientInner() {
   const [showExchangeQuotaModal, setShowExchangeQuotaModal] = useState(false);
   const [exchangeSupervisorPin, setExchangeSupervisorPin] = useState("");
   const [exchangeSupervisorPinError, setExchangeSupervisorPinError] = useState(false);
+  const [returnPolicy, setReturnPolicy] = useState<ReturnPolicyConfig>(DEFAULT_RETURN_POLICY);
+  const [returnContext, setReturnContext] = useState<ReturnMetricsContext>({
+    clientTotalSalesDH: 0,
+    clientTotalReturnsDH: 0,
+    clientMonthlyReturnsDH: 0,
+    sellerDailyReturnsDH: 0,
+  });
   const [payment, setPayment] = useState<PaymentInfo>({
     method: "ESPECE",
     regAmount: 0,
@@ -1492,7 +1510,54 @@ function VenteClientInner() {
         }
       })
       .catch(() => {});
+
+    try {
+      const cachedPolicy = localStorage.getItem(RETURN_POLICY_CACHE_KEY);
+      if (cachedPolicy) {
+        const norm = normalizeReturnPolicy(JSON.parse(cachedPolicy));
+        setReturnPolicy(norm);
+        const cap = getEffectiveSellerDailyCap(norm, seller?.seller_code).dailyCapDH;
+        if (cap > 0) setDailyExchangeQuotaDH(cap);
+      }
+    } catch {
+      // ignore
+    }
   }, [seller?.seller_code]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const qs = new URLSearchParams();
+    if (client.id) qs.set("clientId", client.id);
+    if (client.code) qs.set("clientCode", client.code);
+    if (seller?.seller_code) qs.set("sellerCode", seller.seller_code);
+    if (seller?.id) qs.set("sellerId", seller.id);
+
+    fetch(`/api/return-policy?${qs.toString()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        if (json.policy) {
+          const norm = normalizeReturnPolicy(json.policy);
+          setReturnPolicy(norm);
+          safeLocalStorageSetItem(RETURN_POLICY_CACHE_KEY, JSON.stringify(norm));
+          const cap = getEffectiveSellerDailyCap(norm, seller?.seller_code).dailyCapDH;
+          if (cap > 0) setDailyExchangeQuotaDH(cap);
+        }
+        if (json.context) {
+          setReturnContext(json.context);
+          if (Number(json.context.sellerDailyReturnsDH) > 0) {
+            setUsedTodayExchangeDH((prev) =>
+              Math.max(prev, Number(json.context.sellerDailyReturnsDH) || 0)
+            );
+          }
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [client.id, client.code, seller?.seller_code, seller?.id]);
 
   /* Load clients for Client Picker view (Photo 4) */
   useEffect(() => {
@@ -1794,6 +1859,22 @@ function VenteClientInner() {
   const handleAddToExchangeCart = useCallback(
     (item: TruckInventoryItem, qty: number, unitPrice: number, reason: string, dlcDate?: string) => {
       if (!requireSelectedClient()) return;
+      const excl = checkArticleExclusion(
+        {
+          code: item.product.code,
+          designation: item.product.designation,
+          category: item.product.category,
+        },
+        returnPolicy
+      );
+      if (returnPolicy.enabled && excl.excluded && !isGlobalOverrideActive(returnPolicy)) {
+        toast.error(
+          isAr
+            ? `🚫 هذا المنتج (${item.product.designation}) مستثنى من الإرجاع افتراضياً — يتطلب تفعيل الاستثناء العام من Desktop`
+            : `🚫 Article exclu du droit de retour : ${item.product.designation} (${excl.matchedRule}). Activez la dérogation globale sur Desktop.`
+        );
+        return;
+      }
       setExchangeCart((prev) => {
         const idx = prev.findIndex((l) => l.product.id === item.product.id);
         if (idx >= 0) {
@@ -1826,7 +1907,7 @@ function VenteClientInner() {
           : `♻️ Ajouté au Change (-${fmt(Math.round(qty * unitPrice * 100) / 100)} DH)`
       );
     },
-    [requireSelectedClient, isAr]
+    [requireSelectedClient, isAr, returnPolicy]
   );
 
   const handleUpdateExchangeQty = useCallback((productId: string, qty: number) => {
@@ -1934,6 +2015,38 @@ function VenteClientInner() {
           : `Le Change (${fmt(exchangeTotal)} DH) dépasse le total vente (${fmt(cartTotal)} DH) — ajoutez des articles ou réduisez le change`
       );
       return;
+    }
+
+    if (exchangeCart.length > 0) {
+      const policyCheck = evaluateReturnRequest({
+        policy: returnPolicy,
+        clientId: client.id || null,
+        clientCode: client.code || null,
+        sellerCode: seller?.seller_code || null,
+        pendingReturnAmountDH: exchangeTotal,
+        items: exchangeCart.map((ex) => ({
+          code: ex.product.code,
+          designation: ex.product.designation,
+          category: ex.product.category,
+          quantity: ex.quantity,
+          amountDH: Math.round(ex.quantity * ex.unitPrice * 100) / 100,
+        })),
+        context: {
+          ...returnContext,
+          sellerDailyReturnsDH: Math.max(
+            usedTodayExchangeDH,
+            returnContext.sellerDailyReturnsDH
+          ),
+        },
+      });
+      if (!policyCheck.allowed) {
+        toast.error(
+          policyCheck.violations
+            .map((v) => (isAr ? v.messageAr : v.messageFr))
+            .join(" — ")
+        );
+        return;
+      }
     }
 
     if (
@@ -2226,6 +2339,8 @@ function VenteClientInner() {
     usedTodayExchangeDH,
     dailyExchangeQuotaDH,
     exchangeQuotaUnlockedBySupervisor,
+    returnPolicy,
+    returnContext,
     creditEvaluation.isBlocked,
     creditUnlockedBySupervisor,
     casiersDelivered,

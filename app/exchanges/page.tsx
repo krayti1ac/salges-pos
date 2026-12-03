@@ -24,7 +24,17 @@ import {
 import { formatAmount } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import SupervisorOverrideModal from "@/components/credit/SupervisorOverrideModal";
+import ReturnPolicyBanner from "@/components/returns/ReturnPolicyBanner";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
+import {
+  DEFAULT_RETURN_POLICY,
+  RETURN_POLICY_CACHE_KEY,
+  evaluateReturnRequest,
+  getEffectiveSellerDailyCap,
+  normalizeReturnPolicy,
+  type ReturnMetricsContext,
+  type ReturnPolicyConfig,
+} from "@/lib/return-policy";
 
 type Client = {
   id: string;
@@ -145,10 +155,26 @@ export default function ExchangesPage() {
       .catch(() => {});
   }, []);
 
-  // Daily Quota & Supervisor Override State
+  // Daily Quota & Return Policy State (Rules 1..5 synced from Desktop)
   const [todayLogs, setTodayLogs] = useState<LocalExchangeLogItem[]>([]);
   const [quotaUnlockedBySupervisor, setQuotaUnlockedBySupervisor] = useState(false);
   const [showSupervisorModal, setShowSupervisorModal] = useState(false);
+  const [returnPolicy, setReturnPolicy] = useState<ReturnPolicyConfig>(DEFAULT_RETURN_POLICY);
+  const [returnContext, setReturnContext] = useState<ReturnMetricsContext>({
+    clientTotalSalesDH: 0,
+    clientTotalReturnsDH: 0,
+    clientMonthlyReturnsDH: 0,
+    sellerDailyReturnsDH: 0,
+  });
+
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem(RETURN_POLICY_CACHE_KEY);
+      if (cached) setReturnPolicy(normalizeReturnPolicy(JSON.parse(cached)));
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const todayKey = useMemo(() => new Date().toISOString().split("T")[0], []);
 
@@ -202,6 +228,32 @@ export default function ExchangesPage() {
     () => clients.find((c) => c.id === clientId),
     [clients, clientId]
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    const qs = new URLSearchParams();
+    if (clientId) qs.set("clientId", clientId);
+    if (selectedClient?.code) qs.set("clientCode", selectedClient.code);
+    if (seller?.seller_code) qs.set("sellerCode", seller.seller_code);
+    if (seller?.id) qs.set("sellerId", seller.id);
+
+    fetch(`/api/return-policy?${qs.toString()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        if (json.policy) {
+          const norm = normalizeReturnPolicy(json.policy);
+          setReturnPolicy(norm);
+          safeLocalStorageSetItem(RETURN_POLICY_CACHE_KEY, JSON.stringify(norm));
+        }
+        if (json.context) setReturnContext(json.context);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clientId, selectedClient?.code, seller?.seller_code, seller?.id]);
   const returnedProduct = useMemo(
     () => products.find((p) => p.id === returnedProductId),
     [products, returnedProductId]
@@ -221,9 +273,57 @@ export default function ExchangesPage() {
     [replacementProduct, replacementQty]
   );
 
-  const consumedTodayDH = useMemo(
+  const localConsumedTodayDH = useMemo(
     () => todayLogs.reduce((sum, item) => sum + item.valueDH, 0),
     [todayLogs]
+  );
+
+  const effectiveSellerCapDH = useMemo(
+    () =>
+      getEffectiveSellerDailyCap(returnPolicy, seller?.seller_code).dailyCapDH ||
+      DAILY_CHANGE_QUOTA_DH,
+    [returnPolicy, seller?.seller_code]
+  );
+
+  const consumedTodayDH = Math.max(
+    localConsumedTodayDH,
+    returnContext.sellerDailyReturnsDH
+  );
+
+  const returnEvaluation = useMemo(
+    () =>
+      evaluateReturnRequest({
+        policy: returnPolicy,
+        clientId: clientId || null,
+        clientCode: selectedClient?.code || null,
+        sellerCode: seller?.seller_code || null,
+        pendingReturnAmountDH: currentReturnValueDH,
+        items: returnedProduct
+          ? [
+              {
+                code: returnedProduct.code,
+                designation: returnedProduct.designation,
+                quantity: returnedQty,
+                amountDH: currentReturnValueDH,
+              },
+            ]
+          : [],
+        context: {
+          ...returnContext,
+          sellerDailyReturnsDH: consumedTodayDH,
+        },
+      }),
+    [
+      returnPolicy,
+      clientId,
+      selectedClient?.code,
+      seller?.seller_code,
+      currentReturnValueDH,
+      returnedProduct,
+      returnedQty,
+      returnContext,
+      consumedTodayDH,
+    ]
   );
 
   if (!isAuthenticated) {
@@ -232,10 +332,12 @@ export default function ExchangesPage() {
   const projectedTotalDH = consumedTodayDH + currentReturnValueDH;
   const quotaUsagePercent = Math.min(
     100,
-    Math.round((consumedTodayDH / DAILY_CHANGE_QUOTA_DH) * 100)
+    effectiveSellerCapDH > 0
+      ? Math.round((consumedTodayDH / effectiveSellerCapDH) * 100)
+      : 0
   );
   const isQuotaExceeded =
-    currentReturnValueDH > 0 && projectedTotalDH > DAILY_CHANGE_QUOTA_DH;
+    currentReturnValueDH > 0 && projectedTotalDH > effectiveSellerCapDH;
 
   const executeExchange = async () => {
     if (!selectedClient || !returnedProduct || !replacementProduct) return;
@@ -247,10 +349,14 @@ export default function ExchangesPage() {
 
       const result = await createExchange({
         clientId,
+        clientCode: selectedClient.code,
         returnedProductId,
+        returnedProductCode: returnedProduct.code,
+        returnedProductName: returnedProduct.designation,
         returnedQty,
         replacementProductId,
         replacementQty,
+        returnValueDH: currentReturnValueDH,
         reason: fullReason,
         sellerId: seller?.id,
       });
@@ -357,6 +463,15 @@ export default function ExchangesPage() {
       return;
     }
 
+    if (!returnEvaluation.allowed) {
+      toast.error(
+        returnEvaluation.violations
+          .map((v) => (isAr ? v.messageAr : v.messageFr))
+          .join(" — ")
+      );
+      return;
+    }
+
     if (isQuotaExceeded && !quotaUnlockedBySupervisor) {
       setShowSupervisorModal(true);
       return;
@@ -395,15 +510,18 @@ export default function ExchangesPage() {
 
       <main className="flex-1 overflow-auto p-3.5">
         <div className="mx-auto max-w-lg space-y-4">
+          {/* Live Return Policy Status (Rules 1..5 synced from Desktop) */}
+          <ReturnPolicyBanner evaluation={returnEvaluation} />
+
           {/* Daily Change Quota Gauge Card */}
           <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldAlert
                   className={`h-4 w-4 ${
-                    consumedTodayDH >= DAILY_CHANGE_QUOTA_DH
+                    consumedTodayDH >= effectiveSellerCapDH
                       ? "text-rose-600"
-                      : consumedTodayDH >= DAILY_CHANGE_QUOTA_DH * 0.7
+                      : consumedTodayDH >= effectiveSellerCapDH * 0.7
                       ? "text-amber-600"
                       : "text-emerald-600"
                   }`}
@@ -415,7 +533,7 @@ export default function ExchangesPage() {
                 </span>
               </div>
               <span className="font-mono text-xs font-black text-zinc-900">
-                {formatAmount(consumedTodayDH)} / {formatAmount(DAILY_CHANGE_QUOTA_DH)} DH
+                {formatAmount(consumedTodayDH)} / {formatAmount(effectiveSellerCapDH)} DH
               </span>
             </div>
 
@@ -441,10 +559,10 @@ export default function ExchangesPage() {
               <span className="font-semibold">
                 {isAr
                   ? `المتبقي المسموح: ${formatAmount(
-                      Math.max(0, DAILY_CHANGE_QUOTA_DH - consumedTodayDH)
+                      Math.max(0, effectiveSellerCapDH - consumedTodayDH)
                     )} DH`
                   : `Reste autorisé: ${formatAmount(
-                      Math.max(0, DAILY_CHANGE_QUOTA_DH - consumedTodayDH)
+                      Math.max(0, effectiveSellerCapDH - consumedTodayDH)
                     )} DH`}
               </span>
             </div>

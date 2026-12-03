@@ -12,6 +12,7 @@ import {
   resolvePosSellerContext,
 } from '@/lib/shared-truck-store'
 import type { ProductExchange, Transfer, Expense } from '@/lib/types/sales'
+import { validateReturnAgainstPolicy } from '@/lib/return-policy-server'
 
 function toNum(v: unknown, fallback = 0): number {
   const n = typeof v === 'number' ? v : parseFloat(String(v))
@@ -307,10 +308,15 @@ export async function getTransfers() {
 
 export async function createExchange(input: {
   clientId: string
+  clientCode?: string
   returnedProductId: string
+  returnedProductCode?: string
+  returnedProductName?: string
+  returnedProductCategory?: string
   returnedQty: number
   replacementProductId: string
   replacementQty: number
+  returnValueDH?: number
   reason?: string
   sellerId?: string
 }) {
@@ -323,6 +329,42 @@ export async function createExchange(input: {
 
   if (input.returnedQty <= 0 || input.replacementQty <= 0) {
     return { success: false, error: 'الكميات يجب أن تكون أكبر من صفر' }
+  }
+
+  const sellerCtx = await resolvePosSellerContext(sellerId)
+  const retMetaEarly = resolvePosArticleMeta(
+    input.returnedProductCode || input.returnedProductId,
+    input.returnedProductName
+  )
+  const estimatedReturnValueDH =
+    typeof input.returnValueDH === 'number' && Number.isFinite(input.returnValueDH) && input.returnValueDH >= 0
+      ? Math.round(input.returnValueDH * 100) / 100
+      : Math.round(input.returnedQty * (retMetaEarly.pu || 0) * 100) / 100
+
+  // Enforce Rules 1..5 server-side (ratio client, monthly cap, seller daily cap, exclusions, global derogation)
+  const { evaluation } = await validateReturnAgainstPolicy({
+    clientId: input.clientId,
+    clientCode: input.clientCode || input.clientId,
+    sellerId,
+    sellerCode: sellerCtx.sellerCode,
+    pendingReturnAmountDH: estimatedReturnValueDH,
+    items: [
+      {
+        code: input.returnedProductCode || retMetaEarly.code,
+        designation: input.returnedProductName || retMetaEarly.designation,
+        category: input.returnedProductCategory || null,
+        quantity: input.returnedQty,
+        amountDH: estimatedReturnValueDH,
+      },
+    ],
+  })
+
+  if (!evaluation.allowed) {
+    return {
+      success: false,
+      error: evaluation.violations.map((v) => v.messageFr).join(' | '),
+      violations: evaluation.violations,
+    }
   }
 
   const nowIso = new Date().toISOString()
@@ -406,7 +448,6 @@ export async function createExchange(input: {
     console.warn('Supabase exchange fallback to local record:', err)
   }
 
-  const sellerCtx = await resolvePosSellerContext(sellerId)
   const fallbackExchange: ProductExchange = {
     id: `ech-${Date.now()}`,
     seller_id: sellerId,
@@ -420,7 +461,7 @@ export async function createExchange(input: {
   }
 
   const repMeta = resolvePosArticleMeta(input.replacementProductId)
-  const retMeta = resolvePosArticleMeta(input.returnedProductId)
+  const retMeta = retMetaEarly
   await adjustSharedTruckStockMovement(sellerCtx.sellerCode, repMeta.code, -Math.abs(input.replacementQty), 'ADJUST')
   await adjustSharedTruckStockMovement(sellerCtx.sellerCode, retMeta.code, Math.abs(input.returnedQty), 'RETURN_DAMAGED')
   await appendSharedPosOperation({
@@ -429,9 +470,9 @@ export async function createExchange(input: {
     sellerCode: sellerCtx.sellerCode,
     sellerId: sellerCtx.sellerId,
     sellerName: sellerCtx.sellerName,
-    clientCode: input.clientId,
+    clientCode: input.clientCode || input.clientId,
     label: input.reason || 'Échange produit',
-    amount: 0,
+    amount: estimatedReturnValueDH,
     date: nowIso.slice(0, 10),
     createdAt: nowIso,
     items: [
@@ -546,8 +587,12 @@ export async function getExchanges() {
 
 export async function createReturn(input: {
   clientId?: string
+  clientCode?: string
   clientName: string
   productId: string
+  productCode?: string
+  productName?: string
+  productCategory?: string
   quantity: number
   reason: string
   refundAmount: number
@@ -563,6 +608,37 @@ export async function createReturn(input: {
 
   if (input.quantity <= 0) {
     return { success: false, error: 'الكمية يجب أن تكون أكبر من صفر' }
+  }
+
+  const retMeta = resolvePosArticleMeta(
+    input.productCode || input.productId,
+    input.productName
+  )
+
+  // Enforce Rules 1..5 server-side before recording the return
+  const { evaluation } = await validateReturnAgainstPolicy({
+    clientId: input.clientId || null,
+    clientCode: input.clientCode || input.clientId || null,
+    sellerId,
+    sellerCode: sellerCtx.sellerCode,
+    pendingReturnAmountDH: toNum(input.refundAmount),
+    items: [
+      {
+        code: input.productCode || retMeta.code,
+        designation: input.productName || retMeta.designation,
+        category: input.productCategory || null,
+        quantity: input.quantity,
+        amountDH: toNum(input.refundAmount),
+      },
+    ],
+  })
+
+  if (!evaluation.allowed) {
+    return {
+      success: false,
+      error: evaluation.violations.map((v) => v.messageFr).join(' | '),
+      violations: evaluation.violations,
+    }
   }
 
   const nowIso = new Date().toISOString()
@@ -651,7 +727,6 @@ export async function createReturn(input: {
     // Offline fallback handled below
   }
 
-  const retMeta = resolvePosArticleMeta(input.productId)
   const isHealthy = !/périm|avarie|cass|fuite|gonfl|expir/i.test(input.reason || '')
   await adjustSharedTruckStockMovement(
     sellerCtx.sellerCode,
@@ -678,7 +753,7 @@ export async function createReturn(input: {
     sellerCode: sellerCtx.sellerCode,
     sellerId: sellerCtx.sellerId,
     sellerName: sellerCtx.sellerName,
-    clientCode: input.clientId || '999',
+    clientCode: input.clientCode || input.clientId || '999',
     clientName: input.clientName,
     label: input.reason,
     amount: toNum(input.refundAmount),
@@ -701,18 +776,27 @@ export async function createReturn(input: {
   return { success: true, data: finalRecord }
 }
 
-export async function getReturns() {
+export async function getReturns(startDate?: string, endDate?: string) {
   try {
     const supabase = await createClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('returns')
       .select('*, products(code, designation)')
       .eq('seller_id', user?.id || '')
       .order('created_at', { ascending: false })
+
+    if (startDate) {
+      query = query.gte('created_at', `${startDate}T00:00:00`)
+    }
+    if (endDate) {
+      query = query.lte('created_at', `${endDate}T23:59:59.999`)
+    }
+
+    const { data, error } = await query
 
     if (!error && data && data.length > 0) {
       return data
@@ -724,7 +808,13 @@ export async function getReturns() {
   const ctx = await resolvePosSellerContext()
   const ops = await readSharedPosOperations(ctx.sellerCode)
   return ops
-    .filter((op) => op.opType === 'RETURN')
+    .filter((op) => {
+      if (op.opType !== 'RETURN') return false
+      const d = String(op.date || op.createdAt || '').slice(0, 10)
+      if (startDate && d && d < startDate) return false
+      if (endDate && d && d > endDate) return false
+      return true
+    })
     .map((op) => {
       const firstItem = op.items?.[0]
       return {
@@ -888,7 +978,7 @@ export async function createPreOrder(input: {
   }
 }
 
-export async function getPreOrders() {
+export async function getPreOrders(startDate?: string, endDate?: string) {
   if (Date.now() < opsSupabaseCooldownUntil) return []
   try {
     const run = async () => {
@@ -897,11 +987,20 @@ export async function getPreOrders() {
         data: { user },
       } = await supabase.auth.getUser()
 
-      const { data, error } = await supabase
+      let query = supabase
         .from('pre_orders')
         .select('*')
         .eq('seller_id', user?.id || '')
         .order('created_at', { ascending: false })
+
+      if (startDate) {
+        query = query.gte('created_at', `${startDate}T00:00:00`)
+      }
+      if (endDate) {
+        query = query.lte('created_at', `${endDate}T23:59:59.999`)
+      }
+
+      const { data, error } = await query
 
       if (error) return null
       return (data || []) as Array<{

@@ -7,7 +7,19 @@ import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import LanguageToggle from "@/components/layout/LanguageToggle";
+import ReturnPolicyBanner from "@/components/returns/ReturnPolicyBanner";
 import { getClientsForSelect, getProductsForSelect, createReturn } from "@/lib/actions/operations";
+import {
+  DEFAULT_RETURN_POLICY,
+  RETURN_POLICY_CACHE_KEY,
+  checkArticleExclusion,
+  evaluateReturnRequest,
+  isGlobalOverrideActive,
+  normalizeReturnPolicy,
+  type ReturnMetricsContext,
+  type ReturnPolicyConfig,
+} from "@/lib/return-policy";
+import { safeLocalStorageSetItem } from "@/lib/safe-storage";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,6 +61,53 @@ export default function NewReturnPage() {
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState("");
+  const [returnPolicy, setReturnPolicy] = useState<ReturnPolicyConfig>(DEFAULT_RETURN_POLICY);
+  const [returnContext, setReturnContext] = useState<ReturnMetricsContext>({
+    clientTotalSalesDH: 0,
+    clientTotalReturnsDH: 0,
+    clientMonthlyReturnsDH: 0,
+    sellerDailyReturnsDH: 0,
+  });
+
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem(RETURN_POLICY_CACHE_KEY);
+      if (cached) setReturnPolicy(normalizeReturnPolicy(JSON.parse(cached)));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const selectedClient = useMemo(
+    () => clients.find((c) => c.id === clientId),
+    [clients, clientId]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const qs = new URLSearchParams();
+    if (clientId) qs.set("clientId", clientId);
+    if (selectedClient?.code) qs.set("clientCode", selectedClient.code);
+    if (seller?.seller_code) qs.set("sellerCode", seller.seller_code);
+    if (seller?.id) qs.set("sellerId", seller.id);
+
+    fetch(`/api/return-policy?${qs.toString()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        if (json.policy) {
+          const norm = normalizeReturnPolicy(json.policy);
+          setReturnPolicy(norm);
+          safeLocalStorageSetItem(RETURN_POLICY_CACHE_KEY, JSON.stringify(norm));
+        }
+        if (json.context) setReturnContext(json.context);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clientId, selectedClient?.code, seller?.seller_code, seller?.id]);
 
   useEffect(() => {
     Promise.all([
@@ -73,6 +132,40 @@ export default function NewReturnPage() {
     return Math.round(selectedProduct.pu * quantity * 100) / 100;
   }, [selectedProduct, quantity]);
 
+  const globalOverrideActive = isGlobalOverrideActive(returnPolicy);
+
+  const returnEvaluation = useMemo(
+    () =>
+      evaluateReturnRequest({
+        policy: returnPolicy,
+        clientId: clientId || null,
+        clientCode: selectedClient?.code || null,
+        sellerCode: seller?.seller_code || null,
+        pendingReturnAmountDH: refundAmount,
+        items: selectedProduct
+          ? [
+              {
+                code: selectedProduct.code,
+                designation: selectedProduct.designation,
+                quantity,
+                amountDH: refundAmount,
+              },
+            ]
+          : [],
+        context: returnContext,
+      }),
+    [
+      returnPolicy,
+      clientId,
+      selectedClient?.code,
+      seller?.seller_code,
+      refundAmount,
+      selectedProduct,
+      quantity,
+      returnContext,
+    ]
+  );
+
   if (!isAuthenticated) {
     return <div className="flex h-screen items-center justify-center" />;
   }
@@ -95,20 +188,38 @@ export default function NewReturnPage() {
       toast.error("يرجى إدخال سبب الإرجاع");
       return;
     }
+    if (!returnEvaluation.allowed) {
+      toast.error(
+        returnEvaluation.violations
+          .map((v) => (isAr ? v.messageAr : v.messageFr))
+          .join(" — ")
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
       const client = clients.find((c) => c.id === clientId);
       const result = await createReturn({
         clientId,
+        clientCode: client?.code,
         clientName: client?.name ?? "",
         productId,
+        productCode: selectedProduct?.code,
+        productName: selectedProduct?.designation,
         quantity,
         reason,
         refundAmount,
+        sellerId: seller?.id,
       });
       if (result.success) {
         toast.success("تم تسجيل الإرجاع بنجاح");
+        setReturnContext((prev) => ({
+          ...prev,
+          clientTotalReturnsDH: Math.round((prev.clientTotalReturnsDH + refundAmount) * 100) / 100,
+          clientMonthlyReturnsDH: Math.round((prev.clientMonthlyReturnsDH + refundAmount) * 100) / 100,
+          sellerDailyReturnsDH: Math.round((prev.sellerDailyReturnsDH + refundAmount) * 100) / 100,
+        }));
         setLastReturn({
           clientName: client?.name ?? "",
           productCode: selectedProduct?.code ?? "",
@@ -270,6 +381,9 @@ export default function NewReturnPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Live Return Policy Status (Rules 1..5) */}
+              <ReturnPolicyBanner evaluation={returnEvaluation} />
+
               {/* Client Selection */}
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-zinc-700">
@@ -302,11 +416,27 @@ export default function NewReturnPage() {
                   required
                 >
                   <option value="">{isAr ? "-- اختر المنتج --" : "-- Sélectionner le produit --"}</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.code} {p.designation} - {formatAmount(p.pu)}
-                    </option>
-                  ))}
+                  {products.map((p) => {
+                    const excl = checkArticleExclusion(
+                      { code: p.code, designation: p.designation },
+                      returnPolicy
+                    );
+                    const suffix = excl.excluded
+                      ? globalOverrideActive
+                        ? isAr
+                          ? " [🔓 استثناء مفعل]"
+                          : " [🔓 Dérogation]"
+                        : isAr
+                        ? " [🚫 غير قابل للإرجاع]"
+                        : " [🚫 Exclu retour]"
+                      : "";
+                    return (
+                      <option key={p.id} value={p.id}>
+                        {p.code} {p.designation} - {formatAmount(p.pu)}
+                        {suffix}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -390,7 +520,7 @@ export default function NewReturnPage() {
               {/* Submit */}
               <Button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !returnEvaluation.allowed}
                 className="w-full bg-emerald-700 py-3.5 text-base font-bold text-white hover:bg-emerald-800 disabled:opacity-60 cursor-pointer"
               >
                 {submitting

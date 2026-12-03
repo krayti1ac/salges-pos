@@ -190,7 +190,7 @@ const variantStyles: Record<MenuItem["variant"], string> = {
   orangeSales:
     "bg-gradient-to-br from-[#f27a00] to-[#d96200] text-white border border-orange-300/30 shadow-md hover:brightness-105 active:scale-[0.98]",
   silverReturns:
-    "bg-gradient-to-br from-white to-slate-100 text-slate-800 border border-slate-300 shadow-2xs hover:bg-slate-50 active:scale-[0.98]",
+    "bg-gradient-to-br from-white to-slate-100 dark:from-slate-800 dark:to-slate-900 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98]",
   tealStock:
     "bg-gradient-to-br from-[#0f8a8a] to-[#0a6b6b] text-white border border-teal-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
   darkRedExchange:
@@ -213,33 +213,33 @@ export default function DashboardPage() {
   // Redirect to login if not authenticated - no auto-login fallback
   if (!isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0059b3]" />
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8] dark:from-[#090d16] dark:to-[#0f172a]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0059b3] dark:border-sky-400" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8]">
+    <div className="flex min-h-screen flex-col bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8] dark:from-[#090d16] dark:to-[#0f172a]">
       <PdaHeader />
       <main
         dir={isAr ? "rtl" : "ltr"}
         className="flex-1 px-3 py-2.5 max-w-md mx-auto w-full space-y-2.5 pb-6"
       >
         {/* Top Seller Welcome & Agency Strip */}
-        <div className="rounded-2xl bg-white/95 border border-slate-200/90 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
+        <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#0059b3] shrink-0" />
-              <p className="text-xs font-extrabold text-slate-900 truncate">
+              <Sparkles className="w-3.5 h-3.5 text-[#0059b3] dark:text-sky-400 shrink-0" />
+              <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 {seller?.full_name || "Vendeur Centrale Danone"}
               </p>
             </div>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {agency?.name || "Depositaire Centrale Danone"} • Code #{seller?.seller_code}
             </p>
           </div>
-          <span className="shrink-0 rounded-xl bg-sky-50 border border-sky-200 px-2.5 py-1 text-[10px] font-extrabold text-[#0059b3] font-mono">
+          <span className="shrink-0 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2.5 py-1 text-[10px] font-extrabold text-[#0059b3] dark:text-sky-300 font-mono">
             PDA v{APP_VERSION}
           </span>
         </div>

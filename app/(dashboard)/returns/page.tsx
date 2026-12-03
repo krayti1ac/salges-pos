@@ -1,12 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { RotateCcw, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { createReturn } from "@/lib/actions/operations";
 import { getProductsForSelect } from "@/lib/actions/inventory";
 import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import ReturnPolicyBanner from "@/components/returns/ReturnPolicyBanner";
+import {
+  DEFAULT_RETURN_POLICY,
+  RETURN_POLICY_CACHE_KEY,
+  evaluateReturnRequest,
+  normalizeReturnPolicy,
+  type ReturnMetricsContext,
+  type ReturnPolicyConfig,
+} from "@/lib/return-policy";
 
 const DEFAULT_RETURN_REASONS = [
   "منتج تالف",
@@ -26,6 +35,13 @@ export default function ReturnsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [products, setProducts] = useState<Array<{ id: string; code: string; designation: string }>>([]);
   const [returnReasons, setReturnReasons] = useState<string[]>(DEFAULT_RETURN_REASONS);
+  const [returnPolicy, setReturnPolicy] = useState<ReturnPolicyConfig>(DEFAULT_RETURN_POLICY);
+  const [returnContext, setReturnContext] = useState<ReturnMetricsContext>({
+    clientTotalSalesDH: 0,
+    clientTotalReturnsDH: 0,
+    clientMonthlyReturnsDH: 0,
+    sellerDailyReturnsDH: 0,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -65,14 +81,64 @@ export default function ReturnsPage() {
       })
       .catch(() => {});
 
+    try {
+      const cachedPolicy = localStorage.getItem(RETURN_POLICY_CACHE_KEY);
+      if (cachedPolicy) setReturnPolicy(normalizeReturnPolicy(JSON.parse(cachedPolicy)));
+    } catch {
+      // ignore
+    }
+
+    fetch("/api/return-policy", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        if (json.policy) {
+          const norm = normalizeReturnPolicy(json.policy);
+          setReturnPolicy(norm);
+          safeLocalStorageSetItem(RETURN_POLICY_CACHE_KEY, JSON.stringify(norm));
+        }
+        if (json.context) setReturnContext(json.context);
+      })
+      .catch(() => {});
+
     return () => {
       cancelled = true;
     };
   }, []);
 
+  const selectedProductObj = useMemo(
+    () => products.find((p) => p.id === product),
+    [products, product]
+  );
+
+  const returnEvaluation = useMemo(
+    () =>
+      evaluateReturnRequest({
+        policy: returnPolicy,
+        clientCode: customer.trim() || null,
+        pendingReturnAmountDH: parseFloat(refundAmount) || 0,
+        items: selectedProductObj
+          ? [
+              {
+                code: selectedProductObj.code,
+                designation: selectedProductObj.designation,
+                quantity: parseInt(quantity, 10) || 0,
+                amountDH: parseFloat(refundAmount) || 0,
+              },
+            ]
+          : [],
+        context: returnContext,
+      }),
+    [returnPolicy, customer, refundAmount, selectedProductObj, quantity, returnContext]
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
+    if (!returnEvaluation.allowed) {
+      toast.error(returnEvaluation.violations.map((v) => v.messageAr).join(" — "));
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -86,6 +152,8 @@ export default function ReturnsPage() {
       const result = await createReturn({
         clientName: customer,
         productId: productMap[product] || product,
+        productCode: selectedProductObj?.code,
+        productName: selectedProductObj?.designation,
         quantity: parseInt(quantity, 10),
         reason,
         refundAmount: parseFloat(refundAmount),
@@ -128,6 +196,8 @@ export default function ReturnsPage() {
           onSubmit={handleSubmit}
           className="card-pda space-y-6"
         >
+          <ReturnPolicyBanner evaluation={returnEvaluation} />
+
           <div className="space-y-2">
             <label className="block text-sm font-medium text-foreground">
               اسم العميل

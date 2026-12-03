@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Sale } from "@/lib/types/sales";
 import { toast } from "sonner";
 import { formatAmount } from "@/lib/utils";
+import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
 
 interface SaleWithDetails extends Sale {
   clientName: string;
@@ -49,8 +50,8 @@ export default function SalesPage() {
   const router = useRouter();
   const [sales, setSales] = useState<SaleWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [dateFrom, setDateFrom] = useState(() => getTodayLocalDate());
+  const [dateTo, setDateTo] = useState(() => getTodayLocalDate());
   const [clientName, setClientName] = useState("");
 
   const fetchSales = useCallback(async () => {
@@ -117,22 +118,30 @@ export default function SalesPage() {
 
   const filteredSales = useMemo(() => {
     return sales.filter((sale) => {
-      if (dateFrom) {
-        const saleDate = new Date(sale.createdAt).toISOString().split("T")[0];
-        if (saleDate < dateFrom) return false;
-      }
-      if (dateTo) {
-        const saleDate = new Date(sale.createdAt).toISOString().split("T")[0];
-        if (saleDate > dateTo) return false;
-      }
+      if (!isDateInRange(sale.createdAt, dateFrom, dateTo)) return false;
       if (clientName && !sale.clientName.toLowerCase().includes(clientName.toLowerCase())) return false;
       return true;
     });
   }, [sales, dateFrom, dateTo, clientName]);
 
+  const handleDateFromChange = (value: string) => {
+    setDateFrom(value);
+    if (value && dateTo && value > dateTo) {
+      setDateTo(value);
+    }
+  };
+
+  const handleDateToChange = (value: string) => {
+    setDateTo(value);
+    if (value && dateFrom && value < dateFrom) {
+      setDateFrom(value);
+    }
+  };
+
   const resetFilters = () => {
-    setDateFrom("");
-    setDateTo("");
+    const today = getTodayLocalDate();
+    setDateFrom(today);
+    setDateTo(today);
     setClientName("");
   };
 
@@ -174,7 +183,7 @@ export default function SalesPage() {
                 <Input
                   type="date"
                   value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
+                  onChange={(e) => handleDateFromChange(e.target.value)}
                   className="w-full"
                 />
               </div>
@@ -186,7 +195,7 @@ export default function SalesPage() {
                 <Input
                   type="date"
                   value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
+                  onChange={(e) => handleDateToChange(e.target.value)}
                   className="w-full"
                 />
               </div>

@@ -188,6 +188,12 @@
   html {
     @apply font-sans;
   }
+  table th,
+  table td,
+  input[type="number"],
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @layer components {

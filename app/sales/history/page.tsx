@@ -27,6 +27,8 @@ import type { ThermalReceiptData } from "@/lib/print/thermalPrinter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
+import DateRangeFilter from "@/components/common/DateRangeFilter";
+import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
 
 interface HistorySaleItem {
   code?: string;
@@ -83,8 +85,8 @@ export default function SalesHistoryPage() {
   const [remoteSales, setRemoteSales] = useState<HistorySale[]>([]);
   const [offlineItems, setOfflineItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState(() => getTodayLocalDate());
+  const [endDate, setEndDate] = useState(() => getTodayLocalDate());
   const [searchQuery, setSearchQuery] = useState("");
   const [paymentFilter, setPaymentFilter] = useState<"ALL" | "ESPECE" | "CREDIT" | "CHEQ/EFF">("ALL");
   const [selectedSale, setSelectedSale] = useState<HistorySale | null>(null);
@@ -179,6 +181,9 @@ export default function SalesHistoryPage() {
 
   const filteredSales = useMemo(() => {
     return allSales.filter((s) => {
+      if (!isDateInRange(s.created_at, startDate, endDate)) {
+        return false;
+      }
       if (paymentFilter !== "ALL") {
         const pm = (s.payment_method || "ESPECE").toUpperCase();
         if (paymentFilter === "ESPECE" && pm !== "ESPECE" && pm !== "CASH") return false;
@@ -194,7 +199,7 @@ export default function SalesHistoryPage() {
       }
       return true;
     });
-  }, [allSales, paymentFilter, searchQuery]);
+  }, [allSales, startDate, endDate, paymentFilter, searchQuery]);
 
   const activeTotalDH = useMemo(
     () =>
@@ -415,6 +420,14 @@ export default function SalesHistoryPage() {
               </span>
             </div>
           </div>
+
+          {/* Date Range Filter (From - To, default Today) */}
+          <DateRangeFilter
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
 
           {/* Search & Payment Filter Tabs */}
           <div className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-2xs space-y-2.5">

@@ -24,6 +24,7 @@ import type {
   Client,
   Seller,
 } from '@/lib/types/sales'
+import { validateReturnAgainstPolicy } from '@/lib/return-policy-server'
 
 function toNum(v: unknown, fallback = 0): number {
   const n = typeof v === 'number' ? v : parseFloat(String(v))
@@ -79,6 +80,30 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
     rawExchangeItems.length > 0
       ? computedExchangeTotal
       : Math.max(0, Math.round(toNum(input.exchangeTotal, 0) * 100) / 100)
+
+  // Enforce Return Policy Rules 1..5 server-side when in-sale return/exchange items are attached
+  if (rawExchangeItems.length > 0) {
+    const sellerCtxCheck = await resolvePosSellerContext(sellerId)
+    const { evaluation } = await validateReturnAgainstPolicy({
+      clientId: input.clientId,
+      clientCode: input.clientId,
+      sellerId,
+      sellerCode: sellerCtxCheck.sellerCode,
+      pendingReturnAmountDH: exchangeTotal,
+      items: rawExchangeItems.map((ex) => {
+        const meta = resolvePosArticleMeta(ex.code || ex.productId, ex.designation, toNum(ex.unitPrice))
+        return {
+          code: meta.code,
+          designation: ex.designation || meta.designation,
+          quantity: Math.max(0, toNum(ex.quantity)),
+          amountDH: toNum(ex.totalLine, toNum(ex.quantity) * toNum(ex.unitPrice, meta.pu)),
+        }
+      }),
+    })
+    if (!evaluation.allowed) {
+      throw new Error(evaluation.violations.map((v) => v.messageFr).join(' | '))
+    }
+  }
   const grossTotal =
     Math.round(
       input.items.reduce(
@@ -886,7 +911,7 @@ export async function getSalesHistory(startDate?: string, endDate?: string) {
         query = query.gte('created_at', `${startDate}T00:00:00`)
       }
       if (endDate) {
-        query = query.lte('created_at', `${endDate}T23:59:59`)
+        query = query.lte('created_at', `${endDate}T23:59:59.999`)
       }
 
       const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
@@ -898,7 +923,9 @@ export async function getSalesHistory(startDate?: string, endDate?: string) {
       if (!error && data && data.length > 0) {
         return data
       }
-      salesSupabaseCooldownUntil = Date.now() + 60000
+      if (error) {
+        salesSupabaseCooldownUntil = Date.now() + 60000
+      }
     } catch {
       salesSupabaseCooldownUntil = Date.now() + 60000
     }
