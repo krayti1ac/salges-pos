@@ -1,8 +1,16 @@
 {
-  "version": "3.0.132",
-  "build": 133,
+  "version": "3.0.134",
+  "build": 135,
   "updatedAt": "2026-12-03",
   "history": [
+    {
+      "version": "3.0.134",
+      "build": 135,
+      "bumpType": "patch",
+      "date": "2026-12-03",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.132",
       "build": 133,
@@ -110,14 +118,6 @@
     {
       "version": "3.0.106",
       "build": 107,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.105",
-      "build": 106,
       "bumpType": "patch",
       "date": "2026-11-29",
       "deployId": "git-commit",
@@ -378,8 +378,8 @@
       "lines": 80
     },
     "components/layout/PdaHeader.tsx": {
-      "hash": "684465b352b5ed92b959710c5180dafc054c3c4a007ddc4edf60d47691cca384",
-      "lines": 256
+      "hash": "e4d85f7d3b7d2c69863e765c2b256474789aa9ccd126117720988746fe5f728a",
+      "lines": 232
     },
     "components/Navbar.tsx": {
       "hash": "3a14a3b7be6e69ddce6c5bdd5d3dcba1f5057374d624f6fd3e9e96e4d2530f59",

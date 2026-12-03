@@ -160,10 +160,27 @@ export default function PdaHeader() {
                 <Settings className="h-4 w-4 text-sky-600" />
                 {language === "ar" ? "الإعدادات (Configuration)" : "Configuration"}
               </button>
+              {pathname === "/" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setLanguage(language === "ar" ? "fr" : "ar")}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                  >
+                    <span className="h-4 w-4 text-sky-600 font-extrabold">{language === "ar" ? "FR" : "AR"}</span>
+                    {language === "ar" ? "تبديل اللغة" : "Changer la langue"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                  >
+                    {isDark ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4 text-sky-600" />}
+                    {language === "ar" ? (isDark ? "الوضع النهاري" : "الوضع الليلي") : isDark ? "Mode Jour" : "Mode Nuit"}
+                  </button>
+                </>
+              )}
               <button
-                type="button"
-                onClick={() => {
-                  void handleSync();
                   setShowSellerMenu(false);
                 }}
                 disabled={syncing || !isOnline}
@@ -194,51 +211,6 @@ export default function PdaHeader() {
           )}
         </div>
 
-        {/* Center: Segmented AR / FR Switcher + Theme Toggle */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-xl bg-black/20 p-0.5 border border-white/15">
-            <button
-              type="button"
-              onClick={() => setLanguage("ar")}
-              className={`px-2.5 py-0.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                language === "ar"
-                  ? "bg-white text-[#004a99] shadow-2xs"
-                  : "text-white/80 hover:text-white"
-              }`}
-            >
-              AR
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage("fr")}
-              className={`px-2.5 py-0.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                language === "fr"
-                  ? "bg-white text-[#004a99] shadow-2xs"
-                  : "text-white/80 hover:text-white"
-              }`}
-            >
-              FR
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
-            title={
-              language === "ar"
-                ? isDark
-                  ? "الوضع النهاري"
-                  : "الوضع الليلي"
-                : isDark
-                ? "Mode Jour"
-                : "Mode Nuit"
-            }
-          >
-            {isDark ? <Sun className="h-3.5 w-3.5 text-amber-300" /> : <Moon className="h-3.5 w-3.5" />}
-          </button>
-        </div>
-
         {/* Right: Quick Action Shortcuts */}
         <div className="flex items-center gap-1.5">
           <button
@@ -259,14 +231,16 @@ export default function PdaHeader() {
             <BarChart2 className="h-4 w-4 stroke-[2.5]" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => router.push("/settings")}
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
-            title={language === "ar" ? "الإعدادات" : "Configuration"}
-          >
-            <Landmark className="h-4 w-4 stroke-[2.2]" />
-          </button>
+          {pathname === "/" && (
+            <button
+              type="button"
+              onClick={() => router.push("/settings")}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
+              title={language === "ar" ? "الإعدادات" : "Configuration"}
+            >
+              <Landmark className="h-4 w-4 stroke-[2.2]" />
+            </button>
+          )}
         </div>
       </div>
     </header>
