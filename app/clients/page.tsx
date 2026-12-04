@@ -25,6 +25,8 @@ import {
   Snowflake,
   Lock,
   Unlock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import {
   recordFrigoBreakdownFromPda,
@@ -124,6 +126,7 @@ function ClientsContent() {
     return "ALL";
   });
   const [showQrScanner, setShowQrScanner] = useState(false);
+  const [showData, setShowData] = useState(true);
 
   // GPS Tournée & Proximity State
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -819,13 +822,23 @@ function ClientsContent() {
           subtitle={`${agency?.name || "Agence"} — ${seller?.seller_code || "Vendeur"}`}
           backHref="/"
           actions={
-            <button
-              type="button"
-              onClick={() => router.push("/clients/new")}
-              className={POS_HEADER_PILL_BTN_CLASS}
-            >
-              + {isAr ? "جديد" : "Nouveau"}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setShowData(!showData)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white transition active:scale-95 cursor-pointer"
+                title={isAr ? "إخفاء/إظهار البيانات" : "Masquer/Afficher données"}
+              >
+                {showData ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/clients/new")}
+                className={POS_HEADER_PILL_BTN_CLASS}
+              >
+                + {isAr ? "جديد" : "Nouveau"}
+              </button>
+            </>
           }
           bottomBar={
             <div className="max-w-lg mx-auto w-full grid grid-cols-5 text-xs font-medium">
@@ -1084,8 +1097,9 @@ function ClientsContent() {
         </div>
 
         {/* Client Cards List */}
-        <div className="flex-1 overflow-y-auto px-2.5 pb-6 space-y-2.5">
-          {/* Closed Shops Info Banner */}
+        {showData ? (
+          <div className="flex-1 overflow-y-auto px-2.5 pb-6 space-y-2.5">
+            {/* Closed Shops Info Banner */}
           {!loading && activeFilter === "CLOSED" && (
             <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 flex items-center justify-between gap-2 shadow-2xs">
               <div className="flex items-center gap-2 font-bold">
@@ -1575,6 +1589,21 @@ function ClientsContent() {
             </>
           )}
         </div>
+        ) : (
+          <div className="flex-1 overflow-y-auto px-2.5 pb-6 space-y-2.5">
+            <div className="p-8 text-center text-zinc-500">
+              <EyeOff className="w-12 h-12 mx-auto mb-4" />
+              <h2 className="text-xl font-bold mb-2">
+                {isAr ? "قائمة الزبناء مخفية" : "Client List Hidden"}
+              </h2>
+              <p className="text-zinc-400 mb-4">
+                {isAr
+                  ? "تم إخفاء قائمة الزبناء. اضغط الزر مرة أخرى لعرض القائمة."
+                  : "Client list is hidden. Tap the button again to show the list."}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Quick No-Sale Visit Modal */}

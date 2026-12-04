@@ -1,8 +1,24 @@
 {
-  "version": "3.0.193",
-  "build": 194,
+  "version": "3.0.195",
+  "build": 196,
   "updatedAt": "2026-12-04",
   "history": [
+    {
+      "version": "3.0.195",
+      "build": 196,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (18 ملف)"
+    },
+    {
+      "version": "3.0.194",
+      "build": 195,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.194"
+    },
     {
       "version": "3.0.193",
       "build": 194,
@@ -102,22 +118,6 @@
     {
       "version": "3.0.140",
       "build": 141,
-      "bumpType": "patch",
-      "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.138",
-      "build": 139,
-      "bumpType": "patch",
-      "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.136",
-      "build": 137,
       "bumpType": "patch",
       "date": "2026-12-03",
       "deployId": "git-commit",

@@ -209,7 +209,7 @@ export async function createTransfer(input: {
   if (input.type === 'TRANSFERT_OUT' && previousStock < input.quantity) {
     return {
       success: false,
-      error: `المخزون المتاح (${previousStock}) أقل من الكمية المطلوبة (${input.quantity})`,
+      error: `الستوك المتاح (${previousStock}) أقل من الكمية المطلوبة (${input.quantity})`,
     }
   }
 
@@ -1062,6 +1062,29 @@ export async function submitPosDechargement(input: {
     sellerName: sellerCtx.sellerName,
     label: `Déchargement Camion (${input.date})`,
     amount: Number(input.physiqueValueDH || 0),
+    date: input.date,
+    createdAt: nowIso,
+    status: 'approved',
+    payload: input,
+  })
+  return { success: true }
+}
+
+export async function submitPosChargement(input: {
+  date: string
+  loadedValueDH: number
+  counts: Record<string, number>
+}) {
+  const sellerCtx = await resolvePosSellerContext()
+  const nowIso = new Date().toISOString()
+  await appendSharedPosOperation({
+    id: `CHRG-${sellerCtx.sellerCode}-${input.date}`,
+    opType: 'CHARGEMENT',
+    sellerCode: sellerCtx.sellerCode,
+    sellerId: sellerCtx.sellerId,
+    sellerName: sellerCtx.sellerName,
+    label: `Chargement Camion (${input.date})`,
+    amount: Number(input.loadedValueDH || 0),
     date: input.date,
     createdAt: nowIso,
     status: 'approved',

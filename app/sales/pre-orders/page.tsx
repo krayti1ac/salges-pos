@@ -419,7 +419,7 @@ export default function PreOrdersPage() {
     setJ1CasiersMap(nextMap);
     toast.success(
       isAr
-        ? "تم احتساب واقتراح حمولة الغد (J+1) تلقائياً حسب المخزون المتبقي والطلبيات المسبقة ✨"
+        ? "تم احتساب واقتراح حمولة الغد (J+1) تلقائياً حسب الستوك المتبقي والطلبيات المسبقة ✨"
         : "Proposition de chargement J+1 calculée automatiquement ✨"
     );
   };

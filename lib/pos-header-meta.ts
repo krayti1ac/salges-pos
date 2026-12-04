@@ -94,8 +94,24 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/caisse") {
     return {
       code: "CAISSE",
-      title: isAr ? "الصندوق وتحصيل الديون" : "Caisse & Recouvrement",
+      title: isAr ? "الخزينة المالية والتحصيل" : "Trésorerie & Encaissement",
       subtitle: isAr ? "وصل استلام دفعة 58mm وكشف الحساب" : "Quittance 58mm & relevé client",
+    };
+  }
+
+  if (path === "/discharge") {
+    return {
+      code: "DECH",
+      title: isAr ? "الجرد والتفريغ (نهاية اليوم)" : "Jard & Déchargement",
+      subtitle: isAr ? "متبقي الشاحنة + تبديلات + صناديق" : "Reste camion + échanges + caisses",
+    };
+  }
+
+  if (path === "/crates") {
+    return {
+      code: "CAIS",
+      title: isAr ? "حالة الصناديق المرافقة للسلع" : "État des Caisses",
+      subtitle: isAr ? "صناديق ممتلئة وفارغة — حالة مادية غير مالية" : "Caisses pleines & vides — état matériel",
     };
   }
 
@@ -103,7 +119,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
     return {
       code: "STOCK",
       title: isAr ? "مخزون الشاحنة وجرد التفريغ" : "Stock Camion & Déchargement",
-      subtitle: isAr ? "المخزون النظري والجرد الفعلي" : "Stock théorique & écart physique",
+      subtitle: isAr ? "الستوك النظري والجرد الفعلي" : "Stock théorique & écart physique",
     };
   }
 
@@ -112,6 +128,30 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
       code: "S-CHG",
       title: isAr ? "مخزون التبديلات والتوالف" : "Stock Change & Avaries",
       subtitle: isAr ? "المنتجات المسترجعة والتالفة" : "Produits récupérés en tournée",
+    };
+  }
+
+  if (path === "/inventory/morning") {
+    return {
+      code: "STK-M",
+      title: isAr ? "الستوك الصباحي" : "Stock Matin",
+      subtitle: isAr ? "تحميل الشاحنة قبل بدء البيع" : "Chargement du camion avant les ventes",
+    };
+  }
+
+  if (path === "/inventory/current") {
+    return {
+      code: "STK-C",
+      title: isAr ? "الستوك الحالي" : "Stock Actuel",
+      subtitle: isAr ? "حالة الستوك المتاح على الشاحنة خلال اليوم" : "État du stock disponible sur le camion",
+    };
+  }
+
+  if (path === "/inventory/unload") {
+    return {
+      code: "STK-U",
+      title: isAr ? "تفريغ الستوك" : "Déchargement Stock",
+      subtitle: isAr ? "الجرد الفعلي لمتبقي الشاحنة في نهاية اليوم" : "Inventaire physique du reste camion en fin de journée",
     };
   }
 

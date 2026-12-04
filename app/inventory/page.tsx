@@ -10,13 +10,15 @@ import {
   AlertTriangle,
   Search,
   RotateCcw,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getTruckInventory } from "@/lib/actions/inventory";
-import { submitPosDechargement } from "@/lib/actions/operations";
+import { submitPosDechargement, submitPosChargement } from "@/lib/actions/operations";
 import type { TruckInventoryItem } from "@/lib/types/inventory";
 import { formatAmount } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,7 @@ import type { ThermalReceiptData } from "@/lib/print/thermalPrinter";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 
 const DECHARGEMENT_STORAGE_KEY = "salges_inventory_dechargement_v1";
+const CHARGEMENT_STORAGE_KEY = "salges_inventory_chargement_v1";
 
 export default function InventoryPage() {
   const router = useRouter();
@@ -42,40 +45,70 @@ export default function InventoryPage() {
   const [items, setItems] = useState<TruckInventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showPrintModal, setShowPrintModal] = useState(false);
-  const [activeTab, setActiveTab] = useState<"theorique" | "physique">("theorique");
+  const [activeTab, setActiveTab] = useState<"theorique" | "chargement" | "physique" | "tabdilat">("theorique");
   const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
 
   // Physical count map: productCode -> physical total units counted
   const [physicalCounts, setPhysicalCounts] = useState<Record<string, number>>({});
   const [countValidated, setCountValidated] = useState(false);
+
+  // Chargement (morning loading) map: productCode -> total units loaded before sales
+  const [chargementCounts, setChargementCounts] = useState<Record<string, number>>({});
+  const [chargementValidated, setChargementValidated] = useState(false);
 
   useEffect(() => {
     if (!seller?.id) return;
     getTruckInventory(seller.id)
       .then((data) => {
         setItems(data);
+        const today = new Date().toISOString().split("T")[0];
         // Initialize physical counts from saved today's session or default to theoretical stock
+        let physLoaded = false;
         try {
-          const today = new Date().toISOString().split("T")[0];
           const savedRaw = localStorage.getItem(DECHARGEMENT_STORAGE_KEY);
           if (savedRaw) {
             const saved = JSON.parse(savedRaw);
             if (saved && saved.date === today && saved.counts) {
               setPhysicalCounts(saved.counts);
               setCountValidated(Boolean(saved.validated));
-              return;
+              physLoaded = true;
             }
           }
         } catch {
           // ignore
         }
-        const initial: Record<string, number> = {};
-        data.forEach((it) => {
-          initial[it.product.code] = it.stock;
-        });
-        setPhysicalCounts(initial);
+        if (!physLoaded) {
+          const initial: Record<string, number> = {};
+          data.forEach((it) => {
+            initial[it.product.code] = it.stock;
+          });
+          setPhysicalCounts(initial);
+        }
+        // Initialize chargement counts from saved today's session or default to 0
+        let chrgLoaded = false;
+        try {
+          const savedChrgRaw = localStorage.getItem(CHARGEMENT_STORAGE_KEY);
+          if (savedChrgRaw) {
+            const savedChrg = JSON.parse(savedChrgRaw);
+            if (savedChrg && savedChrg.date === today && savedChrg.counts) {
+              setChargementCounts(savedChrg.counts);
+              setChargementValidated(Boolean(savedChrg.validated));
+              chrgLoaded = true;
+            }
+          }
+        } catch {
+          // ignore
+        }
+        if (!chrgLoaded) {
+          const initialChrg: Record<string, number> = {};
+          data.forEach((it) => {
+            initialChrg[it.product.code] = it.stock;
+          });
+          setChargementCounts(initialChrg);
+        }
       })
-      .catch(() => toast.error(isAr ? "فشل تحميل المخزون" : "Échec du chargement du stock"))
+      .catch(() => toast.error(isAr ? "فشل تحميل الستوك" : "Échec du chargement du stock"))
       .finally(() => setLoading(false));
   }, [seller?.id, isAr]);
 
@@ -123,6 +156,69 @@ export default function InventoryPage() {
     setCountValidated(false);
   };
 
+  const chargementValue = useMemo(
+    () =>
+      items.reduce(
+        (sum, it) => sum + (chargementCounts[it.product.code] ?? 0) * it.product.pu,
+        0
+      ),
+    [items, chargementCounts]
+  );
+
+  const handleUpdateChargementUnits = (code: string, newTotalUnits: number) => {
+    const clamped = Math.max(0, Math.round(newTotalUnits));
+    setChargementCounts((prev) => ({
+      ...prev,
+      [code]: clamped,
+    }));
+    setChargementValidated(false);
+  };
+
+  const handleResetChargement = () => {
+    const reset: Record<string, number> = {};
+    items.forEach((it) => {
+      reset[it.product.code] = it.stock;
+    });
+    setChargementCounts(reset);
+    setChargementValidated(false);
+    toast.success(
+      isAr ? "تمت مطابقة الشحن مع الستوك النظري" : "Chargement aligné sur le stock théorique"
+    );
+  };
+
+  const handleSaveChargement = () => {
+    const today = new Date().toISOString().split("T")[0];
+    try {
+      safeLocalStorageSetItem(
+        CHARGEMENT_STORAGE_KEY,
+        JSON.stringify({
+          date: today,
+          sellerCode: seller?.seller_code || "",
+          sellerName: seller?.full_name || "",
+          loadedValueDH: chargementValue,
+          counts: chargementCounts,
+          validated: true,
+          updatedAt: new Date().toISOString(),
+        })
+      );
+      setChargementValidated(true);
+
+      void submitPosChargement({
+        date: today,
+        loadedValueDH: chargementValue,
+        counts: chargementCounts,
+      }).catch(() => {});
+
+      toast.success(
+        isAr
+          ? "تم اعتماد شحن الشاحنة قبل بدء البيع ✓"
+          : "Chargement du camion validé ✓"
+      );
+    } catch {
+      toast.error(isAr ? "تعذر حفظ الشحن" : "Erreur de sauvegarde");
+    }
+  };
+
   if (!isAuthenticated) {
     return <div className="flex h-screen items-center justify-center" />;
   }
@@ -136,7 +232,7 @@ export default function InventoryPage() {
     setCountValidated(false);
     toast.success(
       isAr
-        ? "تمت مطابقة جميع الأصناف مع المخزون النظري (100% مطابق)"
+        ? "تمت مطابقة جميع الأصناف مع الستوك النظري (100% مطابق)"
         : "Tous les articles alignés sur le stock théorique"
     );
   };
@@ -256,41 +352,77 @@ export default function InventoryPage() {
       <PdaHeader
         subtitle={seller ? seller.seller_code : undefined}
         actions={
-          <button
-            type="button"
-            onClick={() => setShowPrintModal(true)}
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition active:scale-95 cursor-pointer"
-            title={t("print")}
-          >
-            <Receipt className="h-4 w-4" />
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setViewMode((v) => (v === "table" ? "cards" : "table"))}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white transition active:scale-95 cursor-pointer"
+              title={isAr ? "تبديل العرض" : "Changer vue"}
+            >
+              {viewMode === "table" ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPrintModal(true)}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition active:scale-95 cursor-pointer"
+              title={t("print")}
+            >
+              <Receipt className="h-4 w-4" />
+            </button>
+          </>
         }
         bottomBar={
-          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-2 gap-1.5">
+          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-4 gap-1.5">
             <button
               type="button"
               onClick={() => setActiveTab("theorique")}
-              className={`py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
                 activeTab === "theorique"
                   ? "bg-white text-[#004a99] shadow-xs"
                   : "text-sky-100 hover:bg-white/10 hover:text-white"
               }`}
             >
               <Package className="w-3.5 h-3.5" />
-              <span>{isAr ? "المخزون النظري" : "Stock Théorique"}</span>
+              <span>{isAr ? "الستوك النظري" : "Stock Théorique"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("chargement")}
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+                activeTab === "chargement"
+                  ? "bg-amber-400 text-slate-950 shadow-xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Package className="w-3.5 h-3.5" />
+              <span>{isAr ? "شحن الشاحنة" : "Chargement"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab("physique")}
-              className={`py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
                 activeTab === "physique"
                   ? "bg-emerald-500 text-white shadow-xs"
                   : "text-sky-100 hover:bg-white/10 hover:text-white"
               }`}
             >
               <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>{isAr ? "الجرد الفعلي والتفريغ" : "Déchargement & Écart"}</span>
+              <span>{isAr ? "الجرد والتفريغ" : "Déchargement"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("tabdilat")}
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+                activeTab === "tabdilat"
+                  ? "bg-rose-500 text-white shadow-xs"
+                  : "text-sky-100 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{isAr ? "التبديلات" : "Échanges"}</span>
             </button>
           </div>
         }
@@ -396,7 +528,65 @@ export default function InventoryPage() {
               {isAr ? "لا توجد أصناف مطابقة" : "Aucun article en stock"}
             </div>
           ) : activeTab === "theorique" ? (
-            <div className="divide-y divide-zinc-200 bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-hidden">
+            viewMode === "table" ? (
+              <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+                <table className="w-full min-w-[520px]">
+                  <thead>
+                    <tr className="bg-zinc-50 border-b border-zinc-200">
+                      <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        {isAr ? "المنتج" : "Produit"}
+                      </th>
+                      <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        {isAr ? "صندوق" : "Casier"}
+                      </th>
+                      <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        {isAr ? "وحدة" : "Unité"}
+                      </th>
+                      <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        PU
+                      </th>
+                      <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        {isAr ? "القيمة" : "Valeur"}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {filteredItems.map((item) => {
+                      const stock = item.stock;
+                      const pu = item.product.pu;
+                      const valeur = stock * pu;
+                      const pack = item.product.packaging_qty > 1 ? item.product.packaging_qty : 1;
+                      const casiers = Math.floor(stock / pack);
+                      const unites = stock % pack;
+
+                      return (
+                        <tr key={item.id} className="hover:bg-zinc-50/50">
+                          <td className="px-3 py-2.5 max-w-[180px]">
+                            <p className="text-sm font-bold text-zinc-900 truncate">
+                              <span className="text-[#0059b3] font-mono">{item.product.code}</span>{" "}
+                              {item.product.designation}
+                            </p>
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono text-sm font-bold text-red-600 whitespace-nowrap">
+                            {pack > 1 ? casiers : "-"}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono text-sm font-bold text-red-600 whitespace-nowrap">
+                            {unites}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-500 whitespace-nowrap">
+                            {pu.toFixed(2)}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono text-sm font-extrabold text-emerald-700 whitespace-nowrap">
+                            {formatAmount(valeur)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {filteredItems.map((item) => {
                 const stock = item.stock;
                 const pu = item.product.pu;
@@ -406,35 +596,388 @@ export default function InventoryPage() {
                 const unites = stock % pack;
 
                 return (
-                  <div key={item.id} className="px-4 py-3 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-zinc-900 truncate">
-                        <span className="text-[#0059b3] font-mono">{item.product.code}</span>{" "}
-                        {item.product.designation}
-                      </p>
-                      <p className="mt-1 text-xs text-zinc-600 flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-red-600">
-                          {isAr ? "الكمية:" : "Stock:"} {stock}
-                        </span>
-                        {pack > 1 && (
-                          <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-mono text-[11px] font-semibold">
-                            {casiers} {isAr ? "صندوق" : "Cas."} + {unites} {isAr ? "وحدة" : "U"}
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-zinc-200 bg-white p-3 shadow-2xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-zinc-900 truncate">
+                          <span className="text-[#0059b3] font-mono">{item.product.code}</span>{" "}
+                          {item.product.designation}
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-600 flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-red-600">
+                            {isAr ? "الكمية:" : "Stock:"} {stock}
                           </span>
-                        )}
-                        <span className="text-zinc-300">|</span>
-                        <span className="font-mono text-zinc-500">PU: {pu.toFixed(2)}</span>
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-sm font-extrabold font-mono text-emerald-700">
-                        {formatAmount(valeur)}
-                      </p>
+                          {pack > 1 && (
+                            <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-mono text-[11px] font-semibold">
+                              {casiers} {isAr ? "صندوق" : "Cas."} + {unites} {isAr ? "وحدة" : "U"}
+                            </span>
+                          )}
+                          <span className="text-zinc-300">|</span>
+                          <span className="font-mono text-zinc-500">PU: {pu.toFixed(2)}</span>
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-sm font-extrabold font-mono text-emerald-700">
+                          {formatAmount(valeur)}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
-          ) : (
+          )
+        ) : activeTab === "chargement" ? (
+            /* Chargement (Morning Loading) Cards */
+            <div className="space-y-2">
+              <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-3.5 shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-xs font-extrabold text-amber-950">
+                      {isAr
+                        ? "تحميل الشاحنة قبل بدء البيع"
+                        : "Chargement du Camion (Matin)"}
+                    </h2>
+                    <p className="text-[11px] text-zinc-500">
+                      {isAr
+                        ? "أدخل الكميات المحمّلة في الشاحنة بالصندوق والوحدة"
+                        : "Saisissez les quantités chargées par casier et unité"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleResetChargement}
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-[11px] font-bold flex items-center gap-1 hover:bg-amber-100 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>{isAr ? "مطابقة النظري" : "Aligner"}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="rounded-xl bg-white p-2 border border-zinc-200 text-center">
+                    <p className="text-[10px] text-zinc-500 font-semibold">
+                      {isAr ? "الأصناف المحمّلة" : "Articles chargés"}
+                    </p>
+                    <p className="text-xs font-extrabold font-mono text-zinc-800 mt-0.5">
+                      {
+                        items.filter(
+                          (it) => (chargementCounts[it.product.code] ?? 0) > 0
+                        ).length
+                      }
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-white p-2 border border-amber-300 text-center">
+                    <p className="text-[10px] text-amber-700 font-semibold">
+                      {isAr ? "قيمة الشحن" : "Valeur Chargement"}
+                    </p>
+                    <p className="text-xs font-extrabold font-mono text-amber-700 mt-0.5">
+                      {formatAmount(chargementValue)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {viewMode === "table" ? (
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+                  <table className="w-full min-w-[560px]">
+                    <thead>
+                      <tr className="bg-zinc-50 border-b border-zinc-200">
+                        <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "المنتج" : "Produit"}
+                        </th>
+                        <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "النظري" : "Théorique"}
+                        </th>
+                        <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "صندوق" : "Casier"}
+                        </th>
+                        <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "وحدة" : "Unité"}
+                        </th>
+                        <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "القيمة" : "Valeur"}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {filteredItems.map((item) => {
+                        const loaded = chargementCounts[item.product.code] ?? 0;
+                        const pu = item.product.pu;
+                        const pack =
+                          item.product.packaging_qty > 1 ? item.product.packaging_qty : 1;
+                        const loadCasiers = Math.floor(loaded / pack);
+                        const loadUnites = loaded % pack;
+                        return (
+                          <tr key={item.id} className="hover:bg-zinc-50/50">
+                            <td className="px-3 py-2.5 max-w-[180px]">
+                              <p className="text-sm font-bold text-zinc-900 truncate">
+                                <span className="text-[#0059b3] font-mono">
+                                  {item.product.code}
+                                </span>{" "}
+                                {item.product.designation}
+                              </p>
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-500 whitespace-nowrap">
+                              {item.stock}
+                            </td>
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                              {pack > 1 ? (
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={loadCasiers}
+                                  onChange={(e) => {
+                                    const c = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                                    handleUpdateChargementUnits(
+                                      item.product.code,
+                                      c * pack + loadUnites
+                                    );
+                                  }}
+                                  className="w-16 rounded-lg border border-zinc-300 px-2 py-1 text-xs font-mono font-bold text-center bg-white"
+                                />
+) : (
+                                <span className="text-zinc-400">-</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                              <input
+                                type="number"
+                                min={0}
+                                value={pack > 1 ? loadUnites : loaded}
+                                onChange={(e) => {
+                                  const u = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                                  handleUpdateChargementUnits(
+                                    item.product.code,
+                                    pack > 1 ? loadCasiers * pack + u : u
+                                  );
+                                }}
+                                className="w-16 rounded-lg border border-amber-400 px-2 py-1 text-xs font-mono font-bold text-center bg-amber-50/40"
+                              />
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono text-sm font-extrabold text-emerald-700 whitespace-nowrap">
+                              {formatAmount(loaded * pu)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+              <div className="space-y-2">
+              {filteredItems.map((item) => {
+                const loaded = chargementCounts[item.product.code] ?? 0;
+                const pack =
+                  item.product.packaging_qty > 1 ? item.product.packaging_qty : 1;
+                const loadCasiers = Math.floor(loaded / pack);
+                const loadUnites = loaded % pack;
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-zinc-200 p-3 bg-white shadow-2xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-zinc-900 truncate">
+                        <span className="font-mono text-[#0059b3]">
+                          {item.product.code}
+                        </span>{" "}
+                        {item.product.designation}
+                      </p>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono shrink-0 bg-amber-100 text-amber-800">
+                        {loaded}{" "}
+                        {pack > 1
+                          ? `(${loadCasiers}C+${loadUnites}U)`
+                          : isAr
+                          ? "وحدة"
+                          : "U"}
+                      </span>
+                    </div>
+
+                    <div className="mt-2 grid grid-cols-3 gap-2 items-center text-xs">
+                      <div className="bg-zinc-50 rounded-lg p-1.5 border border-zinc-200">
+                        <span className="text-[10px] text-zinc-500 block">
+                          {isAr ? "الستوك النظري" : "Théorique"}
+                        </span>
+                        <span className="font-mono font-bold text-zinc-800">
+                          {item.stock}
+                        </span>
+                      </div>
+
+                      {pack > 1 ? (
+                        <div>
+                          <label className="text-[10px] font-semibold text-zinc-600 block">
+                            {isAr ? `صناديق (${pack}U)` : `Casiers (${pack}U)`}
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={loadCasiers}
+                            onChange={(e) => {
+                              const c = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                              handleUpdateChargementUnits(
+                                item.product.code,
+                                c * pack + loadUnites
+                              );
+                            }}
+                            className="w-full rounded-lg border border-zinc-300 px-2 py-1 text-xs font-mono font-bold text-center bg-white"
+                          />
+                        </div>
+                      ) : (
+                        <div className="text-[10px] text-zinc-400 text-center">
+                          {isAr ? "بيع بالوحدة" : "Par unité"}
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="text-[10px] font-semibold text-zinc-600 block">
+                          {pack > 1
+                            ? isAr
+                              ? "+ وحدات مفردة"
+                              : "+ Unités"
+                            : isAr
+                            ? "الكمية المحمّلة"
+                            : "Qté Chargée"}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={pack > 1 ? loadUnites : loaded}
+                          onChange={(e) => {
+                            const u = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                            handleUpdateChargementUnits(
+                              item.product.code,
+                              pack > 1 ? loadCasiers * pack + u : u
+                            );
+                          }}
+                          className="w-full rounded-lg border border-amber-400 px-2 py-1 text-xs font-mono font-bold text-center bg-amber-50/40"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+              )}
+            </div>
+        ) : viewMode === "table" ? (
+            /* Physical Count Table */
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+              <table className="w-full min-w-[560px]">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "المنتج" : "Produit"}
+                    </th>
+                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "النظري" : "Théorique"}
+                    </th>
+                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "صندوق" : "Casier"}
+                    </th>
+                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "وحدة" : "Unité"}
+                    </th>
+                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "الفارق" : "Écart"}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {reconciliation.rows
+                    .filter((r) => {
+                      const q = searchQuery.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        r.item.product.code.toLowerCase().includes(q) ||
+                        r.item.product.designation.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((r) => (
+                      <tr
+                        key={r.item.id}
+                        className={`hover:bg-zinc-50/50 ${
+                          r.ecartQty < 0
+                            ? "bg-red-50/30"
+                            : r.ecartQty > 0
+                            ? "bg-amber-50/30"
+                            : ""
+                        }`}
+                      >
+                        <td className="px-3 py-2.5 max-w-[180px]">
+                          <p className="text-sm font-bold text-zinc-900 truncate">
+                            <span className="text-[#0059b3] font-mono">
+                              {r.item.product.code}
+                            </span>{" "}
+                            {r.item.product.designation}
+                          </p>
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-500 whitespace-nowrap">
+                          {r.theo}
+                          {r.pack > 1 && (
+                            <span className="text-[10px] text-zinc-400">
+                              ({r.theoCasiers}C+{r.theoUnites}U)
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          {r.pack > 1 ? (
+                            <input
+                              type="number"
+                              min={0}
+                              value={r.physCasiers}
+                              onChange={(e) => {
+                                const c = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                                handleUpdatePhysicalUnits(
+                                  r.item.product.code,
+                                  c * r.pack + r.physUnites
+                                );
+                              }}
+                              className="w-16 rounded-lg border border-zinc-300 px-2 py-1 text-xs font-mono font-bold text-center bg-white"
+                            />
+                          ) : (
+                            <span className="text-zinc-400">-</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          <input
+                            type="number"
+                            min={0}
+                            value={r.pack > 1 ? r.physUnites : r.phys}
+                            onChange={(e) => {
+                              const u = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                              handleUpdatePhysicalUnits(
+                                r.item.product.code,
+                                r.pack > 1 ? r.physCasiers * r.pack + u : u
+                              );
+                            }}
+                            className="w-16 rounded-lg border border-emerald-400 px-2 py-1 text-xs font-mono font-bold text-center bg-emerald-50/40"
+                          />
+                        </td>
+                        <td
+                          className={`px-3 py-2.5 text-right font-mono text-xs font-bold whitespace-nowrap ${
+                            r.ecartQty === 0
+                              ? "text-emerald-600"
+                              : r.ecartQty < 0
+                              ? "text-red-600"
+                              : "text-amber-600"
+                          }`}
+                        >
+                          {r.ecartQty === 0
+                            ? isAr
+                              ? "مطابق ✓"
+                              : "OK ✓"
+                            : `${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty}`}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+        ) : (
             /* Physical Count & Discrepancy Cards */
             <div className="space-y-2">
               {reconciliation.rows
@@ -565,13 +1108,21 @@ export default function InventoryPage() {
                 ? isAr
                   ? "قيمة الجرد الفعلي للشاحنة"
                   : "Valeur Stock Physique"
+                : activeTab === "chargement"
+                ? isAr
+                  ? "قيمة شحن الشاحنة"
+                  : "Valeur Chargement"
                 : isAr
-                ? "إجمالي قيمة المخزون النظري"
+                ? "إجمالي قيمة الستوك النظري"
                 : "Total Stock Théorique"}
             </p>
             <p className="text-lg font-extrabold text-emerald-700 font-mono">
               {formatAmount(
-                activeTab === "physique" ? reconciliation.physicalValue : totalValue
+                activeTab === "physique"
+                  ? reconciliation.physicalValue
+                  : activeTab === "chargement"
+                  ? chargementValue
+                  : totalValue
               )}
             </p>
           </div>
@@ -593,6 +1144,17 @@ export default function InventoryPage() {
                   : "Valider & Bon Déchargement"}
               </span>
             </Button>
+          ) : activeTab === "chargement" ? (
+            <Button
+              type="button"
+              onClick={handleSaveChargement}
+              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>
+                {isAr ? "اعتماد شحن الشاحنة" : "Valider Chargement"}
+              </span>
+            </Button>
           ) : (
             <Button
               type="button"
@@ -600,7 +1162,7 @@ export default function InventoryPage() {
               className="bg-[#0059b3] hover:bg-[#004a99] text-white font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
             >
               <Receipt className="w-4 h-4" />
-              <span>{isAr ? "طباعة حالة المخزون 58mm" : "Imprimer Stock 58mm"}</span>
+              <span>{isAr ? "طباعة حالة الستوك 58mm" : "Imprimer Stock 58mm"}</span>
             </Button>
           )}
         </div>
@@ -676,7 +1238,7 @@ export default function InventoryPage() {
                 <span className="font-bold">{formatAmount(reconciliation.physicalValue)}</span>
               </div>
               <div className="flex justify-between font-extrabold border-t border-zinc-300 pt-1">
-                <span>{isAr ? "فارق المخزون:" : "ÉCART STOCK:"}</span>
+                <span>{isAr ? "فارق الستوك:" : "ÉCART STOCK:"}</span>
                 <span>
                   {reconciliation.ecartValueDH > 0 ? "+" : ""}
                   {formatAmount(reconciliation.ecartValueDH)}

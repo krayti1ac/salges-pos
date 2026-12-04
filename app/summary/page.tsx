@@ -359,7 +359,7 @@ export default function SummaryPage() {
             `🧾 Ventes Crédit : ${summary.creditsGranted.toFixed(2)} DH`,
             `📦 Dépenses : ${summary.dailyExpenses.toFixed(2)} DH`,
             `🎯 Net à Verser : ${summary.netCashToDeliver.toFixed(2)} DH`,
-            hasCashInput ? `💼 Espèces en Caisse : ${actualCash.toFixed(2)} DH` : '',
+            hasCashInput ? `💼 Espèces en Trésorerie : ${actualCash.toFixed(2)} DH` : '',
             hasCashInput
               ? `⚠️ Écart Constaté : ${discrepancy > 0 ? '+' : ''}${discrepancy.toFixed(2)} DH (${
                   Math.abs(discrepancy) < 0.01
@@ -580,14 +580,14 @@ export default function SummaryPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-xs font-bold text-blue-900 uppercase tracking-wider">
-                      {isAr ? "صافي السيولة المطلوب توريدها للمستودع" : "Net Caisse à Verser au Dépôt"}
+                      {isAr ? "صافي السيولة المطلوب توريدها للمستودع" : "Net Trésorerie à Verser au Dépôt"}
                     </h2>
                     <p className="mt-2 text-3xl font-extrabold font-mono text-blue-700 tracking-tight">
                       {formatAmount(summary.netCashToDeliver)}
                     </p>
                     <p className="mt-1 text-xs text-blue-600 font-medium">
                       {summary.netCashToDeliver >= 0
-                        ? (isAr ? "المبلغ المستحق تسليمه لأمين الصندوق" : "Montant exigible à la caisse centrale")
+                        ? (isAr ? "المبلغ المستحق تسليمه لأمين الخزينة" : "Montant exigible à la trésorerie centrale")
                         : (isAr ? "يوجد عجز يستوجب التبرير" : "Décaissement à justifier")}
                     </p>
                   </div>
@@ -601,7 +601,7 @@ export default function SummaryPage() {
                   <div className="flex items-center gap-2">
                     <DollarSign className="h-4 w-4 text-emerald-600" />
                     <h2 className="text-sm font-bold text-zinc-900">
-                      {isAr ? "جرد الصندوق ومطابقة الفارق" : "Comptage Physique & Écart"}
+                      {isAr ? "جرد الخزينة ومطابقة الفارق" : "Comptage Trésorerie & Écart"}
                     </h2>
                   </div>
                   <Button
@@ -612,7 +612,7 @@ export default function SummaryPage() {
                     className="h-8 gap-1.5 text-xs font-semibold border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
                     <Coins className="h-3.5 w-3.5" />
-                    <span>{isAr ? "فئات النقدية" : "Billetage Caisse"}</span>
+                    <span>{isAr ? "فئات النقدية" : "Billetage Trésorerie"}</span>
                   </Button>
                 </div>
                 <div className="flex items-center gap-3">
@@ -650,10 +650,10 @@ export default function SummaryPage() {
                       <div>
                         <p className="text-xs font-bold">
                           {Math.abs(discrepancy) < 0.01
-                            ? (isAr ? "الصندوق مطابق تماماً ✓" : "Caisse parfaitement équilibrée")
+                            ? (isAr ? "الخزينة مطابقة تماماً ✓" : "Trésorerie parfaitement équilibrée")
                             : discrepancy > 0
-                            ? (isAr ? "فائض في الصندوق" : "Excédent de caisse")
-                            : (isAr ? "عجز في الصندوق" : "Manquant de caisse")}
+                            ? (isAr ? "فائض في الخزينة" : "Excédent de trésorerie")
+                            : (isAr ? "عجز في الخزينة" : "Manquant de trésorerie")}
                         </p>
                         <p className="text-[11px] opacity-80">
                           {isAr ? "الفارق المحسوب" : "Écart constaté"}
@@ -790,7 +790,7 @@ export default function SummaryPage() {
                           ? "معتمد ✓"
                           : "Validé ✓"
                         : isAr
-                        ? "شاشة المخزون"
+                        ? "شاشة الستوك"
                         : "Voir Stock"}
                     </p>
                   </div>

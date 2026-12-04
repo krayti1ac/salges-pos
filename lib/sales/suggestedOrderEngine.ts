@@ -89,7 +89,7 @@ export function generateClientOrderItems(
   if (available.length === 0) {
     return {
       items: [],
-      sourceLabelAr: "المخزون فارغ",
+      sourceLabelAr: "الستوك فارغ",
       sourceLabelFr: "Stock épuisé",
     };
   }

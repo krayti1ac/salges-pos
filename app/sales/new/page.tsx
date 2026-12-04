@@ -552,7 +552,7 @@ function QuantityModal({
 
         <div className="space-y-3">
           <p className="text-xs text-zinc-600">
-            {isAr ? "المخزون المتوفر :" : "Stock :"}{" "}
+            {isAr ? "الستوك المتوفر :" : "Stock :"}{" "}
             <span className="font-bold">{fmtCartonsUnits(item.stock, packSize, isAr)}</span>
             &nbsp;|&nbsp;{isAr ? "الثمن :" : "PU :"} {fmtPu(up)}
             &nbsp;|&nbsp;{isAr ? "التعبئة :" : "Colisage :"} x{" "}
@@ -4149,7 +4149,7 @@ function VenteClientInner() {
               onClick={() => setShowPrice((v) => !v)}
               className="flex items-center gap-2 px-1 cursor-pointer select-none"
               title={
-                isAr ? "إظهار / إخفاء السعر والمخزون" : "Afficher / Masquer Prix"
+                isAr ? "إظهار / إخفاء السعر والستوك" : "Afficher / Masquer Prix"
               }
             >
               <span className="text-xs font-semibold text-zinc-800">
@@ -4270,7 +4270,7 @@ function VenteClientInner() {
                         {showPrice && (
                           <p className="mt-1 text-xs font-medium text-[#7c6f64] truncate">
                             {isAr ? "الثمن :" : "PU :"} {fmtPu(up)}{" "}
-                            {isAr ? "المخزون :" : "Stock :"}{" "}
+                            {isAr ? "الستوك :" : "Stock :"}{" "}
                             {fmtCartonsUnits(item.stock, item.product.packaging_qty, isAr)}{" "}
                             {isAr ? "المرجع :" : "Ref :"}{" "}
                             {item.product.ref || ""}
@@ -4361,7 +4361,7 @@ function VenteClientInner() {
                     )}
 
                     <p className="mt-0.5 text-[11px] font-medium text-[#8d7b68] truncate w-full text-center">
-                      {isAr ? "المخزون :" : "Stock :"}{" "}
+                      {isAr ? "الستوك :" : "Stock :"}{" "}
                       {fmtCartonsUnits(item.stock, item.product.packaging_qty, isAr)}{" "}
                       {isAr ? "المرجع :" : "Ref :"} {item.product.ref || ""}
                     </p>

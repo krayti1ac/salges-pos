@@ -48,7 +48,7 @@ export interface SharedTruckInventoryStore {
 
 export interface PosOperationRecord {
   id: string
-  opType: 'EXPENSE' | 'RETURN' | 'EXCHANGE' | 'QUITTANCE' | 'TRANSFER' | 'DECHARGEMENT' | 'CLOTURE_Z'
+  opType: 'EXPENSE' | 'RETURN' | 'EXCHANGE' | 'QUITTANCE' | 'TRANSFER' | 'CHARGEMENT' | 'DECHARGEMENT' | 'CLOTURE_Z'
   sellerCode: string
   sellerId?: string
   sellerName?: string

@@ -299,7 +299,7 @@ export default function PdaHeader({
               type="button"
               onClick={() => router.push("/caisse")}
               className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
-              title={isAr ? "الصندوق والتحصيل" : "Caisse & Recouvrement"}
+              title={isAr ? "الخزينة المالية والتحصيل" : "Trésorerie & Recouvrement"}
             >
               <Landmark className="h-4 w-4 stroke-[2.2]" />
             </button>

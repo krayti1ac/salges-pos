@@ -189,7 +189,7 @@ export async function transferStock(input: {
       if (input.type === 'TRANSFERT_OUT' && previousTruckStock < input.quantity && product.stock < input.quantity) {
         return {
           success: false,
-          error: `المخزون المتاح (${previousTruckStock}) أقل من الكمية المطلوبة (${input.quantity})`,
+          error: `الستوك المتاح (${previousTruckStock}) أقل من الكمية المطلوبة (${input.quantity})`,
         }
       }
 

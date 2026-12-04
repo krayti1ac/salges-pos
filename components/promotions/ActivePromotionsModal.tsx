@@ -102,7 +102,7 @@ export default function ActivePromotionsModal({
             </p>
             <p className="text-[11px] leading-relaxed">
               {isAr
-                ? "اقترح على الزبون الوصول إلى الحد الترويجي (مثلاً من 8 إلى 10 علب) ليستفيد من الوحدة المجانية المباشرة؛ يقوم التطبيق باحتسابها وإضافتها وتحديث المخزون آلياً فور تحقق الشرط."
+                ? "اقترح على الزبون الوصول إلى الحد الترويجي (مثلاً من 8 إلى 10 علب) ليستفيد من الوحدة المجانية المباشرة؛ يقوم التطبيق باحتسابها وإضافتها وتحديث الستوك آلياً فور تحقق الشرط."
                 : "Proposez au client d'atteindre le palier promo pour bénéficier de l'unité gratuite. L'application l'ajoute automatiquement sur le ticket et déstocke le camion."}
             </p>
           </div>
