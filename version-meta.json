@@ -1,8 +1,80 @@
 {
-  "version": "3.0.147",
-  "build": 148,
-  "updatedAt": "2026-12-03",
+  "version": "3.0.193",
+  "build": 194,
+  "updatedAt": "2026-12-04",
   "history": [
+    {
+      "version": "3.0.193",
+      "build": 194,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+    },
+    {
+      "version": "3.0.192",
+      "build": 193,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
+    {
+      "version": "3.0.191",
+      "build": 192,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
+    {
+      "version": "3.0.190",
+      "build": 191,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
+    {
+      "version": "3.0.189",
+      "build": 190,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
+    {
+      "version": "3.0.187",
+      "build": 188,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
+    {
+      "version": "3.0.185",
+      "build": 186,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
+    {
+      "version": "3.0.183",
+      "build": 184,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
+    {
+      "version": "3.0.181",
+      "build": 182,
+      "bumpType": "patch",
+      "date": "2026-12-04",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.147",
       "build": 148,
@@ -48,78 +120,6 @@
       "build": 137,
       "bumpType": "patch",
       "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.134",
-      "build": 135,
-      "bumpType": "patch",
-      "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.132",
-      "build": 133,
-      "bumpType": "patch",
-      "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
-    },
-    {
-      "version": "3.0.130",
-      "build": 131,
-      "bumpType": "patch",
-      "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
-    },
-    {
-      "version": "3.0.128",
-      "build": 129,
-      "bumpType": "patch",
-      "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
-    },
-    {
-      "version": "3.0.126",
-      "build": 127,
-      "bumpType": "patch",
-      "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (19 ملف)"
-    },
-    {
-      "version": "3.0.122",
-      "build": 123,
-      "bumpType": "patch",
-      "date": "2026-11-30",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.119",
-      "build": 120,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.117",
-      "build": 118,
-      "bumpType": "patch",
-      "date": "2026-11-29",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.115",
-      "build": 116,
-      "bumpType": "patch",
-      "date": "2026-11-29",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
@@ -238,16 +238,24 @@
       "lines": 421
     },
     "app/clients/page.tsx": {
-      "hash": "6e4306f40d9af6c8fe490ff53cd679bb23d71d0cb5bf871fd8fd2c77e4331d57",
-      "lines": 1704
+      "hash": "9652cb7d66cc19e1ca347888c2b3f24c56a3393232378670ce30c17f1aa2c0e5",
+      "lines": 1733
     },
     "app/clients/[id]/edit/page.tsx": {
       "hash": "dd61818b5279c61618469d2b57246274ccc422cd7adb47e3ccdca4a510b30fcf",
       "lines": 290
     },
+    "app/crates/page.tsx": {
+      "hash": "3cc4c0a68873f68e1bc2a935e43ca9af1b8e6e8f5163903df962413b3a68bf79",
+      "lines": 239
+    },
     "app/delivery/page.tsx": {
       "hash": "fde7df05b16babd547e1ab1fcad99d2af44988e6e4e81a8b237bcb79fc59b5eb",
       "lines": 261
+    },
+    "app/discharge/page.tsx": {
+      "hash": "dfdaa188f671cc184b8774f826974de4bbd15fa9a730d6cfcea4fb69c82f57bb",
+      "lines": 352
     },
     "app/exchanges/page.tsx": {
       "hash": "9820a6c7445e127747312ac6a557015d1b3a94ad2588aba5727fd5aef3dcb643",
@@ -265,9 +273,21 @@
       "hash": "e4ebe0bb31ea3d5ab807454d321bc1aadf9df28c1e7e5a00e31ca64d674a14c1",
       "lines": 121
     },
+    "app/inventory/current/page.tsx": {
+      "hash": "ff2b0e35183ab90fa274be1745215063c374c8c7c6d27685d01305b793f1196e",
+      "lines": 404
+    },
+    "app/inventory/morning/page.tsx": {
+      "hash": "b6ef0add857a5fcd08f04e0febd4af4dac80a18b77e593a0d9d5b87126f45299",
+      "lines": 427
+    },
     "app/inventory/page.tsx": {
-      "hash": "43d86d1cd0f1fa022870017a10cccfaa1e03e44aab8a3caaaa5bc7ec23a1e42f",
-      "lines": 684
+      "hash": "251e4e2187b24aeba71399f8dbf131183474baec6af3192d87c7df432bcdfdf3",
+      "lines": 1228
+    },
+    "app/inventory/unload/page.tsx": {
+      "hash": "26ebcbea4aff128ff2e90ca6bbe762a7132004a3159a8630b28c42f95b732c10",
+      "lines": 730
     },
     "app/layout.tsx": {
       "hash": "95082289f0e8f2d507b0ea4a8119746cfb0f29a4b30bbbb92248d05b0bfcb5f4",
@@ -286,8 +306,8 @@
       "lines": 162
     },
     "app/page.tsx": {
-      "hash": "70324e1596c66321fa144e54fe4329967e946a9e7b9481840a8de45821da6de7",
-      "lines": 244
+      "hash": "fe8739638187def4960491d27550341bb59064722e53640dce0a28e6e2e6b376",
+      "lines": 194
     },
     "app/returns/history/page.tsx": {
       "hash": "d7cc33d41230a375a174ab4ca17fb873df8c5298fb94346bbd818238c5135100",
@@ -297,16 +317,20 @@
       "hash": "fc00296d74b4c6e54c18a2f4b340cf2c65d100d65d0b535b13f8052495f21201",
       "lines": 566
     },
+    "app/sales/credit/page.tsx": {
+      "hash": "fcf5951e82eb5b4ba13cacf890cb0c67114652f8a6ac427f50a3f7e95cb7a0a2",
+      "lines": 683
+    },
     "app/sales/history/page.tsx": {
       "hash": "6d5ea66f5104942d429ab7fcba5d2e6fb58ac33474a3f91735993e6050bb870c",
       "lines": 688
     },
     "app/sales/new/page.tsx": {
-      "hash": "120ab67e094b3346ec8fbf6e047cfbd5e6c2508d24f80b8e88887cbb2ad64544",
+      "hash": "d2a464ae0d98cce3602f1c581f8b271cd85ec1d103d5b3a9055b4b551dfccedf",
       "lines": 4633
     },
     "app/sales/pre-orders/page.tsx": {
-      "hash": "747483726b5ab48fba2daffc673de3e0c0d43dd709d18c5bab16340782e46ce8",
+      "hash": "61bb7782fe7566813f7c5b125adae494c2bda8f6d45bef3a0efbb474fcba6b5d",
       "lines": 993
     },
     "app/settings/page.tsx": {
@@ -314,7 +338,7 @@
       "lines": 653
     },
     "app/summary/page.tsx": {
-      "hash": "e3f13c8bf8132a73ad508af038717b0063d2268d0975f12a79d29f8f9723c17e",
+      "hash": "b1e7053988a3434b7d3750423bd06a5e3d6e67eee96df34e49e8b523f7de6e3c",
       "lines": 843
     },
     "app/transfers/new/page.tsx": {
@@ -378,7 +402,7 @@
       "lines": 80
     },
     "components/layout/PdaHeader.tsx": {
-      "hash": "47aacfdccc5c06e208e5c3493de68b96256e5e2a3d218bef1e22ee8c5ed5ee03",
+      "hash": "ff7eed86f37a651f191e2ea5f210033e163a71f8500c203fe26427b47adfdda4",
       "lines": 463
     },
     "components/Navbar.tsx": {
@@ -394,7 +418,7 @@
       "lines": 292
     },
     "components/promotions/ActivePromotionsModal.tsx": {
-      "hash": "aa6925094a7f9e75b5441c6274e61613826c24e15f059d393ee3ab508b0557dc",
+      "hash": "dba2dad04206f79e195538b817bf93a57c81ef8d05c1a3db1789819c82f10acd",
       "lines": 114
     },
     "components/pwa/SWRegistrar.tsx": {
@@ -482,7 +506,7 @@
       "lines": 73
     },
     "lib/actions/inventory.ts": {
-      "hash": "86b5850c640e3d9c9ce0d84ebf8d703faae3d4a36e391838b3b82c27d083463f",
+      "hash": "7175b126ec2840e90907370856459e659abcd1a5494f3556ce4a98700621c0cb",
       "lines": 449
     },
     "lib/actions/mdf.ts": {
@@ -494,16 +518,16 @@
       "lines": 83
     },
     "lib/actions/operations.ts": {
-      "hash": "7532251b74700c3a794e7b95cfdfbfcbe2887f1f358ead26b8737238617612ea",
-      "lines": 971
+      "hash": "b78ff28f457d42faaa17e2ff12a9ea73c8f6b4a525451addbd6deffadb85e112",
+      "lines": 993
     },
     "lib/actions/promotions.ts": {
       "hash": "cdd6fc114bb79d671d628d85e9e7fe6f119ff367a82e5ad6de0c047619a50339",
       "lines": 108
     },
     "lib/actions/sales.ts": {
-      "hash": "b8dbf81c2614d0aedfe86390a5e2fc3f1f9cbfc76c8bb6a83980535a633902d4",
-      "lines": 1069
+      "hash": "87ef8bcc5ed40c5d88dd1661f8c589e214571f0e9a81acc30bbd2e2ebf163848",
+      "lines": 1084
     },
     "lib/auth/require-seller-session.ts": {
       "hash": "ccd6ccad395313ef06072f1a0c35dc228d0e4475247ecf2835253a22b104b910",
@@ -542,12 +566,12 @@
       "lines": 46
     },
     "lib/i18n/fr-ar-dictionary.ts": {
-      "hash": "c153d89b89bb8751f3ffc1721637ed75bce639d36cccd5de04735527755432b9",
+      "hash": "50d8494443c27866dfd635d44b844b1e7b8693f376964555d5b04968238239c5",
       "lines": 2673
     },
     "lib/i18n/translations.ts": {
-      "hash": "9a6f915abf69725e47b1bdb8818be10225c0241a38c9e489245000c9c249aece",
-      "lines": 531
+      "hash": "0d968af097e41831ce02fdd216d7494fad54fc0830edea1c14d56fb5aad9157b",
+      "lines": 534
     },
     "lib/offline/db.ts": {
       "hash": "67fbefc4f3cec96b56956899c9db2973c98c6b88db80d0651506da3f3a234e17",
@@ -558,8 +582,8 @@
       "lines": 375
     },
     "lib/pos-header-meta.ts": {
-      "hash": "90b931c3432ecbadb2c9ebcc42396234cd19ee1335d26ac553e71fc1de1b21b7",
-      "lines": 178
+      "hash": "f220d924ee7a64bc3989bb38247adb84d91be7248f4d1aa5843118ff4b27628b",
+      "lines": 213
     },
     "lib/print/thermalPrinter.ts": {
       "hash": "b247974ad612534edc15c03bfd0c14f90eed65b96239179536dcb002e3c8394d",
@@ -586,7 +610,7 @@
       "lines": 63
     },
     "lib/sales/suggestedOrderEngine.ts": {
-      "hash": "c29ea38193fb0a19d7ce3d045d7e377792b376222bf8187abdc23d373b6fd1cb",
+      "hash": "ea11a80f100e1598d8c30f4dc402a7cbbfe6bcb3c9e0441fbeb10466774f3a83",
       "lines": 207
     },
     "lib/shared-paths.ts": {
@@ -594,7 +618,7 @@
       "lines": 397
     },
     "lib/shared-truck-store.ts": {
-      "hash": "7e468800eabff27c87fbedf79de612121d9a3c519b614bc16f8c70218b25f0c4",
+      "hash": "af288047d4308102729e93d717af61c0149cbeb7c5285f938657bacc4c08a026",
       "lines": 836
     },
     "lib/smart-alerts.ts": {

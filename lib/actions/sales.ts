@@ -888,7 +888,7 @@ export async function getSales() {
 
 let salesSupabaseCooldownUntil = 0
 
-export async function getSalesHistory(startDate?: string, endDate?: string) {
+export async function getSalesHistory(startDate?: string, endDate?: string, paymentMethod?: string) {
   if (Date.now() >= salesSupabaseCooldownUntil) {
     try {
       const supabase = await createClient()
@@ -900,12 +900,21 @@ export async function getSalesHistory(startDate?: string, endDate?: string) {
           id,
           invoice_number,
           total,
+          gross_total,
+          exchange_total,
+          exchange_items,
+          payment_method,
+          reg_amount,
           created_at,
-          client:clients!client_id(name, code, address, notes),
+          client:clients!client_id(id, name, code, address, notes, phone, balance),
           seller:profiles!seller_id(full_name, seller_code)
         `
         )
         .order('created_at', { ascending: false })
+
+      if (paymentMethod) {
+        query = query.eq('payment_method', paymentMethod)
+      }
 
       if (startDate) {
         query = query.gte('created_at', `${startDate}T00:00:00`)
@@ -939,6 +948,7 @@ export async function getSalesHistory(startDate?: string, endDate?: string) {
       const d = String(t.createdAt || '').slice(0, 10)
       if (startDate && d && d < startDate) return false
       if (endDate && d && d > endDate) return false
+      if (paymentMethod && String(t.paymentMode || 'ESPECE') !== paymentMethod) return false
       return true
     })
     .map((t) => ({
@@ -972,14 +982,21 @@ export async function getSalesHistory(startDate?: string, endDate?: string) {
       client: {
         name: String(t.client || 'Client'),
         code: String(t.clientCode || t.clientId || '999'),
+        id: String(t.clientId || '999'),
         address: null,
         notes: null,
+        phone: null,
+         balance: Number((t.clientBalance ?? t.balanceDue ?? t.total) || 0),
       },
       seller: {
         full_name: ctx.sellerName,
         seller_code: ctx.sellerCode,
       },
     }))
+}
+
+export async function getCreditSales(startDate?: string, endDate?: string) {
+  return getSalesHistory(startDate, endDate, 'CREDIT')
 }
 
 export async function getFinancialMovements(startDate?: string, endDate?: string) {

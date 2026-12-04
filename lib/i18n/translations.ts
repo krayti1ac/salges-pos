@@ -6,6 +6,7 @@ export interface Translations {
   delivery: string
   directSales: string
   salesReview: string
+  creditSales: string
   returns: string
   returnsReview: string
   inventory: string
@@ -182,10 +183,11 @@ export const translations: Record<Language, Translations> = {
     ordersReview: "مراجعة الطلبيات",
     delivery: "تسليم الطلبيات",
     directSales: "المبيعات",
-    salesReview: "مراجعة المبيعات",
+    salesReview: "تقرير المبيعات",
+    creditSales: "مبيعات الكريدي",
     returns: "إرجاع",
     returnsReview: "مراجعة الإرجاعات",
-    inventory: "المخزون",
+    inventory: "الستوك",
     stockChange: "مخزون التبديلات",
     change: "التبديلات",
     searchClient: "بحث الزبون",
@@ -236,7 +238,7 @@ export const translations: Record<Language, Translations> = {
     open: "فتح",
     warehouse: "مستودع",
     truck: "شاحنة",
-    stock: "المخزون",
+    stock: "الستوك",
     unitPrice: "سعر الوحدة",
     value: "القيمة",
     packaging: "التعبئة",
@@ -249,7 +251,7 @@ export const translations: Record<Language, Translations> = {
     other: "أخرى",
     receipt: "وصل",
     thermal: "حراري",
-    inventoryReceipt: "تذكرة جرد المخزون",
+    inventoryReceipt: "تذكرة جرد الستوك",
     seller: "البائع",
     sellerCode: "كود البائع",
     dateTime: "التاريخ والوقت",
@@ -357,7 +359,8 @@ export const translations: Record<Language, Translations> = {
     ordersReview: "C.Commandes",
     delivery: "Livraison de Commandes",
     directSales: "Ventes Directes",
-    salesReview: "C.Ventes",
+    salesReview: "Ventes Rapports",
+    creditSales: "Ventes Crédit",
     returns: "Avoirs",
     returnsReview: "C.Avoirs",
     inventory: "État du Stock",

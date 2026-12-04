@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ShoppingCart,
@@ -19,6 +19,8 @@ import {
   BarChart3,
   ClipboardList,
   Sparkles,
+  ChevronDown,
+  CreditCard,
 } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -46,163 +48,86 @@ interface MenuItem {
     | "salmonExpenses"
     | "lightGrayLoading";
   colSpan?: 1 | 2;
+  section: string;
+}
+
+interface SectionDef {
+  key: string;
+  titleAr: string;
+  titleFr: string;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
 const menuItems: MenuItem[] = [
-  // Row 1: المبيعات المباشرة | مراجعة الفواتير (Top Priority for Speed)
-  {
-    labelKey: "directSales",
-    href: "/sales/new",
-    icon: ShoppingCart,
-    variant: "orangeSales",
-  },
-  {
-    labelKey: "salesReview",
-    href: "/sales/history",
-    icon: FileText,
-    variant: "orangeSales",
-  },
+  // Section: المبيعات
+  { labelKey: "directSales", href: "/sales/new", icon: ShoppingCart, variant: "orangeSales", section: "sales" },
+  { labelKey: "salesReview", href: "/sales/history", icon: FileText, variant: "orangeSales", section: "sales" },
+  { labelKey: "creditSales", href: "/sales/credit", icon: CreditCard, variant: "orangeSales", section: "sales" },
 
-  // Row 2: جولة اليوم والتوجيه الميداني (Full Width)
-  {
-    arLabel: "جولة اليوم والتوجيه الميداني (GPS)",
-    frLabel: "Tournée du jour & Navigation (GPS)",
-    href: "/clients?filter=TODAY",
-    icon: MapPin,
-    variant: "tealStock",
-    colSpan: 2,
-  },
+  // Section: الجولة والعملاء
+  { arLabel: "جولة اليوم والتوجيه الميداني (GPS)", frLabel: "Tournée du jour & Navigation (GPS)", href: "/clients?filter=TODAY", icon: MapPin, variant: "tealStock", section: "clients", colSpan: 2 },
+  { labelKey: "searchClient", href: "/clients", icon: Users, variant: "skyBlueClient", section: "clients" },
+  { labelKey: "addClient", href: "/clients/new", icon: UserPlus, variant: "skyBlueClient", section: "clients" },
 
-  // Row 3: بحث الزبون | إضافة زبون
-  {
-    labelKey: "searchClient",
-    href: "/clients",
-    icon: Users,
-    variant: "skyBlueClient",
-  },
-  {
-    labelKey: "addClient",
-    href: "/clients/new",
-    icon: UserPlus,
-    variant: "skyBlueClient",
-  },
+  // Section: الصندوق والتحصيل
+  { arLabel: "تحصيل الديون والخزينة المالية (Quittance 58mm)", frLabel: "Trésorerie & Encaissement", href: "/caisse", icon: Wallet, variant: "skyBlueClient", section: "caisse", colSpan: 2 },
 
-  // Row 4: تحصيل الديون والصندوق (Full Width)
-  {
-    arLabel: "تحصيل الديون والصندوق (Quittance 58mm)",
-    frLabel: "Encaissement & Recouvrement (Caisse)",
-    href: "/caisse",
-    icon: Wallet,
-    variant: "skyBlueClient",
-    colSpan: 2,
-  },
+  // Section: الستوك والجرد
+  { arLabel: "الستوك الصباحي", frLabel: "Stock Matin (Chargement)", href: "/inventory/morning", icon: Package, variant: "tealStock", section: "stock" },
+  { arLabel: "الستوك الحالي", frLabel: "Stock Actuel", href: "/inventory/current", icon: Package, variant: "tealStock", section: "stock" },
+  { arLabel: "تفريغ الستوك", frLabel: "Déchargement Stock", href: "/inventory/unload", icon: ClipboardList, variant: "tealStock", section: "stock" },
+  { arLabel: "حالة الصناديق (ممتلئة/فارغة)", frLabel: "État des Caisses (Plein/Vide)", href: "/crates", icon: Package, variant: "tealStock", section: "stock" },
+  { labelKey: "transfersList", href: "/transfers", icon: ArrowLeftRight, variant: "brightOrangeTransfer", section: "stock" },
 
-  // Row 5: المخزون وجرد التفريغ | مخزون التبديلات
-  {
-    labelKey: "inventory",
-    href: "/inventory",
-    icon: Package,
-    variant: "tealStock",
-  },
-  {
-    labelKey: "stockChange",
-    href: "/inventory/change",
-    icon: RefreshCw,
-    variant: "tealStock",
-  },
+  // Section: التبديلات والتوالف
+  { labelKey: "change", href: "/exchanges", icon: RefreshCw, variant: "darkRedExchange", section: "exchange", colSpan: 2 },
 
-  // Row 6: التبديلات والـ Avaries (Full Width)
-  {
-    labelKey: "change",
-    href: "/exchanges",
-    icon: RefreshCw,
-    variant: "darkRedExchange",
-    colSpan: 2,
-  },
+  // Section: الطلبيات والتسليم
+  { labelKey: "preOrders", href: "/sales/pre-orders", icon: ClipboardList, variant: "grayTop", section: "orders" },
+  { labelKey: "ordersReview", href: "/orders/history", icon: History, variant: "grayTop", section: "orders" },
+  { labelKey: "delivery", href: "/delivery", icon: Truck, variant: "grayDelivery", section: "orders", colSpan: 2 },
 
-  // Row 7: الطلبيات المسبقة وحمولة الغد | مراجعة الطلبيات
-  {
-    labelKey: "preOrders",
-    href: "/sales/pre-orders",
-    icon: ClipboardList,
-    variant: "grayTop",
-  },
-  {
-    labelKey: "ordersReview",
-    href: "/orders/history",
-    icon: History,
-    variant: "grayTop",
-  },
+  // Section: المرتجعات
+  { labelKey: "returns", href: "/returns/new", icon: RotateCcw, variant: "silverReturns", section: "returns" },
+  { labelKey: "returnsReview", href: "/returns/history", icon: History, variant: "silverReturns", section: "returns" },
 
-  // Row 8: تسليم الطلبيات (Full Width)
-  {
-    labelKey: "delivery",
-    href: "/delivery",
-    icon: Truck,
-    variant: "grayDelivery",
-    colSpan: 2,
-  },
+  // Section: المصروفات (تندرج تحت الخزينة المالية)
+  { labelKey: "expenses", href: "/expenses", icon: Receipt, variant: "salmonExpenses", section: "caisse" },
 
-  // Row 9: إرجاع | مراجعة الإرجاعات
-  {
-    labelKey: "returns",
-    href: "/returns/new",
-    icon: RotateCcw,
-    variant: "silverReturns",
-  },
-  {
-    labelKey: "returnsReview",
-    href: "/returns/history",
-    icon: History,
-    variant: "silverReturns",
-  },
+  // Section: إغلاق اليومية
+  { arLabel: "إغلاق اليومية والعمولة (Clôture Ticket Z)", frLabel: "Clôture Journalière & Prime (Ticket Z)", href: "/summary", icon: BarChart3, variant: "lightGrayLoading", section: "closing", colSpan: 2 },
+];
 
-  // Row 10: تحويلات السلع والإمداد | المصروفات وعداد الشاحنة
-  {
-    labelKey: "transfersList",
-    href: "/transfers",
-    icon: ArrowLeftRight,
-    variant: "brightOrangeTransfer",
-  },
-  {
-    labelKey: "expenses",
-    href: "/expenses",
-    icon: Receipt,
-    variant: "salmonExpenses",
-  },
+interface SectionDef {
+  key: string;
+  titleAr: string;
+  titleFr: string;
+  icon: React.ComponentType<{ className?: string }>;
+  headerClass: string;
+}
 
-  // Row 11: إغلاق اليومية والعمولة (Full Width)
-  {
-    arLabel: "إغلاق اليومية والعمولة (Clôture Ticket Z)",
-    frLabel: "Clôture Journalière & Prime (Ticket Z)",
-    href: "/summary",
-    icon: BarChart3,
-    variant: "lightGrayLoading",
-    colSpan: 2,
-  },
+const sections: SectionDef[] = [
+  { key: "sales", titleAr: "المبيعات المباشرة", titleFr: "Ventes Directes", icon: ShoppingCart, headerClass: "bg-gradient-to-r from-[#f27a00] to-[#d96200] text-white" },
+  { key: "clients", titleAr: "الجولة والعملاء", titleFr: "Tournée & Clients", icon: Users, headerClass: "bg-gradient-to-r from-[#0066cc] to-[#004c99] text-white" },
+  { key: "caisse", titleAr: "الخزينة المالية والتحصيل", titleFr: "Trésorerie & Encaissement", icon: Wallet, headerClass: "bg-gradient-to-r from-[#0066cc] to-[#004c99] text-white" },
+  { key: "stock", titleAr: "الستوك والجرد", titleFr: "Stock & Jard", icon: Package, headerClass: "bg-gradient-to-r from-[#0f8a8a] to-[#0a6b6b] text-white" },
+  { key: "exchange", titleAr: "الشونج", titleFr: "Échanges & Avaries", icon: RefreshCw, headerClass: "bg-gradient-to-r from-[#b01607] to-[#961105] text-white" },
+  { key: "orders", titleAr: "الطلبيات والتسليم", titleFr: "Commandes & Livraison", icon: Truck, headerClass: "bg-gradient-to-r from-slate-600 to-slate-700 text-white" },
+  { key: "returns", titleAr: "المرتجعات", titleFr: "Retours & Avoirs", icon: RotateCcw, headerClass: "bg-gradient-to-r from-white to-slate-100 dark:from-slate-800 dark:to-slate-900 text-slate-800 dark:text-slate-100" },
+  { key: "closing", titleAr: "إغلاق اليومية", titleFr: "Clôture Journalière", icon: BarChart3, headerClass: "bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white" },
 ];
 
 const variantStyles: Record<MenuItem["variant"], string> = {
-  grayTop:
-    "bg-gradient-to-br from-slate-600 to-slate-700 text-white border border-slate-500/40 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  grayDelivery:
-    "bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 text-white border border-slate-600/40 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  orangeSales:
-    "bg-gradient-to-br from-[#f27a00] to-[#d96200] text-white border border-orange-300/30 shadow-md hover:brightness-105 active:scale-[0.98]",
-  silverReturns:
-    "bg-gradient-to-br from-white to-slate-100 dark:from-slate-800 dark:to-slate-900 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98]",
-  tealStock:
-    "bg-gradient-to-br from-[#0f8a8a] to-[#0a6b6b] text-white border border-teal-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  darkRedExchange:
-    "bg-gradient-to-r from-[#b01607] via-[#961105] to-[#b01607] text-white border border-red-400/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  skyBlueClient:
-    "bg-gradient-to-br from-[#0066cc] to-[#004c99] text-white border border-sky-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  brightOrangeTransfer:
-    "bg-gradient-to-br from-[#ea580c] to-[#c2410c] text-white border border-orange-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  salmonExpenses:
-    "bg-gradient-to-br from-[#e11d48] to-[#be123c] text-white border border-rose-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  lightGrayLoading:
-    "bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white border border-emerald-400/30 shadow-md hover:brightness-105 active:scale-[0.98]",
+  grayTop: "bg-gradient-to-br from-slate-600 to-slate-700 text-white border border-slate-500/40 shadow-sm hover:brightness-105 active:scale-[0.98]",
+  grayDelivery: "bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 text-white border border-slate-600/40 shadow-sm hover:brightness-105 active:scale-[0.98]",
+  orangeSales: "bg-gradient-to-br from-[#f27a00] to-[#d96200] text-white border border-orange-300/30 shadow-md hover:brightness-105 active:scale-[0.98]",
+  silverReturns: "bg-gradient-to-br from-white to-slate-100 dark:from-slate-800 dark:to-slate-900 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98]",
+  tealStock: "bg-gradient-to-br from-[#0f8a8a] to-[#0a6b6b] text-white border border-teal-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
+  darkRedExchange: "bg-gradient-to-r from-[#b01607] via-[#961105] to-[#b01607] text-white border border-red-400/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
+  skyBlueClient: "bg-gradient-to-br from-[#0066cc] to-[#004c99] text-white border border-sky-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
+  brightOrangeTransfer: "bg-gradient-to-br from-[#ea580c] to-[#c2410c] text-white border border-orange-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
+  salmonExpenses: "bg-gradient-to-br from-[#e11d48] to-[#be123c] text-white border border-rose-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
+  lightGrayLoading: "bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white border border-emerald-400/30 shadow-md hover:brightness-105 active:scale-[0.98]",
 };
 
 export default function DashboardPage() {
@@ -210,7 +135,6 @@ export default function DashboardPage() {
   const { language, t } = useLanguage();
   const isAr = language === "ar";
 
-  // Redirect to login if not authenticated - no auto-login fallback
   if (!isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8] dark:from-[#090d16] dark:to-[#0f172a]">
@@ -219,40 +143,67 @@ export default function DashboardPage() {
     );
   }
 
+  const itemsBySection = new Map<string, MenuItem[]>();
+  menuItems.forEach((it) => {
+    const list = itemsBySection.get(it.section) ?? [];
+    list.push(it);
+    itemsBySection.set(it.section, list);
+  });
+
+  const [openSection, setOpenSection] = useState<string | null>(null);
+
+  const toggleSection = (key: string) => {
+    setOpenSection((prev) => (prev === key ? null : key));
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8] dark:from-[#090d16] dark:to-[#0f172a]">
       <PdaHeader />
-      <main
-        dir={isAr ? "rtl" : "ltr"}
-        className="flex-1 px-3 py-2.5 max-w-md mx-auto w-full space-y-2.5 pb-6"
-      >
-        {/* Tactile Action Grid */}
-        <div className="grid grid-cols-2 gap-2">
-          {menuItems.map((item, idx) => {
-            const colSpan = item.colSpan === 2 ? "col-span-2" : "";
-            const label = item.labelKey
-              ? t(item.labelKey)
-              : isAr
-              ? item.arLabel
-              : item.frLabel;
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.labelKey ?? idx}
-                href={item.href}
-                prefetch={true}
-                className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-3.5 font-bold transition-all duration-100 select-none ${colSpan} ${variantStyles[item.variant]}`}
+      <main dir={isAr ? "rtl" : "ltr"} className="flex-1 px-3 py-2 max-w-md mx-auto w-full space-y-2 pb-6">
+        {sections.map((sec) => {
+          const items = itemsBySection.get(sec.key) ?? [];
+          if (items.length === 0) return null;
+          const isOpen = openSection === sec.key;
+          return (
+            <section key={sec.key} className="rounded-2xl border border-zinc-200 dark:border-zinc-800/60 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden">
+              <div
+                onClick={() => toggleSection(sec.key)}
+                className={`px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800/60 ${sec.headerClass} cursor-pointer select-none`}
               >
-                <Icon className="h-4 w-4 shrink-0 opacity-90" />
-                <span className="truncate text-center text-[14px] leading-snug tracking-tight">
-                  {label}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <sec.icon className="w-4 h-4 shrink-0" />
+                  <h3 className="text-xs font-extrabold leading-none truncate">
+                    {isAr ? sec.titleAr : sec.titleFr}
+                  </h3>
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                />
+              </div>
+              {isOpen && (
+                <div className="grid grid-cols-2 gap-1.5 p-2 animate-in fade-in zoom-in-95 duration-150">
+                  {items.map((item) => {
+                    const colSpan = item.colSpan === 2 ? "col-span-2" : "";
+                    const label = item.labelKey ? t(item.labelKey) : isAr ? item.arLabel : item.frLabel;
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.labelKey ?? item.href}
+                        href={item.href}
+                        prefetch={true}
+                        className={`flex items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 font-bold text-[13px] leading-snug text-center transition-all duration-100 select-none ${colSpan} ${variantStyles[item.variant]}`}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0 opacity-95" />
+                        <span className="truncate">{label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          );
+        })}
 
-        {/* Seller Welcome & Agency Strip (bottom) */}
         <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
