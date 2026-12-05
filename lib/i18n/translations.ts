@@ -183,7 +183,7 @@ export const translations: Record<Language, Translations> = {
     ordersReview: "مراجعة الطلبيات",
     delivery: "تسليم الطلبيات",
     directSales: "فاتورة جديدة",
-    salesReview: "تقرير المبيعات",
+    salesReview: "سجل الفواتير",
     creditSales: "مبيعات الكريدي",
     returns: "إرجاع",
     returnsReview: "مراجعة الإرجاعات",

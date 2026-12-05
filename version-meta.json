@@ -1,8 +1,16 @@
 {
-  "version": "3.0.208",
-  "build": 209,
+  "version": "3.0.211",
+  "build": 212,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.211",
+      "build": 212,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.208",
       "build": 209,
@@ -110,14 +118,6 @@
     {
       "version": "3.0.189",
       "build": 190,
-      "bumpType": "patch",
-      "date": "2026-12-04",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.187",
-      "build": 188,
       "bumpType": "patch",
       "date": "2026-12-04",
       "deployId": "local",
@@ -574,7 +574,7 @@
       "lines": 2673
     },
     "lib/i18n/translations.ts": {
-      "hash": "a144552a9f924a18c72f07348b10500d7d44fdc4a18db76e2b7f1eb98b7fc83a",
+      "hash": "3156c992cda1fec027dae2e8224b05101640d3507ecc1bce574532dbfe48bfd5",
       "lines": 534
     },
     "lib/offline/db.ts": {
