@@ -8,11 +8,27 @@ export interface AppVersionHistoryEntry {
   summary: string
 }
 
-export const APP_VERSION = "3.0.246"
-export const APP_BUILD_NUMBER = 247
+export const APP_VERSION = "3.0.249"
+export const APP_BUILD_NUMBER = 250
 export const APP_VERSION_UPDATED_AT = "2026-12-05"
 export const APP_DEPLOY_ID = "git-commit"
 export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
+  {
+    "version": "3.0.249",
+    "build": 250,
+    "bumpType": "patch",
+    "date": "2026-12-05",
+    "deployId": "git-commit",
+    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+  },
+  {
+    "version": "3.0.248",
+    "build": 249,
+    "bumpType": "patch",
+    "date": "2026-12-05",
+    "deployId": "local",
+    "summary": "ترقية محلية (patch) إلى v3.0.248"
+  },
   {
     "version": "3.0.246",
     "build": 247,
@@ -76,21 +92,5 @@ export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
     "date": "2026-12-05",
     "deployId": "local",
     "summary": "ترقية محلية (patch) إلى v3.0.236"
-  },
-  {
-    "version": "3.0.234",
-    "build": 235,
-    "bumpType": "patch",
-    "date": "2026-12-05",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-  },
-  {
-    "version": "3.0.233",
-    "build": 234,
-    "bumpType": "patch",
-    "date": "2026-12-05",
-    "deployId": "local",
-    "summary": "ترقية محلية (patch) إلى v3.0.233"
   }
 ]

@@ -1572,7 +1572,7 @@ export async function getSectorsForAdmin(): Promise<{ id: string; agency_id: str
 
   const { data, error } = await supabase
     .from('sectors')
-    .select('id, agency_id, code, name')
+    .select('id, agency_id, code, name, visit_days')
     .order('code', { ascending: true })
 
   if (error) {
@@ -3248,7 +3248,9 @@ export async function getAdminSectors(agencyId?: string): Promise<AdminSector[]>
       agency_id: asString(sector.agency_id),
       code: asString(sector.code),
       name: asString(sector.name),
-      visit_days: [],
+      visit_days: Array.isArray((sector as Record<string, unknown>).visit_days)
+        ? ((sector as Record<string, unknown>).visit_days as unknown[]).map((x) => String(x))
+        : [],
       seller_id: sellerInfo?.seller_id || null,
       seller_name: sellerInfo?.seller_name || null,
       seller_code: sellerInfo?.seller_code || null,
@@ -3308,6 +3310,7 @@ export async function updateSector(id: string, input: {
   const updates: Record<string, unknown> = {}
   if (input.code !== undefined) updates.code = input.code.trim()
   if (input.name !== undefined) updates.name = input.name.trim()
+  if (input.visit_days !== undefined) updates.visit_days = input.visit_days
 
   if (Object.keys(updates).length === 0) {
     return { success: false, error: 'Aucune modification à apporter' }

@@ -69,6 +69,7 @@ const menuItems: MenuItem[] = [
   { arLabel: "جولة اليوم والتوجيه الميداني (GPS)", frLabel: "Tournée du jour & Navigation (GPS)", href: "/clients?filter=TODAY", icon: MapPin, variant: "tealStock", section: "clients", colSpan: 2 },
   { labelKey: "searchClient", href: "/clients", icon: Users, variant: "skyBlueClient", section: "clients" },
   { labelKey: "addClient", href: "/clients/new", icon: UserPlus, variant: "skyBlueClient", section: "clients" },
+  { arLabel: "القطاعات وأيام الزيارة", frLabel: "Secteurs & Jours de visite", href: "/sectors", icon: MapPin, variant: "tealStock", section: "clients", colSpan: 2 },
 
   // Section: الصندوق والتحصيل
   { arLabel: "تحصيل الديون والخزينة المالية (Quittance 58mm)", frLabel: "Trésorerie & Encaissement", href: "/caisse", icon: Wallet, variant: "skyBlueClient", section: "caisse", colSpan: 2 },

@@ -1,8 +1,24 @@
 {
-  "version": "3.0.246",
-  "build": 247,
+  "version": "3.0.249",
+  "build": 250,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.249",
+      "build": 250,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+    },
+    {
+      "version": "3.0.248",
+      "build": 249,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.248"
+    },
     {
       "version": "3.0.246",
       "build": 247,
@@ -106,22 +122,6 @@
       "date": "2026-12-05",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.227",
-      "build": 228,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.227"
-    },
-    {
-      "version": "3.0.225",
-      "build": 226,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.225"
     }
   ],
   "files": {
@@ -306,8 +306,8 @@
       "lines": 162
     },
     "app/page.tsx": {
-      "hash": "e45c3eba1652687324926d015af84f2203b722a05ef2eec3a2f428797abf335b",
-      "lines": 195
+      "hash": "caad598d18b45503cc2d6b258b1ae752e8c8cdfd29a2883b118c61ce0f871811",
+      "lines": 196
     },
     "app/returns/history/page.tsx": {
       "hash": "d7cc33d41230a375a174ab4ca17fb873df8c5298fb94346bbd818238c5135100",
@@ -336,6 +336,10 @@
     "app/sales/pre-orders/page.tsx": {
       "hash": "61bb7782fe7566813f7c5b125adae494c2bda8f6d45bef3a0efbb474fcba6b5d",
       "lines": 993
+    },
+    "app/sectors/page.tsx": {
+      "hash": "3190f62b690cf7f922f2decba2d4c99fd42a690fab671c684db46d98b37153d0",
+      "lines": 190
     },
     "app/settings/page.tsx": {
       "hash": "213f8b5bda770150fbd3b06787be2dee5964b85bdf60123eac89e22bcf966c8b",
@@ -490,8 +494,8 @@
       "lines": 67
     },
     "lib/actions/admin.ts": {
-      "hash": "5ab013bbb61630f8b4a1cfc7498a2d161a7224bcf3500a7f09c1cc0d2f0a16fc",
-      "lines": 3453
+      "hash": "fec59b639abad3ac30c326b0383c08da9ebb208b815a732595ae701c38c1b3c7",
+      "lines": 3456
     },
     "lib/actions/auth-session.ts": {
       "hash": "a48de814fe72f77d4f17c9d1abb3db3432478ec8c2d6738e4d8df77169597214",
