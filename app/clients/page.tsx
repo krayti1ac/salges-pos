@@ -46,6 +46,7 @@ import {
   updateClientGpsLocation,
   updateClientShopStatus,
   getSellerSectorSchedule,
+  findClientByScanCode,
   type SectorScheduleInfo,
 } from "@/lib/actions/clients";
 import {
@@ -562,9 +563,28 @@ function ClientsContent() {
     window.open(url, "_blank");
   };
 
-  const handleScan = (decodedText: string) => {
-    setSearchQuery(decodedText);
+  const handleScan = async (decodedText: string) => {
     setShowQrScanner(false);
+    
+    // Search across ALL clients by QR code/barcode (not just agency-filtered list)
+    const foundClient = await findClientByScanCode(decodedText);
+    if (foundClient) {
+      toast.success(
+        isAr
+          ? `تم العثور على الزبون: ${foundClient.name}`
+          : `Client trouvé: ${foundClient.name}`
+      );
+      router.push(`/sales/new?clientId=${encodeURIComponent(foundClient.id)}`);
+      return;
+    }
+    
+    // Fallback: set search query to filter local list
+    setSearchQuery(decodedText);
+    toast.info(
+      isAr
+        ? "لم يتم العثور على الزبون في قاعدة البيانات الكاملة، جاري البحث في القائمة الحالية..."
+        : "Client non trouvé dans la base complète, recherche dans la liste courante..."
+    );
   };
 
   const handleClientClick = (client: Client) => {
