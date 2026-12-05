@@ -2086,6 +2086,7 @@ export async function findClientByScanCode(scanned: string): Promise<Client | nu
   const norm = (v: unknown) => String(v ?? '').trim().toLowerCase()
   const normNoZeros = (v: unknown) => norm(v).replace(/^c-/, '').replace(/^0+(?=\d)/, '')
 
+  // 1) Search shared JSON files first (fast, offline-capable)
   try {
     const { clients } = await getSharedClientsAndAffectations()
     const list = Array.isArray(clients) ? clients : []
@@ -2106,8 +2107,38 @@ export async function findClientByScanCode(scanned: string): Promise<Client | nu
       if (found) return mapRawClientToPosClient(found, String(found.agence || found.vendeur || ''))
     }
   } catch (err) {
-    console.error('findClientByScanCode failed:', err)
+    console.error('findClientByScanCode (shared) failed:', err)
   }
+
+  // 2) Fallback: Search Supabase (covers clients created/edited on mobile)
+  try {
+    const supabase = await createClient()
+    // Build OR query for all possible QR/code/id fields
+    const orConditions = tokens
+      .map((t) => `qr_code.ilike.${t},code.ilike.${t},id.ilike.${t}`)
+      .join(',')
+    
+    const { data, error } = await supabase
+      .from('clients')
+      .select('*, sector:sectors!sector_id(id, code, name)')
+      .or(orConditions)
+      .limit(5)
+
+    if (!error && data && data.length > 0) {
+      // Find best match
+      for (const token of tokens) {
+        const exact = data.find((c) => 
+          norm(c.qr_code) === token || norm(c.code) === token || norm(c.id) === token
+        )
+        if (exact) return exact as Client
+      }
+      // Return first match if no exact
+      return data[0] as Client
+    }
+  } catch (err) {
+    console.error('findClientByScanCode (supabase) failed:', err)
+  }
+
   return null
 }
 

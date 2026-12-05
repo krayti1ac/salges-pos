@@ -1,8 +1,16 @@
 {
-  "version": "3.0.223",
-  "build": 224,
+  "version": "3.0.224",
+  "build": 225,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.224",
+      "build": 225,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.223",
       "build": 224,
@@ -114,14 +122,6 @@
       "date": "2026-12-05",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.199",
-      "build": 200,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -498,8 +498,8 @@
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "afecf62ea515f324339260df8b30ec1bfe8fb5d6886cd338a2203d5e45a1a3e5",
-      "lines": 1944
+      "hash": "8c30e495d7f8fa61867c177019dce42220a13d73c6568586820348588037c748",
+      "lines": 1966
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",
