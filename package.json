@@ -1,6 +1,6 @@
 {
   "name": "salges-mobile-pos",
-  "version": "3.0.237",
+  "version": "3.0.240",
   "private": true,
   "scripts": {
     "prepare": "node scripts/auto-version.mjs --install-hook",
