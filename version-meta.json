@@ -1,8 +1,24 @@
 {
-  "version": "3.0.243",
-  "build": 244,
+  "version": "3.0.246",
+  "build": 247,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.246",
+      "build": 247,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.245",
+      "build": 246,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.245"
+    },
     {
       "version": "3.0.243",
       "build": 244,
@@ -106,22 +122,6 @@
       "date": "2026-12-05",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.225"
-    },
-    {
-      "version": "3.0.224",
-      "build": 225,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.223",
-      "build": 224,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -330,8 +330,8 @@
       "lines": 688
     },
     "app/sales/new/page.tsx": {
-      "hash": "9ee664ee5f316f9d206de600877a6a98bffa6d7ab4b399831ea2740ed40f30fb",
-      "lines": 4779
+      "hash": "c58fc8a8e623c636bdb96652b9ad987528958953a728d7cf67120c0d2a83f854",
+      "lines": 4781
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "61bb7782fe7566813f7c5b125adae494c2bda8f6d45bef3a0efbb474fcba6b5d",
@@ -406,8 +406,8 @@
       "lines": 80
     },
     "components/layout/PdaHeader.tsx": {
-      "hash": "71e9b2910871b4da7cdf93229809e2332034df336d10f6eea6e1cd28fa1add7c",
-      "lines": 463
+      "hash": "20faf0361bb7a48493265fec8cfe441f15bb05a748841dda9bc1842186209d73",
+      "lines": 577
     },
     "components/Navbar.tsx": {
       "hash": "3a14a3b7be6e69ddce6c5bdd5d3dcba1f5057374d624f6fd3e9e96e4d2530f59",

@@ -1029,6 +1029,7 @@ function VenteClientInner() {
   const urlClientId = searchParams.get("clientId");
   const scanClient = searchParams.get("scanClient") === "1";
   const directSale = searchParams.get("direct") === "1";
+  const goCatalog = searchParams.get("goCatalog") === "1";
   const fromPreOrder = searchParams.get("fromPreOrder") === "1";
 
   /* Client identification entry screen (3 independent options: scan / nearby GPS / manual) */
@@ -1131,11 +1132,11 @@ function VenteClientInner() {
 
   /* Auto-start the GPS search every time the entry screen opens */
   useEffect(() => {
-    if (view === "location" && !directSale && !scanClient) setGeoRequestId((n) => n + 1);
+    if (view === "location" && !directSale && !scanClient && !goCatalog) setGeoRequestId((n) => n + 1);
   }, [view, directSale, scanClient]);
 
   useEffect(() => {
-    if (view !== "location" || geoRequestId === 0 || directSale || scanClient) return;
+    if (view !== "location" || geoRequestId === 0 || directSale || scanClient || goCatalog) return;
     let cancelled = false;
 
     setGeoLoading(true);
@@ -1590,12 +1591,13 @@ function VenteClientInner() {
           );
         }
         setClient(clientData);
+        if (goCatalog) setView("catalog");
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [urlClientId]);
+  }, [urlClientId, goCatalog]);
 
   useEffect(() => {
     if (!scanClient || hasSelectedClient) return;
@@ -2739,7 +2741,7 @@ function VenteClientInner() {
 /* ================================================================== */
   if (view === "location") {
     /* Vente Directe BL : pas de passage par l'écran GPS, on charge le client divers. */
-    if (directSale && !hasSelectedClient) {
+    if ((directSale || goCatalog) && !hasSelectedClient) {
       return (
         <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
           <PdaHeader title={isAr ? "بيع مباشر" : "Vente Directe"} code="BL" backHref="/" maxWidthClass="max-w-md" />

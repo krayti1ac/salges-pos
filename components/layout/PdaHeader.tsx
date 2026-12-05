@@ -15,6 +15,7 @@ import {
   Sun,
   Home,
   ArrowLeft,
+  MapPin,
 } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -28,6 +29,14 @@ import {
 } from "@/lib/offline/syncManager";
 import { APP_VERSION, APP_BUILD_NUMBER } from "@/lib/app-version";
 import { resolvePosHeaderMeta } from "@/lib/pos-header-meta";
+import { toast } from "sonner";
+import { getNearbyClients } from "@/lib/actions/clients";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const POS_HEADER_ICON_BTN_CLASS =
   "flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white transition active:scale-95 disabled:opacity-50 cursor-pointer";
@@ -69,6 +78,65 @@ export default function PdaHeader({
   const [showSellerMenu, setShowSellerMenu] = useState(false);
   const sellerMenuRef = useRef<HTMLDivElement | null>(null);
   const [syncStatus, setSyncStatus] = useState(getSyncStatus());
+
+  /* Auto-detection du client par GPS (bouton en haut de l'ecran principal) */
+  const [nearbyLoading, setNearbyLoading] = useState(false);
+  const [nearbyOpen, setNearbyOpen] = useState(false);
+  const [nearbyList, setNearbyList] = useState<any[]>([]);
+
+  const handleNearbyClient = useCallback(async () => {
+    if (nearbyLoading) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      toast.error(
+        isAr ? "الموقع الجغرافي غير مدعوم في هذا الجهاز" : "Geolocalisation non supportee"
+      );
+      return;
+    }
+    setNearbyLoading(true);
+    try {
+      const pos = await new Promise<any>((resolve, reject) =>
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 10000,
+        })
+      );
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const results = await getNearbyClients({ lat, lng, radiusMeters: 100, limit: 3 });
+      if (!results || results.length === 0) {
+        toast.warning(
+          isAr
+            ? "لا يوجد زبون قريب من موقعك (خلال 100 متر)"
+            : "Aucun client a proximite (moins de 100 m)"
+        );
+        return;
+      }
+      if (results.length === 1) {
+        const c = results[0].client;
+        toast.success(
+          isAr ? "تم تحديد الزبون القريب تلقائياً" : "Client proche detecte automatiquement"
+        );
+        router.push("/sales/new?clientId=" + encodeURIComponent(c.id) + "&goCatalog=1");
+        return;
+      }
+      setNearbyList(results);
+      setNearbyOpen(true);
+    } catch (err: any) {
+      const code = err && err.code;
+      toast.error(
+        code === 1
+          ? isAr
+            ? "تم رفض إذن الموقع الجغرافي — فعّل GPS"
+            : "Permission de geolocalisation refusee — activez le GPS"
+          : isAr
+          ? "تعذر الحصول على موقعك الحالي"
+          : "Impossible d'obtenir votre position actuelle"
+      );
+    } finally {
+      setNearbyLoading(false);
+    }
+  }, [nearbyLoading, isAr, router]);
 
   const isHomeScreen = pathname === "/" && !title && !onBack;
 
@@ -279,6 +347,20 @@ export default function PdaHeader({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              onClick={handleNearbyClient}
+              disabled={nearbyLoading}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500 hover:bg-sky-400 text-white shadow-xs transition active:scale-95 disabled:opacity-60 cursor-pointer"
+              title={isAr ? "تحديد الزبون عبر GPS" : "Client via GPS"}
+            >
+              {nearbyLoading ? (
+                <RefreshCw className="h-4 w-4 animate-spin stroke-[2.5]" />
+              ) : (
+                <MapPin className="h-4 w-4 stroke-[2.5]" />
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => router.push("/sales/new?scanClient=1")}
               className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition active:scale-95 cursor-pointer"
               title={isAr ? "بيع مباشر BL" : "Vente Directe BL"}
@@ -305,6 +387,42 @@ export default function PdaHeader({
             </button>
           </div>
         </div>
+
+        <Dialog open={nearbyOpen} onOpenChange={setNearbyOpen}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold">
+                {isAr ? "زبائن قريبون من موقعك" : "Clients a proximite"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+              {nearbyList.map((r: any, idx: number) => (
+                <button
+                  key={r.client.id}
+                  type="button"
+                  onClick={() => {
+                    setNearbyOpen(false);
+                    router.push(
+                      "/sales/new?clientId=" + encodeURIComponent(r.client.id) + "&goCatalog=1"
+                    );
+                  }}
+                  className="w-full rounded-xl border border-zinc-200 bg-white p-3 flex items-center gap-3 text-right hover:bg-zinc-50 active:scale-[0.99] transition"
+                >
+                  <div className="h-9 w-9 shrink-0 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600 font-bold">
+                    {idx + 1}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-zinc-900 truncate">{r.client.name}</p>
+                    <p className="text-xs text-zinc-500 truncate">{r.client.code}</p>
+                  </div>
+                  <div className="text-sm font-bold text-emerald-700 shrink-0">
+                    {r.distance} {isAr ? "م" : "m"}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
       </header>
     );
   }
