@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { MapPin, RefreshCw, Save, Calendar } from "lucide-react";
+import { MapPin, RefreshCw, Save, Calendar, Plus, Users } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
+import { getClientsByAgency } from "@/lib/actions/clients";
 
 type DayKey = "lundi" | "mardi" | "mercredi" | "jeudi" | "vendredi" | "samedi" | "dimanche";
 
@@ -41,12 +42,15 @@ const emptyRow = (secteur: string): SectorRow => ({
   dimanche: false,
 });
 
+const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+
 export default function SectorsPage() {
-  const { seller, isAuthenticated } = useSeller();
+  const { seller, agency, isAuthenticated } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
   const [rows, setRows] = useState<SectorRow[]>([]);
+  const [clientCounts, setClientCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -59,21 +63,37 @@ export default function SectorsPage() {
     }
     setLoading(true);
     try {
-      const res = await fetch(
-        `/api/sync-sectors?ownerCode=${encodeURIComponent(ownerCode)}`,
-        { cache: "no-store" }
-      );
-      const json = await res.json();
+      const [secRes, clients] = await Promise.all([
+        fetch(`/api/sync-sectors?ownerCode=${encodeURIComponent(ownerCode)}`, {
+          cache: "no-store",
+        }),
+        getClientsByAgency(
+          agency?.code || agency?.name || agency?.id || "",
+          seller?.seller_code
+        ).catch(() => []),
+      ]);
+      const json = await secRes.json();
       const list: SectorRow[] = Array.isArray(json?.customAffectations)
-        ? json.customAffectations.map((r: any) => ({ ...emptyRow(String(r.secteur || "")), ...r }))
+        ? json.customAffectations.map((r: any) => ({
+            ...emptyRow(String(r.secteur || "")),
+            ...r,
+          }))
         : [];
       setRows(list);
+
+      const counts: Record<string, number> = {};
+      for (const c of clients) {
+        const name = c.sector?.name;
+        if (!name) continue;
+        counts[norm(name)] = (counts[norm(name)] || 0) + 1;
+      }
+      setClientCounts(counts);
     } catch {
       toast.error(isAr ? "تعذر تحميل السكتور" : "Erreur de chargement des secteurs");
     } finally {
       setLoading(false);
     }
-  }, [ownerCode, isAr]);
+  }, [ownerCode, agency?.code, agency?.name, agency?.id, seller?.seller_code, isAr]);
 
   useEffect(() => {
     if (isAuthenticated) void load();
@@ -88,23 +108,41 @@ export default function SectorsPage() {
   }
 
   const toggleDay = (index: number, day: DayKey) => {
-    setRows((prev) =>
-      prev.map((r, i) => (i === index ? { ...r, [day]: !r[day] } : r))
-    );
+    setRows((prev) => prev.map((r, i) => (i === index ? { ...r, [day]: !r[day] } : r)));
+  };
+
+  const setName = (index: number, value: string) => {
+    setRows((prev) => prev.map((r, i) => (i === index ? { ...r, secteur: value } : r)));
+  };
+
+  const addSector = () => {
+    setRows((prev) => [...prev, emptyRow("")]);
+  };
+
+  const removeRow = (index: number) => {
+    setRows((prev) => prev.filter((_, i) => i !== index));
   };
 
   const save = async () => {
-    if (!ownerCode || rows.length === 0) return;
+    if (!ownerCode) return;
+    const clean = rows
+      .map((r) => ({ ...r, secteur: r.secteur.trim() }))
+      .filter((r) => r.secteur.length > 0);
+    if (clean.length === 0) {
+      toast.warning(isAr ? "أضف سكتور واحداً على الأقل" : "Ajoutez au moins un secteur");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/sync-sectors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ownerCode, schedule: rows }),
+        body: JSON.stringify({ ownerCode, schedule: clean }),
       });
       const json = await res.json();
       if (json?.success) {
-        toast.success(isAr ? "تم حفظ أيام الزيارة" : "Jours de visite enregistrés");
+        setRows(clean);
+        toast.success(isAr ? "تم حفظ السكتور وأيام الزيارة" : "Secteurs et jours enregistrés");
       } else {
         toast.error(json?.error || (isAr ? "فشل الحفظ" : "Erreur d'enregistrement"));
       }
@@ -145,51 +183,81 @@ export default function SectorsPage() {
           <p className="py-10 text-center text-sm text-zinc-500">
             {isAr ? "جاري التحميل..." : "Chargement..."}
           </p>
-        ) : rows.length === 0 ? (
-          <p className="py-10 text-center text-sm text-zinc-500">
-            {isAr ? "لا يوجد سكتور لهذا المستخدم" : "Aucun secteur pour cet utilisateur"}
-          </p>
         ) : (
           <>
-            {rows.map((r, index) => (
-              <section
-                key={r.secteur + index}
-                className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 shadow-xs space-y-2.5"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <MapPin className="h-4 w-4 text-[#e66712] shrink-0" />
-                  <span className="text-sm font-bold text-zinc-800 dark:text-zinc-100 truncate">
-                    {r.secteur}
-                  </span>
-                </div>
+            <button
+              type="button"
+              onClick={addSector}
+              className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              {isAr ? "إضافة سكتور" : "Ajouter un secteur"}
+            </button>
 
-                <div>
-                  <p className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-zinc-500">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {isAr ? "أيام زيارة الزبناء" : "Jours de visite"}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {WEEK_DAYS.map((d) => {
-                      const active = r[d.key];
-                      return (
-                        <button
-                          key={d.key}
-                          type="button"
-                          onClick={() => toggleDay(index, d.key)}
-                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-                            active
-                              ? "border-emerald-600 bg-emerald-600 text-white"
-                              : "border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-50"
-                          }`}
-                        >
-                          {isAr ? d.ar : d.fr}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
-            ))}
+            {rows.length === 0 ? (
+              <p className="py-10 text-center text-sm text-zinc-500">
+                {isAr ? "لا يوجد سكتور لهذا المستخدم" : "Aucun secteur pour cet utilisateur"}
+              </p>
+            ) : (
+              rows.map((r, index) => {
+                const count = clientCounts[norm(r.secteur)] || 0;
+                return (
+                  <section
+                    key={index}
+                    className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 shadow-xs space-y-2.5"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <MapPin className="h-4 w-4 text-[#e66712] shrink-0" />
+                      <input
+                        type="text"
+                        value={r.secteur}
+                        onChange={(e) => setName(index, e.target.value)}
+                        placeholder={isAr ? "اسم السكتور" : "Nom du secteur"}
+                        className="flex-1 min-w-0 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-bold text-zinc-800 outline-none focus:border-[#0059b3]"
+                      />
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-sky-50 border border-sky-200 px-2 py-1 text-[11px] font-bold text-sky-700">
+                        <Users className="h-3 w-3" />
+                        {count}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeRow(index)}
+                        className="shrink-0 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 px-2 py-1 text-[11px] font-bold hover:bg-rose-100"
+                        title={isAr ? "حذف" : "Supprimer"}
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div>
+                      <p className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-zinc-500">
+                        <Calendar className="h-3.5 w-3.5" />
+                        {isAr ? "أيام زيارة الزبناء" : "Jours de visite"}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {WEEK_DAYS.map((d) => {
+                          const active = r[d.key];
+                          return (
+                            <button
+                              key={d.key}
+                              type="button"
+                              onClick={() => toggleDay(index, d.key)}
+                              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                                active
+                                  ? "border-emerald-600 bg-emerald-600 text-white"
+                                  : "border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-50"
+                              }`}
+                            >
+                              {isAr ? d.ar : d.fr}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </section>
+                );
+              })
+            )}
 
             <button
               type="button"
@@ -202,7 +270,7 @@ export default function SectorsPage() {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              {isAr ? "حفظ أيام الزيارة" : "Enregistrer les jours"}
+              {isAr ? "حفظ" : "Enregistrer"}
             </button>
           </>
         )}
