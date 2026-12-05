@@ -8,11 +8,27 @@ export interface AppVersionHistoryEntry {
   summary: string
 }
 
-export const APP_VERSION = "3.0.218"
-export const APP_BUILD_NUMBER = 219
+export const APP_VERSION = "3.0.221"
+export const APP_BUILD_NUMBER = 222
 export const APP_VERSION_UPDATED_AT = "2026-12-05"
 export const APP_DEPLOY_ID = "git-commit"
 export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
+  {
+    "version": "3.0.221",
+    "build": 222,
+    "bumpType": "patch",
+    "date": "2026-12-05",
+    "deployId": "git-commit",
+    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+  },
+  {
+    "version": "3.0.220",
+    "build": 221,
+    "bumpType": "patch",
+    "date": "2026-12-05",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
   {
     "version": "3.0.218",
     "build": 219,
@@ -76,21 +92,5 @@ export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
     "date": "2026-12-05",
     "deployId": "git-commit",
     "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-  },
-  {
-    "version": "3.0.203",
-    "build": 204,
-    "bumpType": "patch",
-    "date": "2026-12-05",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-  },
-  {
-    "version": "3.0.201",
-    "build": 202,
-    "bumpType": "patch",
-    "date": "2026-12-05",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
   }
 ]

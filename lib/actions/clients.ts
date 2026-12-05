@@ -907,14 +907,9 @@ export async function addClient(input: {
         email: input.email || null,
         type: input.type || null,
         prix_type: input.prix_type,
-        sector_id: input.sector_id && input.sector_id.length > 20 ? input.sector_id : null,
-        qr_code: input.qr_code || null,
-        agency_id: input.agency_id,
+        sector: cleanSectorName,
+        seller_id: input.agency_id,
         balance: 0,
-        is_active: true,
-        notes: input.notes || null,
-        visit_frequency: input.visit_frequency || 'THREE_DAYS_MWF',
-        visit_days: input.visit_days || [1, 3, 5],
       })
       .select('*')
       .single()
@@ -998,7 +993,7 @@ export async function updateClient(input: {
     })
   } catch {}
 
-  // Update Supabase - all columns now exist in public.clients table
+  // Update Supabase - only columns that exist in public.clients table
   try {
     const supabase = await createClient()
     const updateData: Record<string, any> = { updated_at: nowIso }
@@ -1006,13 +1001,7 @@ export async function updateClient(input: {
     if (input.phone !== undefined) updateData.phone = input.phone
     if (input.ice !== undefined) updateData.ice = input.ice
     if (input.address !== undefined) updateData.address = input.address
-    if (input.latitude !== undefined) updateData.latitude = input.latitude
-    if (input.longitude !== undefined) updateData.longitude = input.longitude
-    if (input.notes !== undefined) updateData.notes = input.notes
     if (input.prix_type !== undefined) updateData.prix_type = input.prix_type
-    if (input.sector_id !== undefined) updateData.sector_id = input.sector_id
-    if (input.visit_frequency !== undefined) updateData.visit_frequency = input.visit_frequency
-    if (input.visit_days !== undefined) updateData.visit_days = input.visit_days
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(input.clientId))
     let query = supabase.from('clients').update(updateData)
@@ -1093,10 +1082,6 @@ export async function recordClientVisit(input: {
       last_visit_outcome: input.outcome,
       updated_at: nowIso,
     }
-    if (input.gpsLat && input.gpsLng) {
-      clientUpdatePayload.latitude = input.gpsLat
-      clientUpdatePayload.longitude = input.gpsLng
-    }
     await supabase
       .from('clients')
       .update(clientUpdatePayload)
@@ -1156,16 +1141,16 @@ export async function updateClientGpsLocation(input: {
 
   try {
     const supabase = await createClient()
+    // Note: latitude/longitude not in Supabase clients table per project constraints
+    // GPS data is stored in client_visits table instead
     await supabase
       .from('clients')
       .update({
-        latitude: input.latitude,
-        longitude: input.longitude,
         updated_at: nowIso,
       })
       .eq('id', input.clientId)
   } catch (err) {
-    console.error('Error updating client GPS in database:', err)
+    console.error('Error updating client timestamp in database:', err)
   }
 
   revalidatePath('/clients')
@@ -1213,11 +1198,11 @@ export async function updateClientVisitSchedule(input: {
 
   try {
     const supabase = await createClient()
+    // Note: visit_frequency/visit_days not in Supabase clients table per project constraints
+    // These are stored in shared JSON files only
     await supabase
       .from('clients')
       .update({
-        visit_frequency: input.visitFrequency,
-        visit_days: input.visitDays,
         updated_at: new Date().toISOString(),
       })
       .eq('id', input.clientId)
@@ -1275,15 +1260,16 @@ export async function updateClientShopStatus(input: {
 
   try {
     const supabase = await createClient()
+    // Note: is_active not in Supabase clients table per project constraints
+    // Shop status is stored in shared JSON files only
     await supabase
       .from('clients')
       .update({
-        is_active: !isClosed,
         updated_at: nowIso,
       })
       .eq('id', input.clientId)
   } catch (err) {
-    console.error('Error updating client shop status in database:', err)
+    console.error('Error updating client timestamp in database:', err)
   }
 
   revalidatePath('/clients')
