@@ -1,8 +1,16 @@
 {
-  "version": "3.0.216",
-  "build": 217,
+  "version": "3.0.218",
+  "build": 219,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.218",
+      "build": 219,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
     {
       "version": "3.0.216",
       "build": 217,
@@ -114,14 +122,6 @@
       "date": "2026-12-04",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
-    },
-    {
-      "version": "3.0.192",
-      "build": 193,
-      "bumpType": "patch",
-      "date": "2026-12-04",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
     }
   ],
   "files": {
@@ -430,8 +430,8 @@
       "lines": 90
     },
     "components/qr-scanner.tsx": {
-      "hash": "f40f43986ada1753ba7bfce37f405de3eae3a9fb5a7bf923ce7f76adb3d20422",
-      "lines": 237
+      "hash": "d1417cc73baa3a0a3a8129be7d75d7c09f3fddca3e4a23f27f0fc6049d7604b4",
+      "lines": 253
     },
     "components/returns/ReturnPolicyBanner.tsx": {
       "hash": "77627eff672187a844a13b444ef8fe14fe09a44c8fae5c17dc1d1e59d465103b",
@@ -498,8 +498,8 @@
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "8c48f742c4f3eff8718dc21fee414328155a371b3aa0d23e5c171a718e544532",
-      "lines": 1961
+      "hash": "9f10e2a8635fc8763e47392bb18d8cac8d6b6282bd1084d03ba7fbdc18e405b5",
+      "lines": 1964
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",

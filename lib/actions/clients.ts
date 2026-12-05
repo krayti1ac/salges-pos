@@ -1002,7 +1002,6 @@ export async function updateClient(input: {
   try {
     const supabase = await createClient()
     const updateData: Record<string, any> = { updated_at: nowIso }
-    if (input.qr_code !== undefined) updateData.qr_code = input.qr_code
     if (input.name !== undefined) updateData.name = input.name
     if (input.phone !== undefined) updateData.phone = input.phone
     if (input.ice !== undefined) updateData.ice = input.ice
@@ -1015,7 +1014,11 @@ export async function updateClient(input: {
     if (input.visit_frequency !== undefined) updateData.visit_frequency = input.visit_frequency
     if (input.visit_days !== undefined) updateData.visit_days = input.visit_days
 
-    const { error } = await supabase.from('clients').update(updateData).eq('id', input.clientId)
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(input.clientId))
+    let query = supabase.from('clients').update(updateData)
+    if (isUuid) query = query.eq('id', input.clientId)
+    else query = query.eq('code', input.clientId)
+    const { error } = await query
     if (error) console.error('Supabase update error (non-blocking):', error)
   } catch (err) {
     console.error('Error updating client in Supabase (non-blocking):', err)
