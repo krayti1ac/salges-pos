@@ -1,8 +1,16 @@
 {
-  "version": "3.0.222",
-  "build": 223,
+  "version": "3.0.223",
+  "build": 224,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.223",
+      "build": 224,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.222",
       "build": 223,
@@ -112,14 +120,6 @@
       "build": 200,
       "bumpType": "patch",
       "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.197",
-      "build": 198,
-      "bumpType": "patch",
-      "date": "2026-12-04",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
@@ -430,8 +430,8 @@
       "lines": 90
     },
     "components/qr-scanner.tsx": {
-      "hash": "d1417cc73baa3a0a3a8129be7d75d7c09f3fddca3e4a23f27f0fc6049d7604b4",
-      "lines": 253
+      "hash": "9a8c69b1197d4292fdf22090d5a1afb79fbd43a3164e975ea97457ff3b648a59",
+      "lines": 254
     },
     "components/returns/ReturnPolicyBanner.tsx": {
       "hash": "77627eff672187a844a13b444ef8fe14fe09a44c8fae5c17dc1d1e59d465103b",

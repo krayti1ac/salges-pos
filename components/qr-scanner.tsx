@@ -55,12 +55,17 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
     }
 
     setScanning(false);
+    setCameras([]);
+    selectedCameraRef.current = null;
+    setSelectedCamera(null);
     isStopping.current = false;
   }, []);
 
   const startScanningWithCamera = useCallback(
     async (cameraId: string) => {
       await stopScanning();
+      // Small delay to ensure camera is fully released
+      await new Promise(resolve => setTimeout(resolve, 100));
       setError(null);
       setScanning(true);
 
@@ -173,9 +178,6 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
       mountRef.current = false;
       void stopScanning();
       setError(null);
-      setCameras([]);
-      selectedCameraRef.current = null;
-      setSelectedCamera(null);
       retryCountRef.current = 0;
       setRetryCount(0);
     }
