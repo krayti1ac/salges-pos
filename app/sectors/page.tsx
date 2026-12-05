@@ -38,7 +38,7 @@ export default function SectorsPage() {
       for (const s of list) d[s.id] = { name: s.name, visit_days: s.visit_days || [] };
       setDrafts(d);
     } catch {
-      toast.error(isAr ? "تعذر تحميل القطاعات" : "Erreur de chargement des secteurs");
+      toast.error(isAr ? "تعذر تحميل السكتور" : "Erreur de chargement des secteurs");
     } finally {
       setLoading(false);
     }
@@ -100,8 +100,8 @@ export default function SectorsPage() {
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8] dark:from-[#090d16] dark:to-[#0f172a]">
       <PdaHeader
-        title={isAr ? "القطاعات وأيام الزيارة" : "Secteurs & Jours de visite"}
-        subtitle={isAr ? `${sectors.length} قطاع` : `${sectors.length} secteurs`}
+        title={isAr ? "السكتور وأيام الزيارة" : "Secteurs & Jours de visite"}
+        subtitle={isAr ? `${sectors.length} سكتور` : `${sectors.length} secteurs`}
         code="SEC"
         backHref="/"
         maxWidthClass="max-w-md"
@@ -127,7 +127,7 @@ export default function SectorsPage() {
           </p>
         ) : sectors.length === 0 ? (
           <p className="py-10 text-center text-sm text-zinc-500">
-            {isAr ? "لا توجد قطاعات" : "Aucun secteur"}
+            {isAr ? "لا يوجد سكتور" : "Aucun secteur"}
           </p>
         ) : (
           sectors.map((s) => {
