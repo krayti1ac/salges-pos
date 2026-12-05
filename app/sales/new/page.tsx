@@ -1024,6 +1024,13 @@ function VenteClientInner() {
 
   const [view, setView] = useState<View>("location");
 
+  /* Route params (declared early so the GPS effects below can read them) */
+  const searchParams = useSearchParams();
+  const urlClientId = searchParams.get("clientId");
+  const scanClient = searchParams.get("scanClient") === "1";
+  const directSale = searchParams.get("direct") === "1";
+  const fromPreOrder = searchParams.get("fromPreOrder") === "1";
+
   /* Client identification entry screen (3 independent options: scan / nearby GPS / manual) */
   const [geoError, setGeoError] = useState<string | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
@@ -1123,11 +1130,11 @@ function VenteClientInner() {
 
   /* Auto-start the GPS search every time the entry screen opens */
   useEffect(() => {
-    if (view === "location") setGeoRequestId((n) => n + 1);
-  }, [view]);
+    if (view === "location" && !directSale && !scanClient) setGeoRequestId((n) => n + 1);
+  }, [view, directSale, scanClient]);
 
   useEffect(() => {
-    if (view !== "location" || geoRequestId === 0) return;
+    if (view !== "location" || geoRequestId === 0 || directSale || scanClient) return;
     let cancelled = false;
 
     setGeoLoading(true);
@@ -1568,12 +1575,6 @@ function VenteClientInner() {
       )
       .finally(() => setLoadingClients(false));
   }, [agency?.id, agency?.code, agency?.name, seller?.seller_code, view]);
-
-  const searchParams = useSearchParams();
-  const urlClientId = searchParams.get("clientId");
-  const scanClient = searchParams.get("scanClient") === "1";
-  const directSale = searchParams.get("direct") === "1";
-  const fromPreOrder = searchParams.get("fromPreOrder") === "1";
 
   useEffect(() => {
     if (!urlClientId) return;
@@ -2645,6 +2646,34 @@ function VenteClientInner() {
               {isAr ? "جاري فتح شاشة البيع..." : "Ouverture de l'écran de vente..."}
             </p>
           </main>
+        </div>
+      );
+    }
+
+    /* Vente Directe BL (scan) : ouvrir directement le scanner de code client
+       (comme l'option 1) puis aller à l'écran de vente, sans passer par le GPS. */
+    if (scanClient && !hasSelectedClient && (showClientBarcodeScanner || resolvingScan)) {
+      return (
+        <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
+          <PdaHeader
+            title={isAr ? "مسح كود الزبون" : "Scanner le code client"}
+            code="BL"
+            onBack={() => setShowClientBarcodeScanner(false)}
+            maxWidthClass="max-w-md"
+          />
+          {resolvingScan && (
+            <div className="flex-1 flex flex-col items-center justify-center gap-3 p-4">
+              <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
+              <p className="text-sm text-zinc-600">
+                {isAr ? "جاري البحث عن الزبون..." : "Recherche du client..."}
+              </p>
+            </div>
+          )}
+          <QrScanner
+            open={showClientBarcodeScanner}
+            onClose={() => setShowClientBarcodeScanner(false)}
+            onScan={handleClientScan}
+          />
         </div>
       );
     }
