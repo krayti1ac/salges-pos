@@ -1,8 +1,24 @@
 {
-  "version": "3.0.213",
-  "build": 214,
+  "version": "3.0.216",
+  "build": 217,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.216",
+      "build": 217,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.215",
+      "build": 216,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.215"
+    },
     {
       "version": "3.0.213",
       "build": 214,
@@ -102,22 +118,6 @@
     {
       "version": "3.0.192",
       "build": 193,
-      "bumpType": "patch",
-      "date": "2026-12-04",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.191",
-      "build": 192,
-      "bumpType": "patch",
-      "date": "2026-12-04",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.190",
-      "build": 191,
       "bumpType": "patch",
       "date": "2026-12-04",
       "deployId": "local",
@@ -330,7 +330,7 @@
       "lines": 688
     },
     "app/sales/new/page.tsx": {
-      "hash": "191342d8009f0fb3664d53cab6dee0874c9c512f975e8155c432d95062303c70",
+      "hash": "b94d36863329cc9170824b7d57deaebfd530e17de8aa1bd02c27476360fe0a41",
       "lines": 4638
     },
     "app/sales/pre-orders/page.tsx": {
@@ -374,8 +374,8 @@
       "lines": 95
     },
     "components/common/FastBarcodeScanner.tsx": {
-      "hash": "a2b8acc86d89a8642dcceb8fe258e56b6433510944b797b0810ec646848771b9",
-      "lines": 290
+      "hash": "01623fc06ea85616aef3cfe6efcbb2c9e85a7ea7431fdad73ed641fecfa5f254",
+      "lines": 295
     },
     "components/common/LanguageToggle.tsx": {
       "hash": "74f17302a86e1899744da26cc1701d6a06e3fc8a0fe4ca79225f5af95eb06e77",

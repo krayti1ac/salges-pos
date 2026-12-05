@@ -62,6 +62,7 @@ export default function FastBarcodeScanner({
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const lastScanTimestamp = useRef<number>(0)
   const lastScannedText = useRef<string>("")
+  const barcodeInFrameRef = useRef(false)
   const containerId = "fast-barcode-reader"
 
   const stopScanning = useCallback(async () => {
@@ -139,10 +140,18 @@ export default function FastBarcodeScanner({
             aspectRatio: 1.777778,
           },
           (decodedText) => {
+            // Edge-trigger: fire only once per barcode presentation. The failure
+            // callback resets the latch when the barcode leaves the frame, so a
+            // code held in view no longer re-fires onScan (and its "not found"
+            // toast) endlessly.
+            if (barcodeInFrameRef.current) return
+            barcodeInFrameRef.current = true
             handleBarcodeDetected(decodedText)
           },
           () => {
-            // Frame scanned with no barcode - ignore
+            // Frame scanned with no barcode - reset the latch so the next
+            // presentation of a barcode is detected again.
+            barcodeInFrameRef.current = false
           }
         )
       } catch (err) {
@@ -204,6 +213,7 @@ export default function FastBarcodeScanner({
     if (open) {
       setScanCount(0)
       setLastScannedCode(null)
+      barcodeInFrameRef.current = false
       startScanning()
     } else {
       void stopScanning()

@@ -1595,9 +1595,9 @@ function VenteClientInner() {
   }, [urlClientId]);
 
   useEffect(() => {
-    if (!scanClient || client) return;
+    if (!scanClient || hasSelectedClient) return;
     setShowClientBarcodeScanner(true);
-  }, [scanClient, client]);
+  }, [scanClient, hasSelectedClient]);
 
   useEffect(() => {
     if (!fromPreOrder || products.length === 0) return;
