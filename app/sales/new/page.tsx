@@ -2961,11 +2961,7 @@ function VenteClientInner() {
             <div className="flex items-stretch gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  toast.info(
-                    isAr ? "مسح رمز QR للزبون..." : "Scan QR Client activé..."
-                  )
-                }
+                onClick={() => setShowClientBarcodeScanner(true)}
                 className="w-24 shrink-0 rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold text-sm shadow-xs flex items-center justify-center cursor-pointer"
               >
                 {isAr ? "مسح QR" : "SCAN"}
@@ -3175,6 +3171,12 @@ function VenteClientInner() {
             )}
           </div>
         </div>
+
+        <QrScanner
+          open={showClientBarcodeScanner}
+          onClose={() => setShowClientBarcodeScanner(false)}
+          onScan={handleClientScan}
+        />
       </div>
     );
   }
