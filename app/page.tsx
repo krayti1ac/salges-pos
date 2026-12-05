@@ -61,6 +61,7 @@ interface SectionDef {
 const menuItems: MenuItem[] = [
   // Section: المبيعات
   { labelKey: "directSales", href: "/sales/new", icon: ShoppingCart, variant: "orangeSales", section: "sales" },
+  { arLabel: "بيع مباشر BL", frLabel: "Vente Directe BL", href: "/sales/new", icon: FileText, variant: "orangeSales", section: "sales" },
   { labelKey: "salesReview", href: "/sales/history", icon: FileText, variant: "orangeSales", section: "sales" },
   { labelKey: "creditSales", href: "/sales/credit", icon: CreditCard, variant: "orangeSales", section: "sales" },
 
@@ -107,7 +108,7 @@ interface SectionDef {
 }
 
 const sections: SectionDef[] = [
-  { key: "sales", titleAr: "فاتورة جديدة", titleFr: "Nouvelle Facture", icon: ShoppingCart, headerClass: "bg-gradient-to-r from-[#f27a00] to-[#d96200] text-white" },
+  { key: "sales", titleAr: "المبيعات", titleFr: "Ventes", icon: ShoppingCart, headerClass: "bg-gradient-to-r from-[#f27a00] to-[#d96200] text-white" },
   { key: "clients", titleAr: "الجولة والعملاء", titleFr: "Tournée & Clients", icon: Users, headerClass: "bg-gradient-to-r from-[#0066cc] to-[#004c99] text-white" },
   { key: "caisse", titleAr: "الخزينة المالية والتحصيل", titleFr: "Trésorerie & Encaissement", icon: Wallet, headerClass: "bg-gradient-to-r from-[#0066cc] to-[#004c99] text-white" },
   { key: "stock", titleAr: "الستوك والجرد", titleFr: "Stock & Jard", icon: Package, headerClass: "bg-gradient-to-r from-[#0f8a8a] to-[#0a6b6b] text-white" },
