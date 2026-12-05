@@ -2641,6 +2641,19 @@ function VenteClientInner() {
         {/* Main Content - 3 options indépendantes */}
         <main className="flex-1 overflow-auto p-4 max-w-md mx-auto w-full space-y-4">
 
+          {/* Direct shortcut to manual client selection */}
+          <Button
+            type="button"
+            onClick={() => {
+              setView("clients");
+              setShowNearbyList(true);
+            }}
+            className="w-full rounded-xl bg-[#1e3a8a] hover:bg-[#15306d] text-white font-bold py-3 shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Users className="h-5 w-5" />
+            <span>{isAr ? "اختيار مباشر للزبون (يدوي)" : "Sélection directe du client (manuel)"}</span>
+          </Button>
+
           {/* Option 1 : Scan QR / Barcode client */}
           <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
