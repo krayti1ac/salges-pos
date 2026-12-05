@@ -1358,6 +1358,14 @@ function ClientsContent() {
                                     </span>
                                   </div>
 
+                                  {client.last_visit_at && (
+                                    <p className="text-[11px] text-zinc-500 px-0.5">
+                                      {isAr ? "زرت منذ" : "Visité il y a"}{" "}
+                                      {Math.max(0, Math.floor((Date.now() - new Date(client.last_visit_at).getTime()) / 86400000))}{" "}
+                                      {isAr ? "يوم" : "jours"}
+                                    </p>
+                                  )}
+
                                   {/* Note Line (Address hidden on mobile cards - visible on desktop/office only) */}
                                   <p
                                     dir="auto"
