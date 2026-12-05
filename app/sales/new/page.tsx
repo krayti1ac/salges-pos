@@ -1084,7 +1084,8 @@ function VenteClientInner() {
   const [clientSearchText, setClientSearchText] = useState("");
   const [selectedSectorFilter, setSelectedSectorFilter] = useState("all");
   const [showClientEyeModal, setShowClientEyeModal] = useState(false);
-  const [openSector, setOpenSector] = useState<string | null>(null);
+  const [openSectors, setOpenSectors] = useState<string[]>([]);
+  const [sortingByGps, setSortingByGps] = useState(false);
 
   /* Visit Modal States (زر العين الأحمر لتحديد الزيارة) */
   const [visitTab, setVisitTab] = useState<"record" | "schedule">("record");
@@ -1789,6 +1790,108 @@ function VenteClientInner() {
         : "Client divers sélectionné (#clients divers)"
     );
   }, [agency?.id, handleSelectClient, isAr]);
+
+  /* Trier par proximite GPS : trouver le client le plus proche (max 3) et
+     deplier tous les secteurs contenant ces clients. */
+  const handleSortByGps = useCallback(async () => {
+    if (sortingByGps) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      toast.error(
+        isAr ? "الموقع الجغرافي غير مدعوم في هذا الجهاز" : "Geolocalisation non supportee"
+      );
+      return;
+    }
+    setSortingByGps(true);
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 15000,
+        })
+      );
+      const { latitude, longitude } = pos.coords;
+
+      const haversine = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+        const R = 6371000;
+        const dLat = ((lat2 - lat1) * Math.PI) / 180;
+        const dLng = ((lng2 - lng1) * Math.PI) / 180;
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+
+      /* Base locale : tous les clients charges, tries par distance. */
+      const localSorted = clientsListRef.current
+        .filter((c) => c.latitude != null && c.longitude != null)
+        .map((c) => ({
+          client: c,
+          distance: Math.round(haversine(latitude, longitude, c.latitude!, c.longitude!)),
+        }))
+        .sort((a, b) => a.distance - b.distance);
+
+      let results: { client: Client; distance: number }[] = [];
+      try {
+        results = await getNearbyClients({
+          lat: latitude,
+          lng: longitude,
+          radiusMeters: 5000,
+          limit: NEARBY_MAX_CLIENTS,
+        });
+      } catch {
+        results = [];
+      }
+
+      /* Completer avec les clients locaux jusqu'a 3 au maximum. */
+      const seen = new Set(results.map((r) => r.client.id));
+      for (const r of localSorted) {
+        if (results.length >= NEARBY_MAX_CLIENTS) break;
+        if (seen.has(r.client.id)) continue;
+        results.push(r);
+        seen.add(r.client.id);
+      }
+      results = results.slice(0, NEARBY_MAX_CLIENTS);
+
+      if (results.length === 0) {
+        toast.warning(
+          isAr ? "لم يتم العثور على زبائن بموقع محدد" : "Aucun client avec position trouvee"
+        );
+        return;
+      }
+
+      const sectors = Array.from(
+        new Set(
+          results
+            .map((r) => r.client.sector?.name)
+            .filter((s): s is string => !!s)
+        )
+      );
+      /* Afficher tous les clients pour ne pas masquer les secteurs cibles. */
+      setClientSearchText("");
+      setSelectedSectorFilter("all");
+      if (sectors.length > 0) setOpenSectors(sectors);
+
+      toast.success(
+        isAr
+          ? `تم تحديد أقرب ${results.length} زبائن وفتح ${sectors.length} قطاع`
+          : `${results.length} clients les plus proches — ${sectors.length} secteurs deplies`
+      );
+    } catch (err) {
+      const code = (err as { code?: number })?.code;
+      toast.error(
+        code === 1
+          ? isAr
+            ? "تم رفض إذن الموقع الجغرافي — فعّل GPS"
+            : "Permission de geolocalisation refusee — activez le GPS"
+          : isAr
+          ? "تعذر الحصول على موقعك الحالي"
+          : "Impossible d'obtenir votre position actuelle"
+      );
+    } finally {
+      setSortingByGps(false);
+    }
+  }, [sortingByGps, isAr]);
 
   /* Vente Directe BL : ouvrir directement l'écran de vente (sans l'écran GPS
      de localisation) en sélectionnant automatiquement le client divers. */
@@ -2970,14 +3073,7 @@ function VenteClientInner() {
             <div className="flex items-stretch gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  toast.info(
-                    isAr
-                      ? "تم الترتيب حسب الموقع الجغرافي GPS"
-                      : "Trié par proximité GPS"
-                  )
-                }
-                className="w-24 shrink-0 rounded-xl bg-[#9ca5ad] hover:bg-[#8b949c] text-white/75 py-2.5 flex items-center justify-center shadow-2xs cursor-pointer"
+                onClick={handleSortByGps} disabled={sortingByGps} className="w-24 shrink-0 rounded-xl bg-[#9ca5ad] hover:bg-[#8b949c] text-white/75 py-2.5 flex items-center justify-center shadow-2xs cursor-pointer disabled:opacity-60"
               >
                 <MapPin className="h-5 w-5 fill-white/60 text-[#9ca5ad]" />
               </button>
@@ -3020,12 +3116,18 @@ function VenteClientInner() {
                     bySector.set(sectorName, bucket);
                   });
                   return Array.from(bySector.entries()).map(([sectorName, items]) => {
-                    const isOpen = openSector === sectorName;
+                    const isOpen = openSectors.includes(sectorName);
                     return (
                       <section key={sectorName} className="space-y-1">
                         {/* Sector Header Card - Clickable to expand/collapse */}
                         <div
-                          onClick={() => setOpenSector(isOpen ? null : sectorName)}
+                          onClick={() =>
+                            setOpenSectors((prev) =>
+                              prev.includes(sectorName)
+                                ? prev.filter((s) => s !== sectorName)
+                                : [...prev, sectorName]
+                            )
+                          }
                           className="px-2.5 py-1.5 rounded-lg border border-zinc-200/80 bg-gradient-to-r from-zinc-50 via-slate-50/50 to-zinc-100 shadow-sm flex items-center justify-between gap-2 cursor-pointer transition hover:bg-zinc-100/50"
                         >
                           <div className="flex items-center gap-2">
