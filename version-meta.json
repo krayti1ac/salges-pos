@@ -1,8 +1,16 @@
 {
-  "version": "3.0.201",
-  "build": 202,
+  "version": "3.0.203",
+  "build": 204,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.203",
+      "build": 204,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
     {
       "version": "3.0.201",
       "build": 202,
@@ -114,14 +122,6 @@
       "date": "2026-12-04",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.147",
-      "build": 148,
-      "bumpType": "patch",
-      "date": "2026-12-03",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (27 ملف)"
     }
   ],
   "files": {
@@ -278,8 +278,8 @@
       "lines": 404
     },
     "app/inventory/morning/page.tsx": {
-      "hash": "b6ef0add857a5fcd08f04e0febd4af4dac80a18b77e593a0d9d5b87126f45299",
-      "lines": 427
+      "hash": "4664944faa26ef00c02d73b57a52b16e3e61ab52a0ce8e022ba136e723fd3ae2",
+      "lines": 434
     },
     "app/inventory/page.tsx": {
       "hash": "251e4e2187b24aeba71399f8dbf131183474baec6af3192d87c7df432bcdfdf3",
@@ -518,8 +518,8 @@
       "lines": 83
     },
     "lib/actions/operations.ts": {
-      "hash": "b78ff28f457d42faaa17e2ff12a9ea73c8f6b4a525451addbd6deffadb85e112",
-      "lines": 993
+      "hash": "9dc622f4d2656ce8173ec3e708c2426914f46bf055789454ed1efcfa8ee9e0c5",
+      "lines": 994
     },
     "lib/actions/promotions.ts": {
       "hash": "cdd6fc114bb79d671d628d85e9e7fe6f119ff367a82e5ad6de0c047619a50339",

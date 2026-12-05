@@ -1074,6 +1074,7 @@ export async function submitPosChargement(input: {
   date: string
   loadedValueDH: number
   counts: Record<string, number>
+  confirmedItems?: Record<string, boolean>
 }) {
   const sellerCtx = await resolvePosSellerContext()
   const nowIso = new Date().toISOString()

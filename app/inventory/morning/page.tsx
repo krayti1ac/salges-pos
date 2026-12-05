@@ -50,6 +50,7 @@ export default function InventoryMorningPage() {
             if (saved && saved.date === today && saved.counts) {
               setChargementCounts(saved.counts);
               setChargementValidated(Boolean(saved.validated));
+              if (saved.confirmedItems) setConfirmedItems(saved.confirmedItems);
               chrgLoaded = true;
             }
           }
@@ -119,6 +120,7 @@ export default function InventoryMorningPage() {
           sellerName: seller?.full_name || "",
           loadedValueDH: chargementValue,
           counts: chargementCounts,
+          confirmedItems,
           validated: true,
           updatedAt: new Date().toISOString(),
         })
@@ -129,6 +131,7 @@ export default function InventoryMorningPage() {
         date: today,
         loadedValueDH: chargementValue,
         counts: chargementCounts,
+        confirmedItems,
       }).catch(() => {});
 
       toast.success(
@@ -241,7 +244,7 @@ export default function InventoryMorningPage() {
             </div>
           ) : viewMode === "table" ? (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
-              <table className="w-full min-w-[560px]">
+              <table className="w-full min-w-0">
                 <thead>
                   <tr className="bg-zinc-50 border-b border-zinc-200">
                     <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
@@ -253,9 +256,6 @@ export default function InventoryMorningPage() {
                     <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                       {isAr ? "وحدة" : "Unité"}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "تأكيد" : "Confirmer"}
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
@@ -266,13 +266,33 @@ export default function InventoryMorningPage() {
                     const loadUnites = loaded % pack;
                     return (
                       <tr key={item.id} className="hover:bg-zinc-50/50">
-                        <td className="px-3 py-2.5 max-w-[180px]">
-                          <p className="text-sm font-bold text-zinc-900 truncate">
+                        <td className="px-2 py-2.5 max-w-[140px]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmedItems((prev) => ({
+                                ...prev,
+                                [item.product.code]: !prev[item.product.code],
+                              }))
+                            }
+                            onContextMenu={(e) => {
+                              e.preventDefault();
+                              setConfirmedItems((prev) => ({
+                                ...prev,
+                                [item.product.code]: false,
+                              }));
+                            }}
+                            className={`text-sm font-bold truncate block w-full text-left px-1 py-0.5 rounded transition ${
+                              confirmedItems[item.product.code]
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "text-zinc-900"
+                            }`}
+                          >
                             <span className="text-[#0059b3] font-mono">
                               {item.product.code}
                             </span>{" "}
                             {item.product.designation}
-                          </p>
+                          </button>
                         </td>
                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
                           {pack > 1 ? (
@@ -306,19 +326,6 @@ export default function InventoryMorningPage() {
                               );
                             }}
                             className="w-16 rounded-lg border border-amber-400 px-2 py-1 text-xs font-mono font-bold text-center bg-amber-50/40"
-                          />
-                        </td>
-                        <td className="px-3 py-2.5 text-center whitespace-nowrap">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(confirmedItems[item.product.code])}
-                            onChange={(e) =>
-                              setConfirmedItems((prev) => ({
-                                ...prev,
-                                [item.product.code]: e.target.checked,
-                              }))
-                            }
-                            className="h-4 w-4 rounded border-zinc-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
                           />
                         </td>
                       </tr>
