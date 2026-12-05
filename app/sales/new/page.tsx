@@ -1572,6 +1572,7 @@ function VenteClientInner() {
   const searchParams = useSearchParams();
   const urlClientId = searchParams.get("clientId");
   const scanClient = searchParams.get("scanClient") === "1";
+  const directSale = searchParams.get("direct") === "1";
   const fromPreOrder = searchParams.get("fromPreOrder") === "1";
 
   useEffect(() => {
@@ -1787,6 +1788,22 @@ function VenteClientInner() {
         : "Client divers sélectionné (#clients divers)"
     );
   }, [agency?.id, handleSelectClient, isAr]);
+
+  /* Vente Directe BL : ouvrir directement l'écran de vente (sans l'écran GPS
+     de localisation) en sélectionnant automatiquement le client divers. */
+  useEffect(() => {
+    if (!directSale || hasSelectedClient) return;
+    let cancelled = false;
+    createQuickClient(agency?.id)
+      .then((c) => {
+        if (cancelled) return;
+        handleSelectClient(c);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [directSale, hasSelectedClient, agency?.id, handleSelectClient]);
 
   const applyPromotionsToCart = useCallback(
     (baseList: CartLine[], rules: PromotionRule[], inv: TruckInventoryItem[]) => {
@@ -2617,6 +2634,20 @@ function VenteClientInner() {
 /*  sélection manuelle                                                */
 /* ================================================================== */
   if (view === "location") {
+    /* Vente Directe BL : pas de passage par l'écran GPS, on charge le client divers. */
+    if (directSale && !hasSelectedClient) {
+      return (
+        <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
+          <PdaHeader title={isAr ? "بيع مباشر" : "Vente Directe"} code="BL" backHref="/" maxWidthClass="max-w-md" />
+          <main className="flex-1 flex flex-col items-center justify-center gap-3 p-4 max-w-md mx-auto w-full">
+            <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
+            <p className="text-sm text-zinc-600">
+              {isAr ? "جاري فتح شاشة البيع..." : "Ouverture de l'écran de vente..."}
+            </p>
+          </main>
+        </div>
+      );
+    }
     return (
       <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
         <PdaHeader

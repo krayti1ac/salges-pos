@@ -1,8 +1,24 @@
 {
-  "version": "3.0.225",
-  "build": 226,
+  "version": "3.0.228",
+  "build": 229,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.228",
+      "build": 229,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.227",
+      "build": 228,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.227"
+    },
     {
       "version": "3.0.225",
       "build": 226,
@@ -106,22 +122,6 @@
       "date": "2026-12-05",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.205",
-      "build": 206,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.203",
-      "build": 204,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
     }
   ],
   "files": {
@@ -306,7 +306,7 @@
       "lines": 162
     },
     "app/page.tsx": {
-      "hash": "6c4434a6ef8a80bd9c49f00e7ef4edc6bb14baeb7ae2f5bf0f0d6f60e1a928b7",
+      "hash": "e45c3eba1652687324926d015af84f2203b722a05ef2eec3a2f428797abf335b",
       "lines": 195
     },
     "app/returns/history/page.tsx": {
@@ -330,8 +330,8 @@
       "lines": 688
     },
     "app/sales/new/page.tsx": {
-      "hash": "b94d36863329cc9170824b7d57deaebfd530e17de8aa1bd02c27476360fe0a41",
-      "lines": 4638
+      "hash": "93ee4ffd6439572204e2e7b6538c470808918bcd026a582101445edbf6aa003f",
+      "lines": 4668
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "61bb7782fe7566813f7c5b125adae494c2bda8f6d45bef3a0efbb474fcba6b5d",
