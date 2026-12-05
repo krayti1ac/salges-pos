@@ -1,8 +1,24 @@
 {
-  "version": "3.0.231",
-  "build": 232,
+  "version": "3.0.234",
+  "build": 235,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.234",
+      "build": 235,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
+    {
+      "version": "3.0.233",
+      "build": 234,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.233"
+    },
     {
       "version": "3.0.231",
       "build": 232,
@@ -106,22 +122,6 @@
       "date": "2026-12-05",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.215"
-    },
-    {
-      "version": "3.0.213",
-      "build": 214,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.211",
-      "build": 212,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -430,8 +430,8 @@
       "lines": 90
     },
     "components/qr-scanner.tsx": {
-      "hash": "9a8c69b1197d4292fdf22090d5a1afb79fbd43a3164e975ea97457ff3b648a59",
-      "lines": 254
+      "hash": "3fe81844180117e333c01352d23832b338a9be6e4ac60a2f0ee8b82558bc917b",
+      "lines": 276
     },
     "components/returns/ReturnPolicyBanner.tsx": {
       "hash": "77627eff672187a844a13b444ef8fe14fe09a44c8fae5c17dc1d1e59d465103b",

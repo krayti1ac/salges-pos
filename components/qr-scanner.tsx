@@ -31,6 +31,14 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
   const selectedCameraRef = useRef<string | null>(null);
   const retryCountRef = useRef<number>(0);
 
+  /* Keep the latest callbacks in refs so the start/stop effect does not
+     re-run on every parent render (which caused a stop/start race that
+     left the camera open and blocked other scanner screens). */
+  const onScanRef = useRef(onScan);
+  const onCloseRef = useRef(onClose);
+  onScanRef.current = onScan;
+  onCloseRef.current = onClose;
+
   if (!containerIdRef.current) {
     containerIdRef.current = `qr-reader-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   }
@@ -54,12 +62,29 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
       scannerRef.current = null;
     }
 
+    /* Explicitly release any lingering camera MediaStream tracks so the
+       device is free for another scanner screen. */
+    try {
+      const container = document.getElementById(containerId);
+      const video = container?.querySelector("video") as HTMLVideoElement | null;
+      const stream = video?.srcObject as MediaStream | null;
+      if (stream && typeof stream.getTracks === "function") {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+      if (video) {
+        video.pause();
+        video.srcObject = null;
+      }
+    } catch {
+      // ignore
+    }
+
     setScanning(false);
     setCameras([]);
     selectedCameraRef.current = null;
     setSelectedCamera(null);
     isStopping.current = false;
-  }, []);
+  }, [containerId]);
 
   const startScanningWithCamera = useCallback(
     async (cameraId: string) => {
@@ -92,9 +117,9 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
               navigator.vibrate(100);
             }
 
-            onScan(decodedText);
+            onScanRef.current(decodedText);
             void stopScanning();
-            onClose();
+            onCloseRef.current();
           },
           () => {
             // Ignorer les frames sans QR code détecté
@@ -123,7 +148,7 @@ export default function QrScanner({ open, onClose, onScan }: QrScannerProps) {
         }
       }
     },
-    [onScan, onClose, stopScanning, containerId]
+    [stopScanning, containerId]
   );
 
   const startScanning = useCallback(async () => {
