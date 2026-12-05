@@ -1571,6 +1571,7 @@ function VenteClientInner() {
 
   const searchParams = useSearchParams();
   const urlClientId = searchParams.get("clientId");
+  const scanClient = searchParams.get("scanClient") === "1";
   const fromPreOrder = searchParams.get("fromPreOrder") === "1";
 
   useEffect(() => {
@@ -1592,6 +1593,11 @@ function VenteClientInner() {
       cancelled = true;
     };
   }, [urlClientId]);
+
+  useEffect(() => {
+    if (!scanClient || client) return;
+    setShowClientBarcodeScanner(true);
+  }, [scanClient, client]);
 
   useEffect(() => {
     if (!fromPreOrder || products.length === 0) return;
@@ -4886,19 +4892,7 @@ function VenteClientInner() {
         <QrScanner
           open={showClientBarcodeScanner}
           onClose={() => setShowClientBarcodeScanner(false)}
-          onScan={(code) => {
-            const found = clientsList.find(
-              (c) => c.code === code || c.qr_code === code
-            );
-            if (found) {
-              setClient(found);
-              setPriceType(found.prix_type === "gros" ? "gros" : "detail");
-              toast.success(isAr ? "تم تغيير الزبون!" : "Client changé !");
-            } else {
-              toast.error(isAr ? "لم يتم العثور على زبون بهذا الباركود" : "Aucun client trouvé avec ce code-barres");
-            }
-            setShowClientBarcodeScanner(false);
-          }}
+          onScan={handleClientScan}
         />
 
         {renderReceipt()}

@@ -279,7 +279,7 @@ export default function PdaHeader({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => router.push("/sales/new")}
+              onClick={() => router.push("/sales/new?scanClient=1")}
               className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition active:scale-95 cursor-pointer"
               title={isAr ? "بيع مباشر BL" : "Vente Directe BL"}
             >
