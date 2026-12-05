@@ -1,8 +1,16 @@
 {
-  "version": "3.0.211",
-  "build": 212,
+  "version": "3.0.213",
+  "build": 214,
   "updatedAt": "2026-12-05",
   "history": [
+    {
+      "version": "3.0.213",
+      "build": 214,
+      "bumpType": "patch",
+      "date": "2026-12-05",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.211",
       "build": 212,
@@ -110,14 +118,6 @@
     {
       "version": "3.0.190",
       "build": 191,
-      "bumpType": "patch",
-      "date": "2026-12-04",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.189",
-      "build": 190,
       "bumpType": "patch",
       "date": "2026-12-04",
       "deployId": "local",
@@ -530,8 +530,8 @@
       "lines": 108
     },
     "lib/actions/sales.ts": {
-      "hash": "87ef8bcc5ed40c5d88dd1661f8c589e214571f0e9a81acc30bbd2e2ebf163848",
-      "lines": 1084
+      "hash": "edc4b6e398c773bd6c3447e0808343efbb3f8f4f73bbf102048e6cb4d2d82494",
+      "lines": 1089
     },
     "lib/auth/require-seller-session.ts": {
       "hash": "ccd6ccad395313ef06072f1a0c35dc228d0e4475247ecf2835253a22b104b910",

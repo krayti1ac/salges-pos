@@ -889,6 +889,8 @@ export async function getSales() {
 let salesSupabaseCooldownUntil = 0
 
 export async function getSalesHistory(startDate?: string, endDate?: string, paymentMethod?: string) {
+  let supabaseData: any[] = []
+
   if (Date.now() >= salesSupabaseCooldownUntil) {
     try {
       const supabase = await createClient()
@@ -929,8 +931,8 @@ export async function getSalesHistory(startDate?: string, endDate?: string, paym
 
       const { data, error } = await Promise.race([query, timeoutPromise])
 
-      if (!error && data && data.length > 0) {
-        return data
+      if (!error && data) {
+        supabaseData = data
       }
       if (error) {
         salesSupabaseCooldownUntil = Date.now() + 60000
@@ -940,10 +942,10 @@ export async function getSalesHistory(startDate?: string, endDate?: string, paym
     }
   }
 
-  // Fallback to shared POS sales file
+  // Local shared POS sales (offline / not-yet-synced invoices, incl. credit sales)
   const ctx = await resolvePosSellerContext()
   const tickets = await readSharedPosSales(ctx.sellerCode)
-  return tickets
+  const localData = tickets
     .filter((t) => {
       const d = String(t.createdAt || '').slice(0, 10)
       if (startDate && d && d < startDate) return false
@@ -986,13 +988,20 @@ export async function getSalesHistory(startDate?: string, endDate?: string, paym
         address: null,
         notes: null,
         phone: null,
-         balance: Number((t.clientBalance ?? t.balanceDue ?? t.total) || 0),
+        balance: Number((t.clientBalance ?? t.balanceDue ?? t.total) || 0),
       },
       seller: {
         full_name: ctx.sellerName,
         seller_code: ctx.sellerCode,
       },
     }))
+
+  // Merge: local first, Supabase overlay wins on id collision (no duplicates)
+  const merged = new Map<string, any>()
+  for (const s of localData) merged.set(s.id, s)
+  for (const s of supabaseData) merged.set(s.id, s)
+
+  return Array.from(merged.values())
 }
 
 export async function getCreditSales(startDate?: string, endDate?: string) {
