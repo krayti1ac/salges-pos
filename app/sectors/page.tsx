@@ -119,10 +119,6 @@ export default function SectorsPage() {
     setRows((prev) => [...prev, emptyRow("")]);
   };
 
-  const removeRow = (index: number) => {
-    setRows((prev) => prev.filter((_, i) => i !== index));
-  };
-
   const save = async () => {
     if (!ownerCode) return;
     const clean = rows
@@ -219,14 +215,6 @@ export default function SectorsPage() {
                         <Users className="h-3 w-3" />
                         {count}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => removeRow(index)}
-                        className="shrink-0 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 px-2 py-1 text-[11px] font-bold hover:bg-rose-100"
-                        title={isAr ? "حذف" : "Supprimer"}
-                      >
-                        ✕
-                      </button>
                     </div>
 
                     <div>
