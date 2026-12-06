@@ -1,8 +1,16 @@
 {
-  "version": "3.0.272",
-  "build": 273,
+  "version": "3.0.274",
+  "build": 275,
   "updatedAt": "2026-12-06",
   "history": [
+    {
+      "version": "3.0.274",
+      "build": 275,
+      "bumpType": "patch",
+      "date": "2026-12-06",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
     {
       "version": "3.0.272",
       "build": 273,
@@ -114,14 +122,6 @@
       "date": "2026-12-05",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.251"
-    },
-    {
-      "version": "3.0.249",
-      "build": 250,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
     }
   ],
   "files": {
@@ -310,8 +310,8 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "d828455b94b8e3abcd0cdcf91370ab1e0bd14028b96df8097fb36ba0cc4cf5b6",
-      "lines": 197
+      "hash": "69773535046a65a02c9497f686b9fb4a9bdcbedabaeaf7830e696b324feeedbc",
+      "lines": 356
     },
     "app/returns/history/page.tsx": {
       "hash": "77e0601e95c7cc76a7593750f7ac00c44d39ba11c5695b9c95c12af7416568c7",
@@ -422,8 +422,8 @@
       "lines": 80
     },
     "components/layout/PdaHeader.tsx": {
-      "hash": "20faf0361bb7a48493265fec8cfe441f15bb05a748841dda9bc1842186209d73",
-      "lines": 577
+      "hash": "094b65067421f7b60733a3211eff51c17d046325c49fb45775df570aba2ee020",
+      "lines": 603
     },
     "components/Navbar.tsx": {
       "hash": "3a14a3b7be6e69ddce6c5bdd5d3dcba1f5057374d624f6fd3e9e96e4d2530f59",

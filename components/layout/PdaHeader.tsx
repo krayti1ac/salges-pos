@@ -174,15 +174,43 @@ export default function PdaHeader({
   }, [showSellerMenu]);
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
+    const triggerAutoSync = () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      void syncPendingSales();
+      if (seller?.id && agency?.id) {
+        void initializeOfflineData(seller.id, agency.id);
+      }
+    };
+    const handleOnline = () => {
+      setIsOnline(true);
+      triggerAutoSync();
+    };
     const handleOffline = () => setIsOnline(false);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        triggerAutoSync();
+      }
+    };
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    const navConn = (navigator as Navigator & { connection?: EventTarget }).connection;
+    const handleConnChange = () => {
+      if (navigator.onLine) {
+        setIsOnline(true);
+        triggerAutoSync();
+      }
+    };
+    navConn?.addEventListener?.("change", handleConnChange);
+
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      navConn?.removeEventListener?.("change", handleConnChange);
     };
-  }, []);
+  }, [seller?.id, agency?.id]);
 
   useEffect(() => {
     const unsub = subscribeToSyncStatus(setSyncStatus);
