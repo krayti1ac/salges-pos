@@ -10,15 +10,14 @@ import {
   AlertTriangle,
   Search,
   RotateCcw,
-  LayoutGrid,
-  List,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getTruckInventory } from "@/lib/actions/inventory";
-import { submitPosDechargement, submitPosChargement } from "@/lib/actions/operations";
+import { submitPosDechargement, submitPosChargement, getExchanges } from "@/lib/actions/operations";
 import type { TruckInventoryItem } from "@/lib/types/inventory";
 import { formatAmount } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -47,7 +46,14 @@ export default function InventoryPage() {
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [activeTab, setActiveTab] = useState<"theorique" | "chargement" | "physique" | "tabdilat">("theorique");
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
+  const [viewMode, toggleViewMode] = useViewMode("inventory_hub", "table");
+  const [exchangeRows, setExchangeRows] = useState<Array<{
+    id: string;
+    returned_qty: number;
+    reason: string | null;
+    returned_product: { code: string; designation: string } | null;
+    client: { name: string; code: string } | null;
+  }>>([]);
 
   // Physical count map: productCode -> physical total units counted
   const [physicalCounts, setPhysicalCounts] = useState<Record<string, number>>({});
@@ -110,6 +116,14 @@ export default function InventoryPage() {
       })
       .catch(() => toast.error(isAr ? "فشل تحميل الستوك" : "Échec du chargement du stock"))
       .finally(() => setLoading(false));
+
+    getExchanges()
+      .then((exData) => {
+        if (Array.isArray(exData)) {
+          setExchangeRows(exData as typeof exchangeRows);
+        }
+      })
+      .catch(() => {});
   }, [seller?.id, isAr]);
 
   const filteredItems = useMemo(() => {
@@ -353,14 +367,7 @@ export default function InventoryPage() {
         subtitle={seller ? seller.seller_code : undefined}
         actions={
           <>
-            <button
-              type="button"
-              onClick={() => setViewMode((v) => (v === "table" ? "cards" : "table"))}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white transition active:scale-95 cursor-pointer"
-              title={isAr ? "تبديل العرض" : "Changer vue"}
-            >
-              {viewMode === "table" ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
-            </button>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
             <button
               type="button"
               onClick={() => setShowPrintModal(true)}
@@ -530,23 +537,23 @@ export default function InventoryPage() {
           ) : activeTab === "theorique" ? (
             viewMode === "table" ? (
               <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
-                <table className="w-full min-w-[520px]">
+                <table className="w-full min-w-0 border-collapse text-xs">
                   <thead>
                     <tr className="bg-zinc-50 border-b border-zinc-200">
-                      <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
                         {isAr ? "المنتج" : "Produit"}
                       </th>
-                      <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                        {isAr ? "صندوق" : "Casier"}
+                      <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        {isAr ? "صندوق" : "Cas."}
                       </th>
-                      <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                        {isAr ? "وحدة" : "Unité"}
+                      <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        {isAr ? "وحدة" : "U"}
                       </th>
-                      <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      <th className="px-1.5 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                         PU
                       </th>
-                      <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                        {isAr ? "القيمة" : "Valeur"}
+                      <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        {isAr ? "القيمة" : "Val."}
                       </th>
                     </tr>
                   </thead>
@@ -561,22 +568,22 @@ export default function InventoryPage() {
 
                       return (
                         <tr key={item.id} className="hover:bg-zinc-50/50">
-                          <td className="px-3 py-2.5 max-w-[180px]">
-                            <p className="text-sm font-bold text-zinc-900 truncate">
+                          <td className="px-2 py-2 max-w-[140px]">
+                            <p className="text-xs font-bold text-zinc-900 truncate">
                               <span className="text-[#0059b3] font-mono">{item.product.code}</span>{" "}
                               {item.product.designation}
                             </p>
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono text-sm font-bold text-red-600 whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center font-mono text-xs font-bold text-red-600 whitespace-nowrap">
                             {pack > 1 ? casiers : "-"}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono text-sm font-bold text-red-600 whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center font-mono text-xs font-bold text-red-600 whitespace-nowrap">
                             {unites}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-500 whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-end font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                             {pu.toFixed(2)}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono text-sm font-extrabold text-emerald-700 whitespace-nowrap">
+                          <td className="px-2 py-2 text-end font-mono text-xs font-extrabold text-emerald-700 whitespace-nowrap">
                             {formatAmount(valeur)}
                           </td>
                         </tr>
@@ -683,23 +690,23 @@ export default function InventoryPage() {
 
               {viewMode === "table" ? (
                 <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
-                  <table className="w-full min-w-[560px]">
+                  <table className="w-full min-w-0 border-collapse text-xs">
                     <thead>
                       <tr className="bg-zinc-50 border-b border-zinc-200">
-                        <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                        <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
                           {isAr ? "المنتج" : "Produit"}
                         </th>
-                        <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                          {isAr ? "النظري" : "Théorique"}
+                        <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "نظري" : "Théo."}
                         </th>
-                        <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                          {isAr ? "صندوق" : "Casier"}
+                        <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "صندوق" : "Cas."}
                         </th>
-                        <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                          {isAr ? "وحدة" : "Unité"}
+                        <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "وحدة" : "U"}
                         </th>
-                        <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                          {isAr ? "القيمة" : "Valeur"}
+                        <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                          {isAr ? "القيمة" : "Val."}
                         </th>
                       </tr>
                     </thead>
@@ -713,18 +720,18 @@ export default function InventoryPage() {
                         const loadUnites = loaded % pack;
                         return (
                           <tr key={item.id} className="hover:bg-zinc-50/50">
-                            <td className="px-3 py-2.5 max-w-[180px]">
-                              <p className="text-sm font-bold text-zinc-900 truncate">
+                            <td className="px-2 py-2 max-w-[130px]">
+                              <p className="text-xs font-bold text-zinc-900 truncate">
                                 <span className="text-[#0059b3] font-mono">
                                   {item.product.code}
                                 </span>{" "}
                                 {item.product.designation}
                               </p>
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-500 whitespace-nowrap">
+                            <td className="px-1.5 py-2 text-center font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                               {item.stock}
                             </td>
-                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                            <td className="px-1 py-2 text-center whitespace-nowrap">
                               {pack > 1 ? (
                                 <input
                                   type="number"
@@ -737,13 +744,13 @@ export default function InventoryPage() {
                                       c * pack + loadUnites
                                     );
                                   }}
-                                  className="w-16 rounded-lg border border-zinc-300 px-2 py-1 text-xs font-mono font-bold text-center bg-white"
+                                  className="w-12 rounded-lg border border-zinc-300 px-1 py-1 text-xs font-mono font-bold text-center bg-white"
                                 />
-) : (
+                              ) : (
                                 <span className="text-zinc-400">-</span>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                            <td className="px-1 py-2 text-center whitespace-nowrap">
                               <input
                                 type="number"
                                 min={0}
@@ -755,10 +762,10 @@ export default function InventoryPage() {
                                     pack > 1 ? loadCasiers * pack + u : u
                                   );
                                 }}
-                                className="w-16 rounded-lg border border-amber-400 px-2 py-1 text-xs font-mono font-bold text-center bg-amber-50/40"
+                                className="w-12 rounded-lg border border-amber-400 px-1 py-1 text-xs font-mono font-bold text-center bg-amber-50/40"
                               />
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-sm font-extrabold text-emerald-700 whitespace-nowrap">
+                            <td className="px-2 py-2 text-end font-mono text-xs font-extrabold text-emerald-700 whitespace-nowrap">
                               {formatAmount(loaded * pu)}
                             </td>
                           </tr>
@@ -863,25 +870,110 @@ export default function InventoryPage() {
             </div>
               )}
             </div>
+        ) : activeTab === "tabdilat" ? (
+            /* Tabdilat (Exchanges Stock) */
+            (() => {
+              const q = searchQuery.trim().toLowerCase();
+              const filteredExchanges = exchangeRows.filter((ex) => {
+                if (!q) return true;
+                return (
+                  (ex.returned_product?.code || "").toLowerCase().includes(q) ||
+                  (ex.returned_product?.designation || "").toLowerCase().includes(q) ||
+                  (ex.client?.name || "").toLowerCase().includes(q) ||
+                  (ex.reason || "").toLowerCase().includes(q)
+                );
+              });
+              if (filteredExchanges.length === 0) {
+                return (
+                  <div className="py-10 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
+                    {isAr ? "لا توجد منتجات في مخزون التبديلات" : "Aucun échange enregistré"}
+                  </div>
+                );
+              }
+              return viewMode === "table" ? (
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+                  <table className="w-full min-w-0 border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-zinc-50 border-b border-zinc-200">
+                        <th className="px-2.5 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">
+                          {isAr ? "المنتج" : "Produit"}
+                        </th>
+                        <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase whitespace-nowrap">
+                          {isAr ? "الكمية" : "Qté"}
+                        </th>
+                        <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">
+                          {isAr ? "السبب / الزبون" : "Motif / Client"}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {filteredExchanges.map((ex) => (
+                        <tr key={ex.id} className="hover:bg-rose-50/40">
+                          <td className="px-2.5 py-2 max-w-[160px]">
+                            <p className="font-bold text-zinc-900 truncate">
+                              <span className="font-mono text-rose-700">
+                                {ex.returned_product?.code || "CHG"}
+                              </span>{" "}
+                              {ex.returned_product?.designation || "-"}
+                            </p>
+                          </td>
+                          <td className="px-2 py-2 text-center font-mono font-extrabold text-rose-600 whitespace-nowrap">
+                            {ex.returned_qty}
+                          </td>
+                          <td className="px-2 py-2 text-[11px] text-zinc-600 truncate max-w-[140px]">
+                            {ex.reason || "-"}
+                            {ex.client?.name ? ` • ${ex.client.name}` : ""}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {filteredExchanges.map((ex) => (
+                    <div
+                      key={ex.id}
+                      className="rounded-xl border border-rose-200 bg-white p-3 shadow-2xs flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-zinc-900 truncate">
+                          <span className="font-mono text-rose-700">
+                            {ex.returned_product?.code || "CHG"}
+                          </span>{" "}
+                          {ex.returned_product?.designation || "-"}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 truncate mt-0.5">
+                          {ex.reason || "-"} {ex.client?.name ? `• ${ex.client.name}` : ""}
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-mono text-xs font-extrabold shrink-0">
+                        {ex.returned_qty}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()
         ) : viewMode === "table" ? (
             /* Physical Count Table */
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
-              <table className="w-full min-w-[560px]">
+              <table className="w-full min-w-0 border-collapse text-xs">
                 <thead>
                   <tr className="bg-zinc-50 border-b border-zinc-200">
-                    <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
                       {isAr ? "المنتج" : "Produit"}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "النظري" : "Théorique"}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "نظري" : "Théo."}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "صندوق" : "Casier"}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "صندوق" : "Cas."}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "وحدة" : "Unité"}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "وحدة" : "U"}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                       {isAr ? "الفارق" : "Écart"}
                     </th>
                   </tr>
@@ -907,23 +999,18 @@ export default function InventoryPage() {
                             : ""
                         }`}
                       >
-                        <td className="px-3 py-2.5 max-w-[180px]">
-                          <p className="text-sm font-bold text-zinc-900 truncate">
+                        <td className="px-2 py-2 max-w-[130px]">
+                          <p className="text-xs font-bold text-zinc-900 truncate">
                             <span className="text-[#0059b3] font-mono">
                               {r.item.product.code}
                             </span>{" "}
                             {r.item.product.designation}
                           </p>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-500 whitespace-nowrap">
+                        <td className="px-1.5 py-2 text-center font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                           {r.theo}
-                          {r.pack > 1 && (
-                            <span className="text-[10px] text-zinc-400">
-                              ({r.theoCasiers}C+{r.theoUnites}U)
-                            </span>
-                          )}
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-1 py-2 text-center whitespace-nowrap">
                           {r.pack > 1 ? (
                             <input
                               type="number"
@@ -936,13 +1023,13 @@ export default function InventoryPage() {
                                   c * r.pack + r.physUnites
                                 );
                               }}
-                              className="w-16 rounded-lg border border-zinc-300 px-2 py-1 text-xs font-mono font-bold text-center bg-white"
+                              className="w-12 rounded-lg border border-zinc-300 px-1 py-1 text-xs font-mono font-bold text-center bg-white"
                             />
                           ) : (
                             <span className="text-zinc-400">-</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-1 py-2 text-center whitespace-nowrap">
                           <input
                             type="number"
                             min={0}
@@ -954,11 +1041,11 @@ export default function InventoryPage() {
                                 r.pack > 1 ? r.physCasiers * r.pack + u : u
                               );
                             }}
-                            className="w-16 rounded-lg border border-emerald-400 px-2 py-1 text-xs font-mono font-bold text-center bg-emerald-50/40"
+                            className="w-12 rounded-lg border border-emerald-400 px-1 py-1 text-xs font-mono font-bold text-center bg-emerald-50/40"
                           />
                         </td>
                         <td
-                          className={`px-3 py-2.5 text-right font-mono text-xs font-bold whitespace-nowrap ${
+                          className={`px-2 py-2 text-end font-mono text-[11px] font-bold whitespace-nowrap ${
                             r.ecartQty === 0
                               ? "text-emerald-600"
                               : r.ecartQty < 0

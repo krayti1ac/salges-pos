@@ -17,6 +17,11 @@ import {
   verifyStoredUserLogin,
   verifyUserPassword,
 } from '@/lib/user-credentials-store'
+import {
+  posSyncClientToSupabase,
+  posSyncPaymentToSupabase,
+  posSyncVisitToSupabase,
+} from '@/lib/supabase/pos-sync'
 
 const FALLBACK_AGENCIES = [
   { id: '11111111-0000-0000-0000-000000000027', code: '027', name: 'ABDELAILAH BOUKATCHA' },
@@ -893,39 +898,38 @@ export async function addClient(input: {
     )
   } catch {}
 
+  // Persist client to Supabase via RPC (handles ext_id, code, non-UUID seller/agency refs, and all POS columns)
   try {
-    const supabase = await createClient()
+    const cleanVendeur = String(input.agency_id || '').split(':')[0]?.trim() || null
+    const dbClientId = await posSyncClientToSupabase({
+      ext_id: fallbackClient.id,
+      code: fallbackClient.code,
+      name: input.name,
+      phone: input.phone || null,
+      ice: input.ice || null,
+      address: input.address || null,
+      email: input.email || null,
+      prix_type: input.prix_type,
+      type: input.type || null,
+      qr_code: input.qr_code || null,
+      sector: cleanSectorName,
+      notes: input.notes || input.type || input.address || null,
+      visit_frequency: input.visit_frequency || 'THREE_DAYS_MWF',
+      visit_days: input.visit_days || [1, 3, 5],
+      balance: 0,
+      is_active: true,
+      shop_status: 'ACTIF',
+      vendeur_code: cleanVendeur,
+      agency_code: cleanVendeur,
+      commerciale: input.agency_id || null,
+    })
 
-    const insertPromise = supabase
-      .from('clients')
-      .insert({
-        name: input.name,
-        code: fallbackClient.code,
-        phone: input.phone || null,
-        ice: input.ice || null,
-        address: input.address || null,
-        email: input.email || null,
-        type: input.type || null,
-        prix_type: input.prix_type,
-        sector: cleanSectorName,
-        seller_id: input.agency_id,
-        balance: 0,
-      })
-      .select('*')
-      .single()
-
-    const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
-      setTimeout(() => resolve({ data: null, error: new Error('timeout') }), 1200)
-    )
-
-    const { data: client, error } = await Promise.race([insertPromise, timeoutPromise])
-
-    if (!error && client) {
+    if (dbClientId) {
       revalidatePath('/clients')
       revalidatePath('/clients/new')
       revalidatePath('/sales')
       revalidatePath('/sales/new')
-      return client as Client
+      return { ...fallbackClient, id: dbClientId }
     }
   } catch (err) {
     console.error('Error creating client in Supabase, using local fallback:', err)
@@ -993,22 +997,24 @@ export async function updateClient(input: {
     })
   } catch {}
 
-  // Update Supabase - only columns that exist in public.clients table
+  // Update Supabase with full client profile (including GPS, visit schedule, QR, notes, sector)
   try {
-    const supabase = await createClient()
-    const updateData: Record<string, any> = { updated_at: nowIso }
-    if (input.name !== undefined) updateData.name = input.name
-    if (input.phone !== undefined) updateData.phone = input.phone
-    if (input.ice !== undefined) updateData.ice = input.ice
-    if (input.address !== undefined) updateData.address = input.address
-    if (input.prix_type !== undefined) updateData.prix_type = input.prix_type
-
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(input.clientId))
-    let query = supabase.from('clients').update(updateData)
-    if (isUuid) query = query.eq('id', input.clientId)
-    else query = query.eq('code', input.clientId)
-    const { error } = await query
-    if (error) console.error('Supabase update error (non-blocking):', error)
+    await posSyncClientToSupabase({
+      ext_id: input.clientId,
+      code: target?.code || (/^\d+$/.test(String(input.clientId)) ? String(input.clientId) : undefined),
+      qr_code: input.qr_code,
+      name: input.name,
+      phone: input.phone,
+      ice: input.ice,
+      address: input.address,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      notes: input.notes,
+      prix_type: input.prix_type,
+      sector: input.sector_id,
+      visit_frequency: input.visit_frequency,
+      visit_days: input.visit_days,
+    })
   } catch (err) {
     console.error('Error updating client in Supabase (non-blocking):', err)
   }
@@ -1074,27 +1080,16 @@ export async function recordClientVisit(input: {
   } catch {}
 
   try {
-    const supabase = await createClient()
-
-    // 3. تحديث جدول الزبائن
-    const clientUpdatePayload: Record<string, unknown> = {
-      last_visit_at: nowIso,
-      last_visit_outcome: input.outcome,
-      updated_at: nowIso,
-    }
-    await supabase
-      .from('clients')
-      .update(clientUpdatePayload)
-      .eq('id', input.clientId)
-
-    // 4. توثيق سجل الزيارة الميدانية
-    await supabase.from('client_visits').insert({
+    const { resolvePosSellerContext } = await import('@/lib/shared-truck-store')
+    const sellerCtx = await resolvePosSellerContext(input.sellerId || undefined)
+    await posSyncVisitToSupabase({
       client_id: input.clientId,
-      seller_id: input.sellerId || null,
-      agency_id: input.agencyId || null,
+      client_code: target?.code || null,
+      client_name: target?.name || null,
+      seller_code: sellerCtx.sellerCode,
+      secteur: target?.sector?.name || null,
       outcome: input.outcome,
       reason_ar: input.reasonAr || null,
-      sale_id: input.saleId || null,
       gps_lat: input.gpsLat || null,
       gps_lng: input.gpsLng || null,
       visited_at: nowIso,
@@ -1140,17 +1135,15 @@ export async function updateClientGpsLocation(input: {
   } catch {}
 
   try {
-    const supabase = await createClient()
-    // Note: latitude/longitude not in Supabase clients table per project constraints
-    // GPS data is stored in client_visits table instead
-    await supabase
-      .from('clients')
-      .update({
-        updated_at: nowIso,
-      })
-      .eq('id', input.clientId)
+    await posSyncClientToSupabase({
+      ext_id: input.clientId,
+      code: target?.code || null,
+      name: target?.name || null,
+      latitude: input.latitude,
+      longitude: input.longitude,
+    })
   } catch (err) {
-    console.error('Error updating client timestamp in database:', err)
+    console.error('Error updating client GPS in database:', err)
   }
 
   revalidatePath('/clients')
@@ -1197,15 +1190,13 @@ export async function updateClientVisitSchedule(input: {
   } catch {}
 
   try {
-    const supabase = await createClient()
-    // Note: visit_frequency/visit_days not in Supabase clients table per project constraints
-    // These are stored in shared JSON files only
-    await supabase
-      .from('clients')
-      .update({
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', input.clientId)
+    await posSyncClientToSupabase({
+      ext_id: input.clientId,
+      code: target?.code || null,
+      name: target?.name || null,
+      visit_frequency: input.visitFrequency,
+      visit_days: input.visitDays,
+    })
   } catch {}
 
   revalidatePath('/clients')
@@ -1259,17 +1250,17 @@ export async function updateClientShopStatus(input: {
   } catch {}
 
   try {
-    const supabase = await createClient()
-    // Note: is_active not in Supabase clients table per project constraints
-    // Shop status is stored in shared JSON files only
-    await supabase
-      .from('clients')
-      .update({
-        updated_at: nowIso,
-      })
-      .eq('id', input.clientId)
+    await posSyncClientToSupabase({
+      ext_id: input.clientId,
+      code: target?.code || null,
+      name: target?.name || null,
+      is_active: !isClosed,
+      shop_status: input.shopStatus,
+      closed_reason: isClosed ? (input.reason || 'Magasin fermé définitivement') : null,
+      closed_at: isClosed ? nowIso : null,
+    })
   } catch (err) {
-    console.error('Error updating client timestamp in database:', err)
+    console.error('Error updating client shop status in database:', err)
   }
 
   revalidatePath('/clients')
@@ -1406,7 +1397,10 @@ export async function recordSellerEncaissement(input: {
 }> {
   const nowIso = new Date().toISOString()
   const paid = Math.max(0, Number(input.amount) || 0)
-  const receiptNumber = `REC-${input.sellerCode || '105'}-${String(Date.now()).slice(-6)}`
+  const { appendSharedPosOperation, normalizePosSellerCode, resolvePosSellerContext } = await import('@/lib/shared-truck-store')
+  const sellerCtx = await resolvePosSellerContext(undefined, input.sellerCode || undefined)
+  const resolvedSellerCode = normalizePosSellerCode(input.sellerCode || sellerCtx.sellerCode || '105')
+  const receiptNumber = `REC-${resolvedSellerCode}-${String(Date.now()).slice(-6)}`
   let previousBalance = 0
   let newBalance = 0
 
@@ -1450,38 +1444,30 @@ export async function recordSellerEncaissement(input: {
     })
   } catch {}
 
-  // 3. Update Supabase if available
+  // 3. Persist payment, client balance & financial movement to Supabase via RPC
   try {
-    const supabase = await createClient()
-    const { data: dbClient } = await supabase
-      .from('clients')
-      .select('balance')
-      .eq('id', input.clientId)
-      .maybeSingle()
-
-    if (dbClient) {
-      previousBalance = Number(dbClient.balance) || previousBalance
-      newBalance = Math.max(0, Math.round((previousBalance - paid) * 100) / 100)
-      await supabase
-        .from('clients')
-        .update({ balance: newBalance, updated_at: nowIso })
-        .eq('id', input.clientId)
-    }
-
-    await supabase.from('payments').insert({
+    await posSyncPaymentToSupabase({
+      id: receiptNumber,
+      receipt_number: receiptNumber,
       client_id: input.clientId,
+      client_code: input.clientCode || target?.code || input.clientId,
+      client_name: clientName,
+      seller_code: resolvedSellerCode,
       amount: paid,
+      previous_balance: previousBalance,
+      new_balance: newBalance,
+      payment_method: input.paymentMethod,
+      check_number: input.checkNumber || null,
       description: `${input.notes || `Recouvrement ${receiptNumber}`} [${input.paymentMethod}${input.checkNumber ? ` / CHQ ${input.checkNumber}` : ''}]`,
-      date: nowIso,
+      created_at: nowIso,
     })
   } catch {}
 
   try {
-    const { appendSharedPosOperation, normalizePosSellerCode } = await import('@/lib/shared-truck-store')
     await appendSharedPosOperation({
       id: receiptNumber,
       opType: 'QUITTANCE',
-      sellerCode: normalizePosSellerCode(input.sellerCode || '105'),
+      sellerCode: resolvedSellerCode,
       clientCode: input.clientCode || input.clientId,
       clientName,
       category: input.paymentMethod,

@@ -5,12 +5,11 @@ import {
   Receipt,
   Search,
   RotateCcw,
-  LayoutGrid,
-  List,
   AlertTriangle,
   CheckCircle2,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -41,7 +40,7 @@ export default function InventoryUnloadPage() {
   const [loading, setLoading] = useState(true);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
+  const [viewMode, toggleViewMode] = useViewMode("inventory_unload", "table");
 
   // Physical count map: productCode -> physical total units counted
   const [physicalCounts, setPhysicalCounts] = useState<Record<string, number>>({});
@@ -262,14 +261,7 @@ export default function InventoryUnloadPage() {
         code={seller ? seller.seller_code : undefined}
         actions={
           <>
-            <button
-              type="button"
-              onClick={() => setViewMode((v) => (v === "table" ? "cards" : "table"))}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white transition active:scale-95 cursor-pointer"
-              title={isAr ? "تبديل العرض" : "Changer vue"}
-            >
-              {viewMode === "table" ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
-            </button>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
             <button
               type="button"
               onClick={() => setShowPrintModal(true)}
@@ -281,48 +273,46 @@ export default function InventoryUnloadPage() {
           </>
         }
         bottomBar={
-          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-4 gap-1.5">
-            <div className="col-span-3">
-              <div className="text-right hidden sm:block">
-                <p className="text-[10px] text-zinc-500 font-semibold">
-                  {isAr ? "قيمة الجرد الفعلي" : "Valeur Stock Physique"}
+          <div className="max-w-lg mx-auto w-full px-3 py-1.5 flex items-center justify-between gap-2 text-white">
+            <div className="flex items-center gap-3 min-w-0">
+              <div>
+                <p className="text-[10px] text-sky-100/80 font-semibold">
+                  {isAr ? "الفعلي" : "Physique"}
                 </p>
-                <p className="text-xs font-extrabold font-mono text-emerald-700">
+                <p className="text-xs font-extrabold font-mono text-white">
                   {formatAmount(reconciliation.physicalValue)}
                 </p>
               </div>
-              <div className="text-right">
-                <p className="text-[10px] text-zinc-500 font-semibold">
-                  {isAr ? "فارق الستوك" : "Écart Stock"}
+              <div>
+                <p className="text-[10px] text-sky-100/80 font-semibold">
+                  {isAr ? "فارق الستوك" : "Écart"}
                 </p>
                 <p className={`text-xs font-extrabold font-mono ${
                   reconciliation.ecartValueDH === 0
-                    ? "text-emerald-700"
+                    ? "text-emerald-300"
                     : reconciliation.ecartValueDH < 0
-                    ? "text-red-700"
-                    : "text-amber-800"
+                    ? "text-rose-300"
+                    : "text-amber-300"
                 }`}>
                   {reconciliation.ecartValueDH > 0 ? "+" : ""}
                   {formatAmount(reconciliation.ecartValueDH)}
                 </p>
               </div>
             </div>
-            <div className="col-span-1 flex justify-end">
-              <Button
-                type="button"
-                onClick={handleSaveDechargement}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
-              >
-                {reconciliation.ecartValueDH === 0 ? (
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                ) : (
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                )}
-                <span>
-                  {isAr ? "اعتماد الجرد وطباعة وصل التفريغ" : "Valider & Bon Déchargement"}
-                </span>
-              </Button>
-            </div>
+            <Button
+              type="button"
+              onClick={handleSaveDechargement}
+              className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[11px] h-8 px-2.5 rounded-xl flex items-center gap-1 shrink-0 cursor-pointer"
+            >
+              {reconciliation.ecartValueDH === 0 ? (
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              ) : (
+                <AlertTriangle className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {isAr ? "اعتماد وطباعة" : "Valider"}
+              </span>
+            </Button>
           </div>
         }
       />
@@ -419,22 +409,22 @@ export default function InventoryUnloadPage() {
             </div>
           ) : viewMode === "table" ? (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
-              <table className="w-full min-w-[560px]">
+              <table className="w-full min-w-0 border-collapse text-xs">
                 <thead>
                   <tr className="bg-zinc-50 border-b border-zinc-200">
-                    <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
                       {isAr ? "المنتج" : "Produit"}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "النظري" : "Théorique"}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "نظري" : "Théo."}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "صندوق" : "Casier"}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "صندوق" : "Cas."}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "وحدة" : "Unité"}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                      {isAr ? "وحدة" : "U"}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                       {isAr ? "الفارق" : "Écart"}
                     </th>
                   </tr>
@@ -460,23 +450,18 @@ export default function InventoryUnloadPage() {
                             : ""
                         }`}
                       >
-                        <td className="px-3 py-2.5 max-w-[180px]">
-                          <p className="text-sm font-bold text-zinc-900 truncate">
+                        <td className="px-2 py-2 max-w-[130px]">
+                          <p className="text-xs font-bold text-zinc-900 truncate">
                             <span className="text-[#0059b3] font-mono">
                               {r.item.product.code}
                             </span>{" "}
                             {r.item.product.designation}
                           </p>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-500 whitespace-nowrap">
+                        <td className="px-1.5 py-2 text-center font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                           {r.theo}
-                          {r.pack > 1 && (
-                            <span className="text-[10px] text-zinc-400">
-                              ({r.theoCasiers}C+{r.theoUnites}U)
-                            </span>
-                          )}
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-1 py-2 text-center whitespace-nowrap">
                           {r.pack > 1 ? (
                             <input
                               type="number"
@@ -489,13 +474,13 @@ export default function InventoryUnloadPage() {
                                   c * r.pack + r.physUnites
                                 );
                               }}
-                              className="w-16 rounded-lg border border-zinc-300 px-2 py-1 text-xs font-mono font-bold text-center bg-white"
+                              className="w-12 rounded-lg border border-zinc-300 px-1 py-1 text-xs font-mono font-bold text-center bg-white"
                             />
                           ) : (
                             <span className="text-zinc-400">-</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-1 py-2 text-center whitespace-nowrap">
                           <input
                             type="number"
                             min={0}
@@ -507,11 +492,11 @@ export default function InventoryUnloadPage() {
                                 r.pack > 1 ? r.physCasiers * r.pack + u : u
                               );
                             }}
-                            className="w-16 rounded-lg border border-emerald-400 px-2 py-1 text-xs font-mono font-bold text-center bg-emerald-50/40"
+                            className="w-12 rounded-lg border border-emerald-400 px-1 py-1 text-xs font-mono font-bold text-center bg-emerald-50/40"
                           />
                         </td>
                         <td
-                          className={`px-3 py-2.5 text-right font-mono text-xs font-bold whitespace-nowrap ${
+                          className={`px-2 py-2 text-end font-mono text-[11px] font-bold whitespace-nowrap ${
                             r.ecartQty === 0
                               ? "text-emerald-600"
                               : r.ecartQty < 0

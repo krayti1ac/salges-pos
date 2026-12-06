@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { Fragment, useState, useEffect, useCallback, useMemo } from "react";
 import { RefreshCw, Search, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { getSalesHistory } from "@/lib/actions/sales";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -36,6 +37,7 @@ export default function SalesByProductPage() {
   const [endDate, setEndDate] = useState(() => getTodayLocalDate());
   const [searchQuery, setSearchQuery] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [viewMode, toggleViewMode] = useViewMode("sales_by_product", "cards");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -90,9 +92,12 @@ export default function SalesByProductPage() {
         title={isAr ? "مبيعات حسب المنتوج" : "Ventes par Produit"}
         subtitle={`${filtered.length} ${isAr ? "منتج" : "produits"}`}
         actions={
-          <button type="button" onClick={load} className={POS_HEADER_ICON_BTN_CLASS} title={isAr ? "تحديث" : "Actualiser"}>
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
+          <>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+            <button type="button" onClick={load} className={POS_HEADER_ICON_BTN_CLASS} title={isAr ? "تحديث" : "Actualiser"}>
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </>
         }
       />
       <main className="flex-1 p-3.5 pb-16">
@@ -106,6 +111,52 @@ export default function SalesByProductPage() {
             <div className="py-12 text-center text-sm text-zinc-500">{isAr ? "جاري التحميل..." : "Chargement..."}</div>
           ) : filtered.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">{isAr ? "لا توجد بيانات" : "Aucune donnée"}</div>
+          ) : viewMode === "table" ? (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+              <table className="w-full min-w-0 border-collapse text-xs">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المنتج" : "Produit"}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الكمية" : "Qté"}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "زبناء" : "Cli."}</th>
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الإجمالي" : "Total"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {filtered.map((p) => (
+                    <Fragment key={p.code}>
+                      <tr
+                        onClick={() => setExpanded(expanded === p.code ? null : p.code)}
+                        className="cursor-pointer hover:bg-zinc-50/70"
+                      >
+                        <td className="px-2 py-2 max-w-[160px]">
+                          <p className="font-bold text-zinc-900 truncate">
+                            <span className="font-mono text-[#0059b3]">{p.code}</span> {p.designation}
+                          </p>
+                        </td>
+                        <td className="px-1.5 py-2 text-center font-mono font-bold text-zinc-800 whitespace-nowrap">{p.qty}</td>
+                        <td className="px-1.5 py-2 text-center font-mono text-zinc-600 whitespace-nowrap">{p.customers.size}</td>
+                        <td className="px-2 py-2 text-end font-mono font-extrabold text-emerald-700 whitespace-nowrap">
+                          {formatAmount(p.total)}
+                        </td>
+                      </tr>
+                      {expanded === p.code && (
+                        <tr className="bg-zinc-50/70">
+                          <td colSpan={4} className="px-3 py-2 space-y-1">
+                            {Array.from(p.customers.values()).map((c, idx) => (
+                              <div key={idx} className="flex items-center justify-between text-[11px]">
+                                <span className="text-zinc-700 truncate">{c.name}</span>
+                                <span className="font-mono font-bold text-zinc-800 shrink-0">{c.qty} U · {formatAmount(c.total)}</span>
+                              </div>
+                            ))}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <div className="space-y-2">
               {filtered.map((p) => (

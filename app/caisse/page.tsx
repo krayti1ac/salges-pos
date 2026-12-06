@@ -14,6 +14,7 @@ import {
   Search,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -59,6 +60,7 @@ export default function CaissePage() {
   const [activeTab, setActiveTab] = useState<"RECOUVREMENT" | "JOURNAL">(
     "RECOUVREMENT"
   );
+  const [viewMode, toggleViewMode] = useViewMode("caisse_journal", "cards");
 
   // Clients & Recouvrement State
   const [clients, setClients] = useState<Client[]>([]);
@@ -282,6 +284,11 @@ export default function CaissePage() {
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100">
       <PdaHeader
+        actions={
+          activeTab === "JOURNAL" ? (
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+          ) : undefined
+        }
         bottomBar={
           <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-2 gap-1.5">
             <button
@@ -571,6 +578,48 @@ export default function CaissePage() {
                       ? "لا توجد وصولات تحصيل مسجلة بعد"
                       : "Aucune quittance enregistrée"}
                   </p>
+                ) : viewMode === "table" ? (
+                  <div className="overflow-x-auto max-h-80 rounded-xl border border-zinc-200">
+                    <table className="w-full min-w-0 border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-zinc-50 border-b border-zinc-200">
+                          <th className="px-2 py-1.5 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون / الوصل" : "Client"}</th>
+                          <th className="px-2 py-1.5 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المبلغ" : "Payé"}</th>
+                          <th className="px-2 py-1.5 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المتبقي" : "Reste"}</th>
+                          <th className="px-1.5 py-1.5 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "طباعة" : "Act."}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100">
+                        {quittances.map((q) => (
+                          <tr key={q.id} className="hover:bg-zinc-50/70">
+                            <td className="px-2 py-1.5 max-w-[130px]">
+                              <p className="font-bold text-zinc-900 truncate">{q.clientName}</p>
+                              <p className="text-[10px] font-mono text-zinc-400">{q.receiptNumber}</p>
+                            </td>
+                            <td className="px-2 py-1.5 text-end font-mono font-extrabold text-emerald-700 whitespace-nowrap">
+                              +{formatAmount(q.paidAmount)}
+                            </td>
+                            <td className="px-2 py-1.5 text-end font-mono text-zinc-600 whitespace-nowrap">
+                              {formatAmount(q.newBalance)}
+                            </td>
+                            <td className="px-1.5 py-1.5 text-center whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveQuittance(q);
+                                  setShowReceiptModal(true);
+                                }}
+                                className="p-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 cursor-pointer"
+                                title={isAr ? "طباعة الوصل" : "Imprimer Quittance"}
+                              >
+                                <Printer className="h-3.5 w-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 ) : (
                   <div className="divide-y divide-zinc-100 max-h-80 overflow-y-auto">
                     {quittances.map((q) => (
@@ -670,6 +719,33 @@ export default function CaissePage() {
                   <p className="py-6 text-center text-xs text-zinc-400">
                     {isAr ? "لا توجد حركات في هذه الفترة" : "Aucun mouvement trouvé"}
                   </p>
+                ) : viewMode === "table" ? (
+                  <div className="overflow-x-auto max-h-64 rounded-xl border border-zinc-200">
+                    <table className="w-full min-w-0 border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-zinc-50 border-b border-zinc-200">
+                          <th className="px-2 py-1.5 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الوصف" : "Libellé"}</th>
+                          <th className="px-1.5 py-1.5 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "التاريخ" : "Date"}</th>
+                          <th className="px-2 py-1.5 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المبلغ" : "Montant"}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100">
+                        {movements.map((m) => (
+                          <tr key={m.id} className="hover:bg-zinc-50/70">
+                            <td className="px-2 py-1.5 max-w-[160px] truncate font-bold text-zinc-800">
+                              {m.description ?? m.type.toUpperCase()}
+                            </td>
+                            <td className="px-1.5 py-1.5 text-center font-mono text-[10px] text-zinc-500 whitespace-nowrap">
+                              {new Date(m.date).toLocaleDateString("fr-FR")}
+                            </td>
+                            <td className="px-2 py-1.5 text-end font-mono font-bold text-zinc-900 whitespace-nowrap">
+                              {formatAmount(m.amount)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 ) : (
                   <div className="divide-y divide-zinc-100 max-h-64 overflow-y-auto">
                     {movements.map((m) => (

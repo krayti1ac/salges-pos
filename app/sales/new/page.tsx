@@ -34,7 +34,10 @@ import {
   Navigation,
   Loader2,
   Users,
+  List,
+  Table2,
 } from "lucide-react";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { toast } from "sonner";
 import {
   DEFAULT_RETURN_POLICY,
@@ -1069,7 +1072,8 @@ function VenteClientInner() {
   const [catalogMode, setCatalogMode] = useState<"sale" | "exchange">("sale");
   const [priceType, setPriceType] = useState<string>("detail");
   const [showPrice, setShowPrice] = useState<boolean>(true); // Prix toggle switch (Photo 1 = ON, Photo 3 = OFF)
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list"); // List (Photos 1,3) vs Grid (Photo 5)
+  const [viewMode, setViewMode] = useState<"list" | "table" | "grid">("list");
+  const [clientViewMode, toggleClientViewMode] = useViewMode("sales_new_clients", "cards");
   const [familyFilter, setFamilyFilter] = useState<string>("all");
   const [showFamDropdown, setShowFamDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -3025,24 +3029,27 @@ function VenteClientInner() {
           onBack={() => setView("catalog")}
           maxWidthClass="max-w-md"
           actions={
-            <button
-              type="button"
-              onClick={() => {
-                setLoadingClients(true);
-                const agId = agency?.id || "11111111-0000-0000-0000-000000000105";
-                getClientsByAgency(agency?.code || agency?.name || agId, seller?.seller_code)
-                  .then((list) =>
-                    setClientsList(list.filter((c) => c.shop_status !== "FERME" && c.is_active !== false))
-                  )
-                  .finally(() => setLoadingClients(false));
-                toast.success(isAr ? "تم تحديث بيانات الزبائن" : "Données clients actualisées");
-              }}
-              disabled={loadingClients}
-              className={POS_HEADER_ICON_BTN_CLASS}
-              title={isAr ? "تحديث قائمة الزبائن" : "Actualiser liste clients"}
-            >
-              <RefreshCw className={`h-4 w-4 ${loadingClients ? "animate-spin" : ""}`} />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <ViewModeToggle viewMode={clientViewMode} onToggle={() => toggleClientViewMode()} isAr={isAr} />
+              <button
+                type="button"
+                onClick={() => {
+                  setLoadingClients(true);
+                  const agId = agency?.id || "11111111-0000-0000-0000-000000000105";
+                  getClientsByAgency(agency?.code || agency?.name || agId, seller?.seller_code)
+                    .then((list) =>
+                      setClientsList(list.filter((c) => c.shop_status !== "FERME" && c.is_active !== false))
+                    )
+                    .finally(() => setLoadingClients(false));
+                  toast.success(isAr ? "تم تحديث بيانات الزبائن" : "Données clients actualisées");
+                }}
+                disabled={loadingClients}
+                className={POS_HEADER_ICON_BTN_CLASS}
+                title={isAr ? "تحديث قائمة الزبائن" : "Actualiser liste clients"}
+              >
+                <RefreshCw className={`h-4 w-4 ${loadingClients ? "animate-spin" : ""}`} />
+              </button>
+            </div>
           }
         />
         <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0">
@@ -3107,6 +3114,40 @@ function VenteClientInner() {
               <p className="py-10 text-center text-sm text-zinc-500">
                 {isAr ? "لا يوجد زبناء" : "Aucun client trouvé"}
               </p>
+            ) : clientViewMode === "table" ? (
+              <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+                <table className="w-full min-w-0 border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-zinc-50 border-b border-zinc-200">
+                      <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
+                      <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "السكتور" : "Secteur"}</th>
+                      <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الرصيد" : "Solde"}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {filteredClients.map((c) => (
+                      <tr
+                        key={c.id}
+                        onClick={() => handleSelectClient(c)}
+                        className="cursor-pointer hover:bg-sky-50/60"
+                      >
+                        <td className="px-2 py-2 max-w-[160px]">
+                          <p className="font-bold text-zinc-900 truncate">
+                            <span className="font-mono text-[#0059b3]">#{c.code}</span> {c.name}
+                          </p>
+                          {c.phone && <p className="text-[10px] font-mono text-zinc-400">{c.phone}</p>}
+                        </td>
+                        <td className="px-2 py-2 text-[11px] text-zinc-600 truncate max-w-[100px]">
+                          {c.sector?.name || "-"}
+                        </td>
+                        <td className="px-2 py-2 text-end font-mono font-bold text-zinc-800 whitespace-nowrap">
+                          {Number(c.balance || 0).toFixed(0)} DH
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <>
                 {(() => {
@@ -4342,15 +4383,21 @@ function VenteClientInner() {
               </div>
             </div>
 
-            {/* Blue Circle Grid/List Toggle Button */}
+            {/* Blue Circle List / Table / Grid Toggle Button */}
             <button
               type="button"
               onClick={() =>
-                setViewMode((m) => (m === "list" ? "grid" : "list"))
+                setViewMode((m) =>
+                  m === "list" ? "table" : m === "table" ? "grid" : "list"
+                )
               }
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2b8cbe] text-white shadow-xs hover:bg-[#2378a4] active:scale-95 transition cursor-pointer"
               title={
                 viewMode === "list"
+                  ? isAr
+                    ? "عرض كجدول"
+                    : "Vue Tableau"
+                  : viewMode === "table"
                   ? isAr
                     ? "عرض الشبكة"
                     : "Vue Grille"
@@ -4359,7 +4406,13 @@ function VenteClientInner() {
                   : "Vue Liste"
               }
             >
-              <LayoutGrid className="h-5 w-5" />
+              {viewMode === "list" ? (
+                <Table2 className="h-5 w-5" />
+              ) : viewMode === "table" ? (
+                <LayoutGrid className="h-5 w-5" />
+              ) : (
+                <List className="h-5 w-5" />
+              )}
             </button>
           </div>
         </div>
@@ -4388,6 +4441,82 @@ function VenteClientInner() {
           ) : filteredProducts.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500">
               {isAr ? "لا توجد مواد مطابقة" : "Aucun article trouvé"}
+            </div>
+          ) : viewMode === "table" ? (
+            /* ========== COMPACT TABLE VIEW ========== */
+            <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-x-auto">
+              <table className="w-full min-w-0 border-collapse text-xs">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المنتج" : "Produit"}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الستوك" : "Stock"}</th>
+                    {showPrice && (
+                      <th className="px-1.5 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">PU</th>
+                    )}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "سلة" : "Panier"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {filteredProducts.map((item) => {
+                    const up = UNIT_PRICE(item.product, priceType);
+                    const inCart = cart.find((l) => l.product.id === item.product.id);
+                    const inExchange = exchangeCart.find((l) => l.product.id === item.product.id);
+                    return (
+                      <tr
+                        key={item.id}
+                        onClick={() => {
+                          if (!requireSelectedClient()) return;
+                          if (catalogMode === "exchange") {
+                            setSelectedExchangeItem(item);
+                          } else {
+                            setSelectedTruckItem(item);
+                          }
+                        }}
+                        className={`cursor-pointer hover:bg-sky-50/40 ${!hasSelectedClient ? "opacity-60 " : ""}${
+                          catalogMode === "exchange" && inExchange
+                            ? "bg-rose-50/70"
+                            : inCart
+                            ? "bg-[#e7f3ff]"
+                            : ""
+                        }`}
+                      >
+                        <td className="px-2 py-2 max-w-[155px]">
+                          <p className="font-bold text-zinc-900 truncate">
+                            <span className="font-mono text-[#0059b3]">{item.product.code}</span>{" "}
+                            {item.product.designation}
+                          </p>
+                          <p className="text-[10px] text-zinc-400">x{item.product.packaging_qty}</p>
+                        </td>
+                        <td className="px-1.5 py-2 text-center font-mono text-[11px] font-semibold text-zinc-700 whitespace-nowrap">
+                          {item.stock}
+                        </td>
+                        {showPrice && (
+                          <td className="px-1.5 py-2 text-end font-mono font-bold text-[#2196f3] whitespace-nowrap">
+                            {fmt(up)}
+                          </td>
+                        )}
+                        <td className="px-1.5 py-2 text-center whitespace-nowrap">
+                          {catalogMode === "exchange" ? (
+                            inExchange ? (
+                              <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                                -{inExchange.quantity}
+                              </span>
+                            ) : (
+                              <span className="text-zinc-400 font-bold">-</span>
+                            )
+                          ) : inCart ? (
+                            <span className="rounded-full bg-[#2196f3] px-2 py-0.5 text-[10px] font-bold text-white">
+                              {inCart.quantity}
+                            </span>
+                          ) : (
+                            <span className="text-[#2196f3] font-bold">+</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           ) : viewMode === "list" ? (
             /* ========== LIST VIEW (Matches Photos 1 & 3) ========== */

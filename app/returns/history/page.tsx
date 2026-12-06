@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import DateRangeFilter from "@/components/common/DateRangeFilter";
@@ -43,6 +44,7 @@ export default function ReturnsHistoryPage() {
   const [selected, setSelected] = useState<ReturnRecord | null>(null);
   const [startDate, setStartDate] = useState(() => getTodayLocalDate());
   const [endDate, setEndDate] = useState(() => getTodayLocalDate());
+  const [viewMode, toggleViewMode] = useViewMode("returns_history", "cards");
 
   const loadReturns = useCallback(async () => {
     if (!seller?.id) return;
@@ -95,14 +97,17 @@ export default function ReturnsHistoryPage() {
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
       <PdaHeader
         actions={
-          <button
-            type="button"
-            onClick={() => void loadReturns()}
-            className={POS_HEADER_ICON_BTN_CLASS}
-            title={isAr ? "تحديث" : "Actualiser"}
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
+          <>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+            <button
+              type="button"
+              onClick={() => void loadReturns()}
+              className={POS_HEADER_ICON_BTN_CLASS}
+              title={isAr ? "تحديث" : "Actualiser"}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </>
         }
       />
 
@@ -131,6 +136,42 @@ export default function ReturnsHistoryPage() {
           ) : filteredReturns.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
               {isAr ? "لا توجد مرتجعات مسجلة في هذه الفترة" : "Aucun avoir enregistré sur cette période"}
+            </div>
+          ) : viewMode === "table" ? (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-x-auto">
+              <table className="w-full min-w-0 border-collapse text-xs">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون / المنتج" : "Client / Prod."}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الكمية" : "Qté"}</th>
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "السبب" : "Raison"}</th>
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المبلغ" : "Montant"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {filteredReturns.map((r) => (
+                    <tr
+                      key={r.id}
+                      onClick={() => setSelected(r)}
+                      className="cursor-pointer hover:bg-zinc-50/70"
+                    >
+                      <td className="px-2 py-2 max-w-[140px]">
+                        <p className="font-bold text-zinc-900 truncate">{r.client_name}</p>
+                        <p className="text-[10px] text-zinc-500 truncate">{r.products?.code ?? r.product_id} {r.products?.designation ?? ""}</p>
+                      </td>
+                      <td className="px-1.5 py-2 text-center font-mono font-bold text-zinc-700 whitespace-nowrap">
+                        {r.quantity}
+                      </td>
+                      <td className="px-2 py-2 text-[11px] text-zinc-600 truncate max-w-[100px]">
+                        {r.reason}
+                      </td>
+                      <td className="px-2 py-2 text-end font-mono font-bold text-emerald-700 whitespace-nowrap">
+                        {formatAmount(r.refund_amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="space-y-3">

@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer } from "lucide-react";
 import PdaHeader, { POS_HEADER_PILL_BTN_CLASS } from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { useSeller } from "@/lib/context/SellerContext";
 import { getTransfers } from "@/lib/actions/operations";
 import { openPrintWindow } from "@/lib/print/thermalPrinter";
 import type { Transfer } from "@/lib/types/sales";
-import { LOCAL_TRANSFERS_KEY } from "./new/page";
+import { LOCAL_TRANSFERS_KEY } from "@/lib/storage-keys";
 
 export default function TransfersPage() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function TransfersPage() {
 
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, toggleViewMode] = useViewMode("transfers", "cards");
 
   async function loadTransfers() {
     setLoading(true);
@@ -96,14 +98,17 @@ export default function TransfersPage() {
       <PdaHeader
         subtitle={`${transfers.length} ${isAr ? "عملية تحويل" : "opérations"}`}
         actions={
-          <button
-            type="button"
-            onClick={() => router.push("/transfers/new")}
-            className={POS_HEADER_PILL_BTN_CLASS}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{isAr ? "جديد" : "Nouveau"}</span>
-          </button>
+          <>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+            <button
+              type="button"
+              onClick={() => router.push("/transfers/new")}
+              className={POS_HEADER_PILL_BTN_CLASS}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{isAr ? "جديد" : "Nouveau"}</span>
+            </button>
+          </>
         }
       />
       <main className="flex-1 p-3.5 pb-16">
@@ -116,6 +121,47 @@ export default function TransfersPage() {
           ) : transfers.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
               {t("noData")}
+            </div>
+          ) : viewMode === "table" ? (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-xs overflow-x-auto">
+              <table className="w-full min-w-0 border-collapse text-xs">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المنتج / المسار" : "Prod. / Trajet"}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "النوع" : "Type"}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الكمية" : "Qté"}</th>
+                    <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "طباعة" : "58mm"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {transfers.map((tr) => (
+                    <tr key={tr.id} className="hover:bg-zinc-50/60">
+                      <td className="px-2 py-2 max-w-[150px]">
+                        <p className="font-bold text-zinc-900 truncate">{tr.products?.code} {tr.products?.designation}</p>
+                        <p className="text-[10px] text-zinc-500 truncate">{tr.from_warehouse} → {tr.to_warehouse}</p>
+                      </td>
+                      <td className="px-1.5 py-2 text-center whitespace-nowrap">
+                        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${tr.type === "TRANSFERT_IN" ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-orange-800"}`}>
+                          {tr.type === "TRANSFERT_IN" ? (isAr ? "استلام" : "IN") : (isAr ? "تسليم" : "OUT")}
+                        </span>
+                      </td>
+                      <td className="px-1.5 py-2 text-center font-mono font-extrabold text-orange-700 whitespace-nowrap">
+                        {tr.quantity}
+                      </td>
+                      <td className="px-2 py-2 text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handlePrintBon(tr)}
+                          className="p-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 cursor-pointer"
+                          title={isAr ? "طباعة وصل التحويل 58mm" : "Imprimer Bon 58mm"}
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white shadow-xs overflow-hidden">

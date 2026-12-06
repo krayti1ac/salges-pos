@@ -31,6 +31,7 @@ import {
 import {
   recordFrigoBreakdownFromPda,
   getActiveFrigoBreakdowns,
+  recordMdfAuditFromPda,
 } from "@/lib/actions/mdf";
 import {
   buildClientBalanceWhatsAppMessage,
@@ -38,6 +39,7 @@ import {
 } from "@/lib/whatsapp";
 import { formatPhone } from "@/lib/utils";
 import PdaHeader, { POS_HEADER_PILL_BTN_CLASS } from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import {
@@ -128,6 +130,7 @@ function ClientsContent() {
   });
   const [showQrScanner, setShowQrScanner] = useState(false);
   const [showData, setShowData] = useState(true);
+  const [viewMode, toggleViewMode] = useViewMode("clients_list", "cards");
 
   // GPS Tournée & Proximity State
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -773,6 +776,15 @@ function ClientsContent() {
       const tempVal = parseFloat(mdfTempC);
       const isFailure = mdfStatus === "PANNE" || (!isNaN(tempVal) && tempVal >= 8);
 
+      recordMdfAuditFromPda({
+        clientCode: selectedClientForMdf.code || selectedClientForMdf.id,
+        clientName: selectedClientForMdf.name,
+        serial: mdfSerial.trim() || `MDF-${selectedClientForMdf.code}`,
+        tempC: mdfTempC,
+        status: mdfStatus,
+        note: mdfNote,
+      }).catch(() => {});
+
       if (isFailure) {
         const obs = `Audit MDF (${mdfSerial}): Temp=${mdfTempC}°C | Statut=${mdfStatus}${mdfNote ? ` - ${mdfNote}` : ""}`;
         setFrigoBreakdownCodes((prev) => {
@@ -843,6 +855,7 @@ function ClientsContent() {
           backHref="/"
           actions={
             <>
+              <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
               <button
                 type="button"
                 onClick={() => setShowData(!showData)}
@@ -1232,6 +1245,64 @@ function ClientsContent() {
                   ? "جرب تغيير كلمات البحث أو تصفية القطاع."
                   : "Essayez de modifier votre recherche."}
               </p>
+            </div>
+          ) : viewMode === "table" ? (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+              <table className="w-full min-w-0 border-collapse text-xs">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون / السكتور" : "Client / Secteur"}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الحالة" : "Statut"}</th>
+                    <th className="px-1.5 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الرصيد" : "Solde"}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "إجراء" : "Act."}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {filteredList.map(({ client, eval: ev }) => {
+                    const closed = isClosedClient(client);
+                    return (
+                      <tr
+                        key={client.id}
+                        onClick={() => handleClientClick(client)}
+                        className={`cursor-pointer hover:bg-sky-50/40 ${closed ? "bg-rose-50/40" : ev.isVisitedToday ? "bg-emerald-50/30" : ""}`}
+                      >
+                        <td className="px-2 py-2 max-w-[140px]">
+                          <p className="font-bold text-zinc-900 truncate">
+                            <span className="font-mono text-[#0059b3]">#{client.code}</span> {client.name}
+                          </p>
+                          <p className="text-[10px] text-zinc-500 truncate">
+                            {client.sector?.name || "-"}
+                          </p>
+                        </td>
+                        <td className="px-1.5 py-2 text-center whitespace-nowrap">
+                          {closed ? (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">{isAr ? "مغلق" : "Fermé"}</span>
+                          ) : ev.isVisitedToday ? (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">{isAr ? "زار" : "Visité"}</span>
+                          ) : ev.isOverdue ? (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">{isAr ? "متأخر" : "Retard"}</span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-600">{isAr ? "نشط" : "Actif"}</span>
+                          )}
+                        </td>
+                        <td className="px-1.5 py-2 text-end font-mono font-bold text-zinc-800 whitespace-nowrap">
+                          {Number(client.balance || 0).toFixed(0)} DH
+                        </td>
+                        <td className="px-1.5 py-2 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={(e) => openGpsNavigation(e, client)}
+                            className="p-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 cursor-pointer"
+                            title="GPS"
+                          >
+                            <Navigation className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           ) : (
             <>

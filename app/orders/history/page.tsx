@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import DateRangeFilter from "@/components/common/DateRangeFilter";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getPreOrders } from "@/lib/actions/operations";
@@ -30,6 +31,7 @@ export default function OrdersHistoryPage() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [startDate, setStartDate] = useState(() => getTodayLocalDate());
   const [endDate, setEndDate] = useState(() => getTodayLocalDate());
+  const [viewMode, toggleViewMode] = useViewMode("orders_history", "cards");
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -84,14 +86,17 @@ export default function OrdersHistoryPage() {
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
       <PdaHeader
         actions={
-          <button
-            type="button"
-            onClick={() => void loadOrders()}
-            className={POS_HEADER_ICON_BTN_CLASS}
-            title={isAr ? "تحديث" : "Actualiser"}
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
+          <>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+            <button
+              type="button"
+              onClick={() => void loadOrders()}
+              className={POS_HEADER_ICON_BTN_CLASS}
+              title={isAr ? "تحديث" : "Actualiser"}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </>
         }
       />
       <main className="flex-1 p-4">
@@ -134,6 +139,38 @@ export default function OrdersHistoryPage() {
           ) : filteredOrders.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500">
               {t("noData")}
+            </div>
+          ) : viewMode === "table" ? (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-x-auto">
+              <table className="w-full min-w-0 border-collapse text-xs">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
+                    <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المواد" : "Art."}</th>
+                    <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الحالة" : "Statut"}</th>
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{t("total")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {filteredOrders.map((order) => (
+                    <tr key={order.id} className="hover:bg-zinc-50/60">
+                      <td className="px-2 py-2 max-w-[140px]">
+                        <p className="font-bold text-zinc-900 truncate">{order.client_name}</p>
+                        <p className="text-[10px] text-zinc-400">{formatDate(order.created_at)}</p>
+                      </td>
+                      <td className="px-2 py-2 text-center font-mono text-zinc-600 whitespace-nowrap">
+                        {order.items?.length || 0}
+                      </td>
+                      <td className="px-2 py-2 text-center whitespace-nowrap">
+                        {getStatusBadge(order.status)}
+                      </td>
+                      <td className="px-2 py-2 text-end font-mono font-bold text-zinc-900 whitespace-nowrap">
+                        {formatAmount(order.total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white shadow-sm">

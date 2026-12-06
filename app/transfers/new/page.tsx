@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 import { getAgenciesTable, getAllSystemAgencies } from "@/lib/user-agencies";
+import { LOCAL_TRANSFERS_KEY } from "@/lib/storage-keys";
 
 type TransferType = "TRANSFERT_OUT" | "TRANSFERT_IN";
 
@@ -31,7 +32,7 @@ interface ProductOption {
   packaging_qty: number;
 }
 
-export const LOCAL_TRANSFERS_KEY = "salges_inter_transfers_v1";
+// Storage key centralized in @/lib/storage-keys
 
 const DANONE_FLEET_WAREHOUSES = [
   "Dépôt Central Nador (105)",

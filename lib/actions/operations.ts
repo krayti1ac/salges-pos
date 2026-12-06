@@ -180,20 +180,35 @@ export async function createTransfer(input: {
     .single()
 
   if (productError || !product) {
-    return {
-      success: true,
-      data: {
-        id: `TRF-${Date.now()}`,
-        from_warehouse: input.fromWarehouse,
-        to_warehouse: input.toWarehouse,
-        product_id: input.productId,
-        quantity: input.quantity,
-        type: input.type,
-        notes: input.notes || null,
-        seller_id: sellerId,
-        created_at: new Date().toISOString(),
-      } as Transfer,
+    const fallbackCtx = await resolvePosSellerContext(input.sellerId)
+    const fallbackMeta = resolvePosArticleMeta(input.productId)
+    const fallbackTransfer: Transfer = {
+      id: `TRF-${Date.now()}`,
+      from_warehouse: input.fromWarehouse,
+      to_warehouse: input.toWarehouse,
+      product_id: input.productId,
+      quantity: input.quantity,
+      type: input.type,
+      notes: input.notes || null,
+      seller_id: sellerId,
+      created_at: new Date().toISOString(),
     }
+    const trfDelta = input.type === 'TRANSFERT_IN' ? Math.abs(input.quantity) : -Math.abs(input.quantity)
+    await adjustSharedTruckStockMovement(fallbackCtx.sellerCode, fallbackMeta.code, trfDelta, 'ADJUST')
+    await appendSharedPosOperation({
+      id: fallbackTransfer.id,
+      opType: 'TRANSFER',
+      sellerCode: fallbackCtx.sellerCode,
+      sellerId: fallbackCtx.sellerId,
+      sellerName: fallbackCtx.sellerName,
+      label: `${input.fromWarehouse} -> ${input.toWarehouse}`,
+      amount: 0,
+      date: fallbackTransfer.created_at.slice(0, 10),
+      createdAt: fallbackTransfer.created_at,
+      items: [{ code: fallbackMeta.code, ref: fallbackMeta.ref, designation: fallbackMeta.designation, quantity: input.quantity, reason: input.notes }],
+      payload: fallbackTransfer as unknown as Record<string, any>,
+    })
+    return { success: true, data: fallbackTransfer }
   }
 
   // Check truck inventory for seller
@@ -930,6 +945,10 @@ export async function createPreOrder(input: {
   total: number
   notes?: string
 }) {
+  const sellerCtx = await resolvePosSellerContext()
+  const nowIso = new Date().toISOString()
+  let remotePreOrder: Record<string, unknown> | null = null
+
   try {
     const supabase = await createClient()
     const {
@@ -953,28 +972,55 @@ export async function createPreOrder(input: {
       .single()
 
     if (!preOrderError && preOrder) {
-      revalidatePath('/sales/pre-orders')
-      revalidatePath('/orders/history')
-      revalidatePath('/delivery')
-      return { success: true, data: preOrder }
+      remotePreOrder = preOrder as Record<string, unknown>
     }
   } catch (err) {
     console.warn('Supabase pre-order fallback used:', err)
   }
 
+  const finalPreOrder = remotePreOrder || {
+    id: `PRE-${Date.now()}`,
+    client_id: input.clientId,
+    client_name: input.clientName,
+    items: input.items,
+    total: input.total,
+    status: 'PENDING',
+    notes: input.notes || null,
+    seller_id: sellerCtx.sellerId,
+    created_at: nowIso,
+  }
+
+  await appendSharedPosOperation({
+    id: String(finalPreOrder.id),
+    opType: 'PRE_ORDER' as any,
+    sellerCode: sellerCtx.sellerCode,
+    sellerId: sellerCtx.sellerId,
+    sellerName: sellerCtx.sellerName,
+    clientCode: input.clientId,
+    clientName: input.clientName,
+    label: `Pré-commande ${input.clientName}`,
+    amount: toNum(input.total),
+    date: nowIso.slice(0, 10),
+    createdAt: nowIso,
+    status: 'pending',
+    items: input.items.map((it) => {
+      const meta = resolvePosArticleMeta(it.productId)
+      return {
+        code: meta.code,
+        ref: meta.ref,
+        designation: meta.designation,
+        quantity: it.quantity,
+      }
+    }),
+    payload: finalPreOrder as Record<string, any>,
+  })
+
+  revalidatePath('/sales/pre-orders')
+  revalidatePath('/orders/history')
+  revalidatePath('/delivery')
   return {
     success: true,
-    data: {
-      id: `PRE-${Date.now()}`,
-      client_id: input.clientId,
-      client_name: input.clientName,
-      items: input.items,
-      total: input.total,
-      status: 'PENDING',
-      notes: input.notes || null,
-      seller_id: null,
-      created_at: new Date().toISOString(),
-    },
+    data: finalPreOrder,
   }
 }
 
@@ -1028,15 +1074,39 @@ export async function getPreOrders(startDate?: string, endDate?: string) {
 }
 
 export async function updatePreOrderStatus(id: string, status: string) {
-  const supabase = await createClient()
+  let supabaseOk = false
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase
+      .from('pre_orders')
+      .update({ status })
+      .eq('id', id)
+    if (!error) supabaseOk = true
+  } catch {
+    // pre_orders table may not exist in consolidated schema; fall through to shared operations loop
+  }
 
-  const { error } = await supabase
-    .from('pre_orders')
-    .update({ status })
-    .eq('id', id)
-
-  if (error) {
-    return { success: false, error: 'فشل تحديث حالة الطلبية' }
+  try {
+    const sellerCtx = await resolvePosSellerContext()
+    const nowIso = new Date().toISOString()
+    await appendSharedPosOperation({
+      id: `PRE-STS-${id}`,
+      opType: 'PRE_ORDER',
+      sellerCode: sellerCtx.sellerCode,
+      sellerId: sellerCtx.sellerId,
+      sellerName: sellerCtx.sellerName,
+      label: `Statut Précommande ${id} → ${status}`,
+      amount: 0,
+      date: nowIso.slice(0, 10),
+      createdAt: nowIso,
+      status: status === 'cancelled' ? 'rejected' : status === 'delivered' ? 'approved' : 'pending',
+      payload: { preOrderId: id, status, updatedAt: nowIso },
+    })
+  } catch (err) {
+    if (!supabaseOk) {
+      console.warn('Error updating pre-order status:', err)
+      return { success: false, error: 'فشل تحديث حالة الطلبية' }
+    }
   }
 
   revalidatePath('/orders/history')
@@ -1107,14 +1177,117 @@ export async function submitPosDailyClosure(input: {
 }) {
   const sellerCtx = await resolvePosSellerContext()
   const nowIso = new Date().toISOString()
+  const closureId = `CLTZ-${sellerCtx.sellerCode}-${input.date}`
   await appendSharedPosOperation({
-    id: `CLTZ-${sellerCtx.sellerCode}-${input.date}`,
+    id: closureId,
     opType: 'CLOTURE_Z',
     sellerCode: sellerCtx.sellerCode,
     sellerId: sellerCtx.sellerId,
     sellerName: sellerCtx.sellerName,
     label: `Clôture Z (${input.date})`,
     amount: Number(input.actualCash ?? input.netCashToDeliver ?? 0),
+    date: input.date,
+    createdAt: nowIso,
+    status: 'approved',
+    payload: input,
+  })
+
+  // Also mirror into shared-clotures-vendeurs.json so Desktop Comptabilité -> Clôture reads saved closures directly
+  try {
+    const { getSharedFilePath, updateJsonAtomically } = await import('@/lib/shared-paths')
+    const entry = {
+      id: closureId,
+      sellerCode: sellerCtx.sellerCode,
+      sellerName: sellerCtx.sellerName,
+      dateCloture: input.date,
+      mode: 'pos_ticket_z',
+      expectedCash: Number(input.netCashToDeliver ?? input.cashCollected ?? 0),
+      actualCash: Number(input.actualCash ?? input.netCashToDeliver ?? 0),
+      chequesTotal: Number(input.cheques || 0),
+      creditTotal: Number(input.creditsGranted || 0),
+      expensesTotal: Number(input.dailyExpenses || 0),
+      ecartCaisse: Number(input.discrepancy || 0),
+      ecartStockUnits: 0,
+      payload: input,
+      createdAt: nowIso,
+    }
+    await updateJsonAtomically<Record<string, any>>(
+      getSharedFilePath('shared-clotures-vendeurs.json'),
+      { updatedAt: nowIso, guichetClosures: [], comptoirRecords: [] },
+      (current) => {
+        const list = [...(current?.guichetClosures || [])]
+        const idx = list.findIndex((c: any) => c.id === closureId)
+        if (idx >= 0) list[idx] = entry
+        else list.unshift(entry)
+        return {
+          updatedAt: nowIso,
+          guichetClosures: list.slice(0, 500),
+          comptoirRecords: current?.comptoirRecords || [],
+        }
+      }
+    )
+  } catch (err) {
+    console.warn('Unable to mirror closure to shared-clotures-vendeurs.json:', err)
+  }
+
+  return { success: true }
+}
+
+export async function savePosCratesState(input: {
+  crates: Record<string, { full: number; empty: number }>
+}) {
+  const sellerCtx = await resolvePosSellerContext()
+  const nowIso = new Date().toISOString()
+  const totalFull = Object.values(input.crates || {}).reduce((s, c) => s + (Number(c?.full) || 0), 0)
+  const totalEmpty = Object.values(input.crates || {}).reduce((s, c) => s + (Number(c?.empty) || 0), 0)
+  await appendSharedPosOperation({
+    id: `CRATES-${sellerCtx.sellerCode}-${nowIso.slice(0, 10)}`,
+    opType: 'CRATES' as any,
+    sellerCode: sellerCtx.sellerCode,
+    sellerId: sellerCtx.sellerId,
+    sellerName: sellerCtx.sellerName,
+    label: `Caisses (${totalFull} pleines / ${totalEmpty} vides)`,
+    amount: totalFull + totalEmpty,
+    date: nowIso.slice(0, 10),
+    createdAt: nowIso,
+    status: 'approved',
+    payload: {
+      sellerCode: sellerCtx.sellerCode,
+      crates: input.crates,
+      totalFull,
+      totalEmpty,
+      updatedAt: nowIso,
+    },
+  })
+  return { success: true }
+}
+
+export async function getPosCratesState() {
+  const sellerCtx = await resolvePosSellerContext()
+  const ops = await readSharedPosOperations(sellerCtx.sellerCode)
+  const latest = ops.find((op) => String(op.opType) === 'CRATES')
+  return (latest?.payload?.crates as Record<string, { full: number; empty: number }>) || null
+}
+
+export async function savePosOdometerLog(input: {
+  date: string
+  truckMatricule: string
+  kmDepart: number
+  kmRetour: number
+  distanceKm: number
+  todayGasoilLitres?: number
+  consumptionPer100Km?: number
+}) {
+  const sellerCtx = await resolvePosSellerContext()
+  const nowIso = new Date().toISOString()
+  await appendSharedPosOperation({
+    id: `ODO-${sellerCtx.sellerCode}-${input.date}`,
+    opType: 'ODOMETER' as any,
+    sellerCode: sellerCtx.sellerCode,
+    sellerId: sellerCtx.sellerId,
+    sellerName: sellerCtx.sellerName,
+    label: `Compteur ${input.truckMatricule}: ${input.kmDepart} -> ${input.kmRetour} (${input.distanceKm} km)`,
+    amount: input.distanceKm,
     date: input.date,
     createdAt: nowIso,
     status: 'approved',

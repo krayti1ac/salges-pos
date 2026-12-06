@@ -1,6 +1,7 @@
 'use server'
 
 import { getCandidateFilePaths, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
+import { appendSharedPosOperation, resolvePosSellerContext } from '@/lib/shared-truck-store'
 
 export interface FrigoBreakdownItem {
   id: number
@@ -88,9 +89,59 @@ export async function recordFrigoBreakdownFromPda(input: {
       await writeJsonAtomically(p, updatedList)
     }
 
+    const sellerCtx = await resolvePosSellerContext()
+    const nowIso = new Date().toISOString()
+    await appendSharedPosOperation({
+      id: `MDF-PANNE-${newItem.codeFrigo}-${Date.now()}`,
+      opType: 'MDF_PANNE' as any,
+      sellerCode: sellerCtx.sellerCode,
+      sellerId: sellerCtx.sellerId,
+      sellerName: input.vendeur || sellerCtx.sellerName,
+      clientCode: input.refClient,
+      clientName: input.clientNom,
+      label: input.obsFrigo,
+      amount: 0,
+      date: newItem.dateAction,
+      createdAt: nowIso,
+      status: 'pending',
+      payload: newItem as unknown as Record<string, any>,
+    })
+
     return true
   } catch (err) {
     console.warn('Error recording frigo breakdown from PDA:', err)
+    return false
+  }
+}
+
+export async function recordMdfAuditFromPda(input: {
+  clientCode: string
+  clientName: string
+  serial: string
+  tempC: string
+  status: string
+  note?: string
+}) {
+  try {
+    const sellerCtx = await resolvePosSellerContext()
+    const nowIso = new Date().toISOString()
+    await appendSharedPosOperation({
+      id: `MDF-AUD-${input.clientCode}-${nowIso.slice(0, 10)}`,
+      opType: 'MDF_AUDIT' as any,
+      sellerCode: sellerCtx.sellerCode,
+      sellerId: sellerCtx.sellerId,
+      sellerName: sellerCtx.sellerName,
+      clientCode: input.clientCode,
+      clientName: input.clientName,
+      label: `Audit MDF ${input.serial} (${input.tempC}°C) - ${input.status}`,
+      amount: parseFloat(input.tempC) || 0,
+      date: nowIso.slice(0, 10),
+      createdAt: nowIso,
+      status: input.status === 'PANNE' ? 'pending' : 'approved',
+      payload: input,
+    })
+    return true
+  } catch {
     return false
   }
 }

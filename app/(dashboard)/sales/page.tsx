@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Calendar, User, Eye } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,6 +54,7 @@ export default function SalesPage() {
   const [dateFrom, setDateFrom] = useState(() => getTodayLocalDate());
   const [dateTo, setDateTo] = useState(() => getTodayLocalDate());
   const [clientName, setClientName] = useState("");
+  const [viewMode, toggleViewMode] = useViewMode("dashboard_sales", "table");
 
   const fetchSales = useCallback(async () => {
     setLoading(true);
@@ -155,7 +157,10 @@ export default function SalesPage() {
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      <PdaHeader maxWidthClass="max-w-6xl" />
+      <PdaHeader
+        maxWidthClass="max-w-6xl"
+        actions={<ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={true} />}
+      />
       <div className="mx-auto max-w-6xl p-4 md:p-8">
 
         <Card className="mb-6">
@@ -218,6 +223,34 @@ export default function SalesPage() {
           <CardContent>
             {loading ? (
               <div className="py-8 text-center text-muted-foreground">جاري التحميل...</div>
+            ) : viewMode === "cards" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {filteredSales.length === 0 ? (
+                  <div className="col-span-full py-8 text-center text-muted-foreground">
+                    لا توجد نتائج مطابقة
+                  </div>
+                ) : (
+                  filteredSales.map((sale) => (
+                    <div
+                      key={sale.id}
+                      onClick={() => router.push(`/sales/${sale.id}`)}
+                      className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs cursor-pointer hover:border-sky-300 transition space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-zinc-900 truncate">{sale.clientName}</span>
+                        <span className="font-mono font-bold text-emerald-700 shrink-0">{formatAmount(sale.total)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-zinc-500">
+                        <span className="font-mono">{formatDate(sale.createdAt)} {formatTime(sale.createdAt)}</span>
+                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium dark:bg-zinc-800">
+                          {sale.paymentMethod === "cash" ? "نقدي" : sale.paymentMethod === "cheque" ? "شيك" : sale.paymentMethod === "credit" ? "آجل" : sale.paymentMethod}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-zinc-400">{sale.sellerName}</div>
+                    </div>
+                  ))
+                )}
+              </div>
             ) : (
               <div className="rounded-md border">
                 <Table>

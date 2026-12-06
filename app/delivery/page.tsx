@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { Truck, CheckCircle2, X } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getPreOrders, updatePreOrderStatus } from "@/lib/actions/operations";
@@ -49,6 +50,7 @@ export default function DeliveryPage() {
   const [selectedOrder, setSelectedOrder] = useState<PreOrder | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [products, setProducts] = useState<ProductOption[]>([]);
+  const [viewMode, toggleViewMode] = useViewMode("delivery", "cards");
 
   const [editedItems, setEditedItems] = useState<{ productId: string; quantity: number; unitPrice: number; total: number }[]>([]);
 
@@ -163,6 +165,11 @@ export default function DeliveryPage() {
         title={selectedOrder ? selectedOrder.client_name : undefined}
         subtitle={selectedOrder ? formatDate(selectedOrder.created_at) : undefined}
         onBack={selectedOrder ? () => setSelectedOrder(null) : undefined}
+        actions={
+          !selectedOrder ? (
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+          ) : undefined
+        }
       />
       <main className="flex-1 p-4">
         <div className="mx-auto max-w-lg">
@@ -176,6 +183,44 @@ export default function DeliveryPage() {
               ) : orders.length === 0 ? (
                 <div className="py-12 text-center text-sm text-zinc-500">
                   {t("noData")}
+                </div>
+              ) : viewMode === "table" ? (
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-x-auto">
+                  <table className="w-full min-w-0 border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-zinc-50 border-b border-zinc-200">
+                        <th className="px-2.5 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
+                        <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المواد" : "Art."}</th>
+                        <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الحالة" : "Statut"}</th>
+                        <th className="px-2.5 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{t("total")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {orders.map((order) => (
+                        <tr
+                          key={order.id}
+                          onClick={() => handleSelectOrder(order)}
+                          className="cursor-pointer hover:bg-zinc-50/70"
+                        >
+                          <td className="px-2.5 py-2 max-w-[140px]">
+                            <p className="font-bold text-zinc-900 truncate">{order.client_name}</p>
+                            <p className="text-[10px] text-zinc-400">{formatDate(order.created_at)}</p>
+                          </td>
+                          <td className="px-2 py-2 text-center font-mono text-zinc-600 whitespace-nowrap">
+                            {order.items?.length || 0}
+                          </td>
+                          <td className="px-2 py-2 text-center whitespace-nowrap">
+                            <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
+                              {t("ready")}
+                            </span>
+                          </td>
+                          <td className="px-2.5 py-2 text-end font-mono font-bold text-zinc-900 whitespace-nowrap">
+                            {formatAmount(order.total)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               ) : (
                 <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white shadow-sm">

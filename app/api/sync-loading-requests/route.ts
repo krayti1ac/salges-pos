@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireSellerSessionApi } from '@/lib/auth/require-seller-session'
 import { getCandidateFilePaths, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
+import { posSyncOperationToSupabase } from '@/lib/supabase/pos-sync'
 
 function getLoadingRequestsPaths() {
   return getCandidateFilePaths('shared-loading-requests.json')
@@ -55,6 +56,22 @@ export async function POST(req: Request) {
 
     for (const p of paths) {
       await writeJsonAtomically(p, list)
+    }
+
+    if (requestItem) {
+      await posSyncOperationToSupabase({
+        id: String(requestItem.id || `J1-${requestItem.sellerCode || 'POS'}-${requestItem.targetDate || Date.now()}`),
+        opType: 'LOADING_REQUEST',
+        sellerCode: requestItem.sellerCode || auth.session.seller.seller_code,
+        sellerId: auth.session.seller.id,
+        sellerName: requestItem.sellerName || auth.session.seller.full_name,
+        label: `Demande Chargement J+1 (${requestItem.targetDate || ''})`,
+        amount: Number(requestItem.totalValueDH || 0),
+        date: String(requestItem.targetDate || new Date().toISOString().slice(0, 10)),
+        createdAt: requestItem.updatedAt || requestItem.createdAt || new Date().toISOString(),
+        status: 'pending',
+        payload: requestItem,
+      })
     }
 
     return NextResponse.json({ success: true, count: list.length, requests: list })

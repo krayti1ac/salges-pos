@@ -12,7 +12,8 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
-import PdaHeader from "@/components/layout/PdaHeader";
+import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { getCreditSales } from "@/lib/actions/sales";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -90,6 +91,7 @@ export default function CreditSalesPage() {
 
   const [creditSales, setCreditSales] = useState<CreditSale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, toggleViewMode] = useViewMode("sales_credit", "cards");
   const [startDate, setStartDate] = useState(() => getTodayLocalDate());
   const [endDate, setEndDate] = useState(() => getTodayLocalDate());
   const [searchQuery, setSearchQuery] = useState("");
@@ -299,14 +301,17 @@ export default function CreditSalesPage() {
       <PdaHeader
         subtitle={`${filteredSales.length} ${isAr ? "فاتورة كريدي" : "factures crédit"}`}
         actions={
-          <button
-            type="button"
-            onClick={loadCreditSales}
-            className="p-1.5 rounded-full hover:bg-zinc-100 text-sky-700"
-            title={isAr ? "تحديث" : "Actualiser"}
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
+          <>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+            <button
+              type="button"
+              onClick={loadCreditSales}
+              className={POS_HEADER_ICON_BTN_CLASS}
+              title={isAr ? "تحديث" : "Actualiser"}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </>
         }
       />
       <main className="flex-1 p-3.5 pb-16">
@@ -365,6 +370,49 @@ export default function CreditSalesPage() {
           ) : filteredSales.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
               {isAr ? "لا توجد مبيعات كريدي في هذه الفترة" : "Aucune vente crédit trouvée"}
+            </div>
+          ) : viewMode === "table" ? (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+              <table className="w-full min-w-0 border-collapse text-xs">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">BL</th>
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
+                    <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الحالة" : "Statut"}</th>
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المبلغ" : "Dû"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {filteredSales.map((sale) => {
+                    const clientBalance = sale.client?.balance || sale.total;
+                    const isSettled = clientBalance <= 0;
+                    return (
+                      <tr
+                        key={sale.id}
+                        onClick={() => handleOpenSettlement(sale)}
+                        className={`cursor-pointer hover:bg-purple-50/40 ${isSettled ? "bg-emerald-50/30 opacity-75" : ""}`}
+                      >
+                        <td className="px-2 py-2 font-mono font-bold text-sky-700 whitespace-nowrap">
+                          {sale.invoice_number}
+                          <span className="block text-[10px] text-zinc-400 font-normal">{formatDate(sale.created_at)}</span>
+                        </td>
+                        <td className="px-2 py-2 max-w-[130px]">
+                          <p className="font-bold text-zinc-900 truncate">{sale.client?.name || "---"}</p>
+                          <p className="text-[10px] font-mono text-zinc-400">#{sale.client?.code || "---"}</p>
+                        </td>
+                        <td className="px-2 py-2 text-center whitespace-nowrap">
+                          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isSettled ? "bg-emerald-100 text-emerald-800" : "bg-purple-100 text-purple-800"}`}>
+                            {isAr ? (isSettled ? "مسددة" : "مستحقة") : isSettled ? "Réglée" : "Due"}
+                          </span>
+                        </td>
+                        <td className="px-2 py-2 text-end font-mono font-extrabold text-purple-700 whitespace-nowrap">
+                          {formatAmount(sale.total)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="space-y-2.5">

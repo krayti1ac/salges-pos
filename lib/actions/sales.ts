@@ -25,6 +25,8 @@ import type {
   Seller,
 } from '@/lib/types/sales'
 import { validateReturnAgainstPolicy } from '@/lib/return-policy-server'
+import { posSyncSaleToSupabase, posCancelSaleInSupabase } from '@/lib/supabase/pos-sync'
+import { getSharedFilePath, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
 
 function toNum(v: unknown, fallback = 0): number {
   const n = typeof v === 'number' ? v : parseFloat(String(v))
@@ -573,6 +575,48 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
     createdAt: now.toISOString(),
   })
 
+  await posSyncSaleToSupabase({
+    external_id: key || saleId,
+    invoice_number: invoiceNumber,
+    seller_code: sellerCtx.sellerCode,
+    client_id: fallbackClient.id,
+    client_code: fallbackClient.code,
+    client_name: fallbackClient.name,
+    client_balance: fallbackClient.balance,
+    payment_method: input.paymentMethod,
+    check_number: input.checkNumber || null,
+    due_date: input.dueDate || null,
+    discount,
+    gross_total: grossTotal,
+    exchange_total: exchangeTotal,
+    exchange_items: mappedExchanges.map((ex) => ({
+      code: ex.code,
+      ref: ex.ref || null,
+      designation: ex.designation,
+      prix: ex.unit_price,
+      qte: ex.quantity,
+      total: ex.total,
+      reason: ex.reason,
+      dlcDate: ex.dlc_date || null,
+    })),
+    total: finalTotal,
+    reg_amount: regAmount,
+    casiers_delivered: input.casiersDelivered ?? 0,
+    casiers_returned: input.casiersReturned ?? 0,
+    status: 'validated',
+    created_at: now.toISOString(),
+    items: mappedSaleItems.map((mi) => ({
+      productId: mi.product_id,
+      code: mi.product?.code || mi.product_id,
+      ref: mi.product?.ref || null,
+      designation: mi.product?.designation || mi.product_id,
+      unitPrice: mi.unit_price,
+      quantity: mi.quantity,
+      discount: mi.discount,
+      totalLine: mi.total,
+    })),
+  }).catch(() => null)
+
   if (input.requireRemotePersistence && !sharedSaved) {
     throw new Error('Impossible d\'enregistrer la vente sur le serveur (Supabase et stockage partagé indisponibles)')
   }
@@ -971,6 +1015,8 @@ export async function getSalesHistory(startDate?: string, endDate?: string, paym
         : [],
       payment_method: String(t.paymentMode || 'ESPECE'),
       reg_amount: Number(t.received ?? t.total ?? 0),
+      cancelled: Boolean(t.cancelled),
+      cancel_reason: t.cancelReason ? String(t.cancelReason) : undefined,
       items: Array.isArray(t.items)
         ? t.items.map((it: any) => ({
             code: String(it.code || ''),
@@ -1002,6 +1048,75 @@ export async function getSalesHistory(startDate?: string, endDate?: string, paym
   for (const s of supabaseData) merged.set(s.id, s)
 
   return Array.from(merged.values())
+}
+
+export async function cancelPosSale(input: {
+  saleId: string
+  invoiceNumber: string
+  reason: string
+  clientCode?: string
+  amount?: number
+}) {
+  const sellerCtx = await resolvePosSellerContext()
+  const nowIso = new Date().toISOString()
+
+  try {
+    const salesPath = getSharedFilePath('shared-pos-sales.json')
+    const tickets = await readJsonSafely<Array<Record<string, unknown>>>(salesPath, [])
+    if (Array.isArray(tickets) && tickets.length > 0) {
+      const next = tickets.map((t) => {
+        const match =
+          String(t.id || '') === input.invoiceNumber ||
+          String(t.saleId || '') === input.saleId ||
+          String(t.id || '') === input.saleId
+        if (!match) return t
+        return {
+          ...t,
+          cancelled: true,
+          cancelReason: input.reason,
+          cancelledAt: nowIso,
+        }
+      })
+      await writeJsonAtomically(salesPath, next)
+    }
+  } catch (err) {
+    console.warn('Unable to mark cancelled BL in shared-pos-sales.json:', err)
+  }
+
+  await appendSharedPosOperation({
+    id: `CANCEL-${input.invoiceNumber || input.saleId}`,
+    opType: 'SALE_CANCEL' as any,
+    sellerCode: sellerCtx.sellerCode,
+    sellerId: sellerCtx.sellerId,
+    sellerName: sellerCtx.sellerName,
+    clientCode: input.clientCode,
+    label: `Annulation ${input.invoiceNumber}: ${input.reason}`,
+    amount: Number(input.amount || 0),
+    date: nowIso.slice(0, 10),
+    createdAt: nowIso,
+    status: 'approved',
+    payload: {
+      invoice_number: input.invoiceNumber,
+      sale_id: input.saleId,
+      seller_code: sellerCtx.sellerCode,
+      client_code: input.clientCode,
+      amount: input.amount || 0,
+      reason: input.reason,
+    },
+  })
+
+  await posCancelSaleInSupabase({
+    invoice_number: input.invoiceNumber,
+    sale_id: input.saleId,
+    seller_code: sellerCtx.sellerCode,
+    client_code: input.clientCode,
+    amount: input.amount,
+    reason: input.reason,
+  })
+
+  revalidatePath('/sales/history')
+  revalidatePath('/summary')
+  return { success: true }
 }
 
 export async function getCreditSales(startDate?: string, endDate?: string) {

@@ -15,6 +15,7 @@ import {
   ArrowRightCircle,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { useSeller } from "@/lib/context/SellerContext";
 import { createPreOrder, getPreOrders } from "@/lib/actions/operations";
@@ -74,7 +75,7 @@ interface SavedPreOrder {
 }
 
 const LOCAL_PREORDERS_KEY = "salges_pre_orders_v1";
-export const PENDING_PREORDER_CONVERSION_KEY = "salges_pending_preorder_conversion_v1";
+const PENDING_PREORDER_CONVERSION_KEY = "salges_pending_preorder_conversion_v1";
 
 export default function PreOrdersPage() {
   const router = useRouter();
@@ -83,6 +84,7 @@ export default function PreOrdersPage() {
   const isAr = language === "ar";
 
   const [activeTab, setActiveTab] = useState<"new" | "list" | "jplus1">("new");
+  const [viewMode, toggleViewMode] = useViewMode("pre_orders", "cards");
   const [showClientModal, setShowClientModal] = useState(false);
   const [showProductModal, setShowProductModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -313,8 +315,9 @@ export default function PreOrdersPage() {
         notes: notes || undefined,
       });
 
+      const resolvedId = (res?.data as { id?: string } | undefined)?.id;
       const newRecord: SavedPreOrder = {
-        id: res?.data?.id || `PRE-${Date.now()}`,
+        id: typeof resolvedId === "string" && resolvedId ? resolvedId : `PRE-${Date.now()}`,
         client_id: selectedClient.id,
         client_name: selectedClient.name,
         items: enrichedItems,
@@ -485,6 +488,11 @@ export default function PreOrdersPage() {
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
       <PdaHeader
+        actions={
+          activeTab === "list" || activeTab === "jplus1" ? (
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+          ) : undefined
+        }
         bottomBar={
           <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-3 gap-1.5">
             <button
@@ -692,6 +700,56 @@ export default function PreOrdersPage() {
                     ? "لا توجد طلبيات مسبقة مسجلة حالياً"
                     : "Aucune pré-commande enregistrée"}
                 </div>
+              ) : viewMode === "table" ? (
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+                  <table className="w-full min-w-0 border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-zinc-50 border-b border-zinc-200">
+                        <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
+                        <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الحالة" : "Statut"}</th>
+                        <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المبلغ" : "Total"}</th>
+                        <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">BL</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {savedPreOrders.map((po) => (
+                        <tr key={po.id} className="hover:bg-zinc-50/60">
+                          <td className="px-2 py-2 max-w-[130px]">
+                            <p className="font-bold text-zinc-900 truncate">{po.client_name}</p>
+                            <p className="text-[10px] text-zinc-400 font-mono">
+                              {new Date(po.created_at).toLocaleDateString("fr-FR")} • {po.items?.length || 0}
+                            </p>
+                          </td>
+                          <td className="px-1.5 py-2 text-center whitespace-nowrap">
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                po.status === "CONVERTED"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-amber-100 text-amber-800"
+                              }`}
+                            >
+                              {po.status === "CONVERTED"
+                                ? isAr ? "BL ✓" : "BL ✓"
+                                : isAr ? "انتظار" : "Attente"}
+                            </span>
+                          </td>
+                          <td className="px-2 py-2 text-end font-mono font-extrabold text-blue-700 whitespace-nowrap">
+                            {formatAmount(po.total)}
+                          </td>
+                          <td className="px-2 py-2 text-center whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleConvertPreOrderToSale(po)}
+                              className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer"
+                            >
+                              {isAr ? "تحويل" : "→ BL"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : (
                 savedPreOrders.map((po) => (
                   <div
@@ -852,79 +910,126 @@ export default function PreOrdersPage() {
                 </div>
               )}
 
-              {/* Products Grid for J+1 Casiers Input */}
-              <div className="rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 overflow-hidden shadow-2xs max-h-[52vh] overflow-y-auto">
-                {products.map((p) => {
-                  const pack =
-                    p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 12;
-                  const currentStock = truckStockMap[p.code] || 0;
-                  const requestedCasiers = j1CasiersMap[p.code] || 0;
+              {/* Products Grid or Table for J+1 Casiers Input */}
+              {viewMode === "table" ? (
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto max-h-[52vh]">
+                  <table className="w-full min-w-0 border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-zinc-50 border-b border-zinc-200 sticky top-0">
+                        <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المنتج" : "Produit"}</th>
+                        <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المتبقي" : "Reste"}</th>
+                        <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "صندوق J+1" : "Cas. J+1"}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {products.map((p) => {
+                        const pack = p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 12;
+                        const currentStock = truckStockMap[p.code] || 0;
+                        const requestedCasiers = j1CasiersMap[p.code] || 0;
+                        return (
+                          <tr key={p.id} className={requestedCasiers > 0 ? "bg-indigo-50/40" : ""}>
+                            <td className="px-2 py-2 max-w-[155px]">
+                              <p className="font-bold text-zinc-900 truncate">
+                                <span className="font-mono text-indigo-700">{p.code}</span> {p.designation}
+                              </p>
+                              <p className="text-[10px] text-zinc-400">×{pack}U</p>
+                            </td>
+                            <td className="px-1.5 py-2 text-center font-mono text-zinc-600 whitespace-nowrap">
+                              {currentStock}U
+                            </td>
+                            <td className="px-2 py-2 text-center whitespace-nowrap">
+                              <input
+                                type="number"
+                                min={0}
+                                value={requestedCasiers || ""}
+                                placeholder="0"
+                                onChange={(e) => {
+                                  const val = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                                  setJ1CasiersMap((prev) => ({ ...prev, [p.code]: val }));
+                                }}
+                                className="w-14 text-center text-xs font-mono font-extrabold border border-indigo-300 rounded-lg py-1 bg-white"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 overflow-hidden shadow-2xs max-h-[52vh] overflow-y-auto">
+                  {products.map((p) => {
+                    const pack =
+                      p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 12;
+                    const currentStock = truckStockMap[p.code] || 0;
+                    const requestedCasiers = j1CasiersMap[p.code] || 0;
 
-                  return (
-                    <div
-                      key={p.id}
-                      className={`p-3 flex items-center justify-between gap-2 ${
-                        requestedCasiers > 0 ? "bg-indigo-50/40" : ""
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-zinc-900 truncate">
-                          <span className="font-mono text-indigo-700">{p.code}</span>{" "}
-                          {p.designation}
-                        </p>
-                        <p className="text-[11px] text-zinc-500 font-mono mt-0.5">
-                          {isAr ? "المتبقي بالشاحنة:" : "Reste camion:"}{" "}
-                          <b>{currentStock}U</b> | Colisage: {pack}U
-                        </p>
-                      </div>
+                    return (
+                      <div
+                        key={p.id}
+                        className={`p-3 flex items-center justify-between gap-2 ${
+                          requestedCasiers > 0 ? "bg-indigo-50/40" : ""
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-zinc-900 truncate">
+                            <span className="font-mono text-indigo-700">{p.code}</span>{" "}
+                            {p.designation}
+                          </p>
+                          <p className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                            {isAr ? "المتبقي بالشاحنة:" : "Reste camion:"}{" "}
+                            <b>{currentStock}U</b> | Colisage: {pack}U
+                          </p>
+                        </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setJ1CasiersMap((prev) => ({
-                              ...prev,
-                              [p.code]: Math.max(0, (prev[p.code] || 0) - 1),
-                            }))
-                          }
-                          className="h-7 w-7 rounded-lg border border-zinc-300 bg-white text-xs font-bold cursor-pointer"
-                        >
-                          -
-                        </button>
-                        <input
-                          type="number"
-                          min={0}
-                          value={requestedCasiers || ""}
-                          placeholder="0"
-                          onChange={(e) => {
-                            const val = Math.max(
-                              0,
-                              parseInt(e.target.value || "0", 10) || 0
-                            );
-                            setJ1CasiersMap((prev) => ({ ...prev, [p.code]: val }));
-                          }}
-                          className="w-14 text-center text-xs font-mono font-extrabold border border-indigo-300 rounded-lg py-1 bg-white"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setJ1CasiersMap((prev) => ({
-                              ...prev,
-                              [p.code]: (prev[p.code] || 0) + 1,
-                            }))
-                          }
-                          className="h-7 w-7 rounded-lg border border-zinc-300 bg-white text-xs font-bold cursor-pointer"
-                        >
-                          +
-                        </button>
-                        <span className="text-[10px] font-bold text-zinc-500 w-8">
-                          {isAr ? "صندوق" : "Cas."}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setJ1CasiersMap((prev) => ({
+                                ...prev,
+                                [p.code]: Math.max(0, (prev[p.code] || 0) - 1),
+                              }))
+                            }
+                            className="h-7 w-7 rounded-lg border border-zinc-300 bg-white text-xs font-bold cursor-pointer"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            value={requestedCasiers || ""}
+                            placeholder="0"
+                            onChange={(e) => {
+                              const val = Math.max(
+                                0,
+                                parseInt(e.target.value || "0", 10) || 0
+                              );
+                              setJ1CasiersMap((prev) => ({ ...prev, [p.code]: val }));
+                            }}
+                            className="w-14 text-center text-xs font-mono font-extrabold border border-indigo-300 rounded-lg py-1 bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setJ1CasiersMap((prev) => ({
+                                ...prev,
+                                [p.code]: (prev[p.code] || 0) + 1,
+                              }))
+                            }
+                            className="h-7 w-7 rounded-lg border border-zinc-300 bg-white text-xs font-bold cursor-pointer"
+                          >
+                            +
+                          </button>
+                          <span className="text-[10px] font-bold text-zinc-500 w-8">
+                            {isAr ? "صندوق" : "Cas."}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
 
               <Button
                 type="button"

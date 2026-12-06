@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireSellerSessionApi } from '@/lib/auth/require-seller-session'
 import { getSharedFilePath, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
+import { posSyncAffectationsToSupabase } from '@/lib/supabase/pos-sync'
 
 function getSharedPaths() {
   return {
@@ -67,6 +68,11 @@ export async function POST(req: Request) {
       }
 
       await writeJsonAtomically(affectationsPath, currentAff)
+      await posSyncAffectationsToSupabase('clients', clean, affectedMap)
+      if (targetOwnerCode && targetAffectedMap) {
+        const targetClean = String(targetOwnerCode).replace(/^dafouane\./i, '').trim()
+        await posSyncAffectationsToSupabase('clients', targetClean, targetAffectedMap)
+      }
     }
 
     // 2. Update shared-clients-data.json if updated clients provided

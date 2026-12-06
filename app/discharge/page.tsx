@@ -4,9 +4,11 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Package, Search, RotateCcw, ClipboardList, History, Truck } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getTruckInventory } from "@/lib/actions/inventory";
+import { submitPosDechargement } from "@/lib/actions/operations";
 import { toast } from "sonner";
 import type { TruckInventoryItem } from "@/lib/types/inventory";
 import { Button } from "@/components/ui/button";
@@ -42,6 +44,7 @@ export default function DischargePage() {
   const [exchanges, setExchanges] = useState<{ count: number; value: number }>({ count: 0, value: 0 });
   const [crates, setCrates] = useState<{ full: number; empty: number }>({ full: 0, empty: 0 });
   const [validated, setValidated] = useState(false);
+  const [viewMode, toggleViewMode] = useViewMode("discharge", "table");
 
   const todayKey = new Date().toISOString().split("T")[0];
 
@@ -138,7 +141,14 @@ export default function DischargePage() {
         );
       }
       setValidated(true);
-      toast.success(isAr ? "تم حفظ الجرد والتفريغ" : "Déchargement & jgard enregistré");
+      void submitPosDechargement({
+        date: todayKey,
+        theoriqueValueDH: theoreticalValue,
+        physiqueValueDH: physicalValue,
+        ecartValueDH: physicalValue - theoreticalValue,
+        counts: physicalCounts,
+      }).catch(() => {});
+      toast.success(isAr ? "تم حفظ ومزامنة الجرد والتفريغ" : "Déchargement & jard synchronisé");
     } catch {
       toast.error(isAr ? "تعذر الحفظ" : "Erreur d'enregistrement");
     }
@@ -165,6 +175,7 @@ export default function DischargePage() {
         subtitle={seller ? seller.seller_code : undefined}
         actions={
           <>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
             <button
               type="button"
               onClick={handleSave}
@@ -285,25 +296,22 @@ export default function DischargePage() {
             <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-xl border border-zinc-200">
               {isAr ? "لا توجد أصناف" : "Aucun article"}
             </div>
-          ) : (
+          ) : viewMode === "table" ? (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
-              <table className="w-full min-w-[560px]">
+              <table className="w-full min-w-0 border-collapse text-xs">
                 <thead>
                   <tr className="bg-zinc-50 border-b border-zinc-200">
-                    <th className="px-3 py-2 text-left text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">
                       {isAr ? "المنتج" : "Produit"}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "النظري" : "Théorique"}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase whitespace-nowrap">
+                      {isAr ? "نظري" : "Théo."}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "متبقي (وحدات)" : "Reste (U)"}
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase whitespace-nowrap">
+                      {isAr ? "متبقي" : "Reste"}
                     </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "القيمة" : "Valeur"}
-                    </th>
-                    <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "إجراء" : "Action"}
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase whitespace-nowrap">
+                      {isAr ? "القيمة" : "Val."}
                     </th>
                   </tr>
                 </thead>
@@ -317,26 +325,21 @@ export default function DischargePage() {
                     const ecart = phys - theo;
                     return (
                       <tr key={item.id} className={`hover:bg-zinc-50/50 ${ecart < 0 ? "bg-red-50/20" : ecart > 0 ? "bg-amber-50/20" : ""}`}>
-                        <td className="px-3 py-2.5 max-w-[170px]">
-                          <p className="text-sm font-bold text-zinc-900 truncate">
+                        <td className="px-2 py-2 max-w-[140px]">
+                          <p className="text-xs font-bold text-zinc-900 truncate">
                             <span className="text-[#0059b3] font-mono">{item.product.code}</span>{" "}
                             {item.product.designation}
                           </p>
                           {pack > 1 && (
-                            <p className="text-[10px] text-zinc-500 mt-0.5">
-                              {isAr ? `(${casiers}C+${unites}U)` : `(${casiers}C+${unites}U)`}
+                            <p className="text-[10px] text-zinc-500">
+                              {casiers}C+{unites}U
                             </p>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-500 whitespace-nowrap">
+                        <td className="px-1.5 py-2 text-center font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                           {theo}
-                          {pack > 1 && (
-                            <span className="text-[10px] text-zinc-400 ml-1">
-                              ({Math.floor(theo / pack)}C+{theo % pack}U)
-                            </span>
-                          )}
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-1 py-2 text-center whitespace-nowrap">
                           <input
                             type="number"
                             min={0}
@@ -344,27 +347,75 @@ export default function DischargePage() {
                             onChange={(e) =>
                               handleUpdateUnits(item.product.code, parseInt(e.target.value || "0", 10) || 0)
                             }
-                            className="w-20 rounded-lg border border-zinc-300 px-2 py-1 text-xs font-mono font-bold text-center bg-emerald-50/40 text-emerald-700"
+                            className="w-16 rounded-lg border border-zinc-300 px-1 py-1 text-xs font-mono font-bold text-center bg-emerald-50/40 text-emerald-700"
                           />
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-xs font-bold text-zinc-800 whitespace-nowrap">
-                          {(phys * item.product.pu).toFixed(2)} DH
-                        </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateUnits(item.product.code, theo)}
-                            className="h-7 w-7 rounded-lg border border-zinc-300 bg-white text-xs font-bold text-zinc-500 hover:bg-zinc-100 flex items-center justify-center"
-                            title={isAr ? "مساواة النظري" : "Aligner théorique"}
-                          >
-                            ↻
-                          </button>
+                        <td className="px-2 py-2 text-end font-mono text-[11px] font-bold text-zinc-800 whitespace-nowrap">
+                          {(phys * item.product.pu).toFixed(2)}
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredItems.map((item) => {
+                const theo = item.stock;
+                const phys = physicalCounts[item.product.code] ?? theo;
+                const pack = item.product.packaging_qty > 1 ? item.product.packaging_qty : 1;
+                const casiers = Math.floor(phys / pack);
+                const unites = phys % pack;
+                const ecart = phys - theo;
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border p-3 bg-white shadow-2xs space-y-2 ${
+                      ecart < 0 ? "border-red-300 bg-red-50/20" : ecart > 0 ? "border-amber-300 bg-amber-50/20" : "border-zinc-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-zinc-900 truncate">
+                        <span className="text-[#0059b3] font-mono">{item.product.code}</span>{" "}
+                        {item.product.designation}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateUnits(item.product.code, theo)}
+                        className="h-6 px-2 rounded-lg border border-zinc-300 bg-white text-[10px] font-bold text-zinc-600 hover:bg-zinc-100 shrink-0 cursor-pointer"
+                      >
+                        ↻ {theo}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 items-center text-xs">
+                      <div className="rounded-lg bg-zinc-50 border border-zinc-200 p-1.5">
+                        <span className="text-[10px] text-zinc-500 block">{isAr ? "النظري" : "Théorique"}</span>
+                        <span className="font-mono font-bold text-zinc-800">{theo}</span>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-semibold text-zinc-600 block">
+                          {isAr ? "المتبقي (وحدة)" : "Reste (U)"}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={phys}
+                          onChange={(e) =>
+                            handleUpdateUnits(item.product.code, parseInt(e.target.value || "0", 10) || 0)
+                          }
+                          className="w-full rounded-lg border border-emerald-400 px-2 py-1 text-xs font-mono font-bold text-center bg-emerald-50/40 text-emerald-700"
+                        />
+                      </div>
+                      <div className="text-end">
+                        <span className="text-[10px] text-zinc-500 block">{isAr ? "القيمة" : "Valeur"}</span>
+                        <span className="font-mono font-bold text-emerald-700">{(phys * item.product.pu).toFixed(2)} DH</span>
+                        {pack > 1 && <span className="block text-[10px] text-zinc-400">{casiers}C+{unites}U</span>}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

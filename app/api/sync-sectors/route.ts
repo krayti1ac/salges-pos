@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireSellerSessionApi } from '@/lib/auth/require-seller-session'
 import { getSharedFilePath, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
+import { posSyncSectorsToSupabase } from '@/lib/supabase/pos-sync'
 
 function getSharedSectorsPath() {
   return getSharedFilePath('shared-sectors.json')
@@ -181,6 +182,12 @@ export async function POST(req: Request) {
     }
 
     await writeJsonAtomically(filePath, sharedData)
+
+    if (ownerCode && Array.isArray(sectorsPayload)) {
+      const clean = String(ownerCode).replace(/^dafouane\./i, '').trim()
+      const normalized = normalizeScheduleRows(sectorsPayload)
+      await posSyncSectorsToSupabase(clean, normalized as unknown as Array<Record<string, unknown>>)
+    }
 
     return NextResponse.json({ success: true })
   } catch (err: any) {

@@ -4,11 +4,10 @@ import { useEffect, useState, useMemo } from "react";
 import {
   RotateCcw,
   Search,
-  LayoutGrid,
-  List,
   CheckCircle2,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -29,7 +28,7 @@ export default function InventoryMorningPage() {
   const [items, setItems] = useState<TruckInventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
+  const [viewMode, toggleViewMode] = useViewMode("inventory_morning", "table");
 
   // Chargement (morning loading) map: productCode -> total units loaded before sales
   const [chargementCounts, setChargementCounts] = useState<Record<string, number>>({});
@@ -159,40 +158,31 @@ export default function InventoryMorningPage() {
         }
         code={seller ? seller.seller_code : undefined}
         actions={
-          <>
-            <button
-              type="button"
-              onClick={() => setViewMode((v) => (v === "table" ? "cards" : "table"))}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white transition active:scale-95 cursor-pointer"
-              title={isAr ? "تبديل العرض" : "Changer vue"}
-            >
-              {viewMode === "table" ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
-            </button>
-          </>
+          <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
         }
         bottomBar={
-          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-4 gap-1.5">
+          <div className="max-w-lg mx-auto w-full px-3 py-1.5 flex items-center justify-between gap-2 text-white">
             <button
               type="button"
               onClick={handleResetChargement}
-              className="py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer text-amber-800 bg-white border border-amber-300 shadow-xs"
+              className="py-1.5 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer text-amber-900 bg-white border border-amber-300 shadow-xs shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{isAr ? "مطابقة النظري" : "Aligner"}</span>
             </button>
-            <div className="col-span-2 flex items-center justify-end gap-1.5">
-              <div className="text-right hidden sm:block">
-                <p className="text-[10px] text-zinc-500 font-semibold">
-                  {isAr ? "قيمة الشحن" : "Valeur Chargement"}
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="text-end">
+                <p className="text-[10px] text-sky-100/80 font-semibold">
+                  {isAr ? "قيمة الشحن" : "Valeur"}
                 </p>
-                <p className="text-xs font-extrabold font-mono text-amber-800">
+                <p className="text-xs font-extrabold font-mono text-amber-300">
                   {formatAmount(chargementValue)}
                 </p>
               </div>
               <Button
                 type="button"
                 onClick={handleSaveChargement}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px] h-8 px-2.5 rounded-xl flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>
@@ -201,8 +191,8 @@ export default function InventoryMorningPage() {
                       ? "تم الاعتماد"
                       : "Validé"
                     : isAr
-                    ? "اعتماد شحن الشاحنة"
-                    : "Valider Chargement"}
+                    ? "اعتماد"
+                    : "Valider"}
                 </span>
               </Button>
             </div>

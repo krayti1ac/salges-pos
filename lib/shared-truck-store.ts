@@ -10,6 +10,7 @@ import {
 import { getAuthenticatedSellerSession } from '@/lib/auth/seller-session'
 import type { TruckInventoryItem } from '@/lib/types/inventory'
 import type { Client, PaymentMethod } from '@/lib/types/sales'
+import { posSyncOperationToSupabase } from '@/lib/supabase/pos-sync'
 
 export const TRUCK_INVENTORY_FILE = 'shared-truck-inventory.json'
 export const POS_SALES_FILE = 'shared-pos-sales.json'
@@ -48,7 +49,22 @@ export interface SharedTruckInventoryStore {
 
 export interface PosOperationRecord {
   id: string
-  opType: 'EXPENSE' | 'RETURN' | 'EXCHANGE' | 'QUITTANCE' | 'TRANSFER' | 'CHARGEMENT' | 'DECHARGEMENT' | 'CLOTURE_Z'
+  opType:
+    | 'EXPENSE'
+    | 'RETURN'
+    | 'EXCHANGE'
+    | 'QUITTANCE'
+    | 'TRANSFER'
+    | 'CHARGEMENT'
+    | 'DECHARGEMENT'
+    | 'CLOTURE_Z'
+    | 'PRE_ORDER'
+    | 'LOADING_REQUEST'
+    | 'CRATES'
+    | 'ODOMETER'
+    | 'SALE_CANCEL'
+    | 'MDF_PANNE'
+    | 'MDF_AUDIT'
   sellerCode: string
   sellerId?: string
   sellerName?: string
@@ -843,6 +859,9 @@ export async function appendSharedPosOperation(op: PosOperationRecord): Promise<
       const filtered = list.filter((e) => e.id !== op.id)
       return [op, ...filtered].slice(0, 2000)
     })
+
+    // Mirror directly to Supabase pos_field_operations + normalized relational tables
+    await posSyncOperationToSupabase(op as unknown as Record<string, unknown>).catch(() => null)
 
     if (!hasSharedRootOnDisk()) {
       const remote = getRemoteDesktopBridgeUrl()

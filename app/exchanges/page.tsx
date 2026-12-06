@@ -12,6 +12,7 @@ import {
   History,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -109,6 +110,7 @@ export default function ExchangesPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [viewMode, toggleViewMode] = useViewMode("exchanges", "cards");
 
   const [clientId, setClientId] = useState("");
   const [returnedProductId, setReturnedProductId] = useState("");
@@ -481,7 +483,9 @@ export default function ExchangesPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-100">
-      <PdaHeader />
+      <PdaHeader
+        actions={<ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />}
+      />
 
       <main className="flex-1 overflow-auto p-3.5">
         <div className="mx-auto max-w-lg space-y-4">
@@ -817,40 +821,78 @@ export default function ExchangesPage() {
                       : "Historique Change du Jour"}
                   </h2>
                 </div>
-                <span className="text-xs font-mono font-bold text-rose-700">
-                  {formatAmount(consumedTodayDH)} DH
-                </span>
+                <div className="flex items-center gap-2">
+                  <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} variant="inline" />
+                  <span className="text-xs font-mono font-bold text-rose-700">
+                    {formatAmount(consumedTodayDH)} DH
+                  </span>
+                </div>
               </div>
 
-              <div className="divide-y divide-zinc-100 max-h-60 overflow-y-auto">
-                {todayLogs.map((log) => (
-                  <div
-                    key={log.id}
-                    className="py-2 flex items-center justify-between text-xs"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="font-bold text-zinc-800 truncate">
-                        {log.clientName}{" "}
-                        <span className="font-mono text-zinc-400">
-                          (#{log.clientCode})
+              {viewMode === "table" ? (
+                <div className="overflow-x-auto max-h-60 rounded-xl border border-zinc-200">
+                  <table className="w-full min-w-0 border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-zinc-50 border-b border-zinc-200">
+                        <th className="px-2 py-1.5 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
+                        <th className="px-2 py-1.5 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المنتج" : "Produit"}</th>
+                        <th className="px-1.5 py-1.5 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الكمية" : "Qté"}</th>
+                        <th className="px-2 py-1.5 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "القيمة" : "Val."}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {todayLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-rose-50/40">
+                          <td className="px-2 py-1.5 max-w-[110px]">
+                            <p className="font-bold text-zinc-800 truncate">{log.clientName}</p>
+                            <p className="text-[10px] font-mono text-zinc-400">#{log.clientCode}</p>
+                          </td>
+                          <td className="px-2 py-1.5 max-w-[120px]">
+                            <p className="truncate text-zinc-700 font-medium">{log.returnedName}</p>
+                            <p className="text-[10px] text-rose-600 truncate">{log.reason}</p>
+                          </td>
+                          <td className="px-1.5 py-1.5 text-center font-mono font-bold text-zinc-800 whitespace-nowrap">
+                            {log.returnedQty}
+                          </td>
+                          <td className="px-2 py-1.5 text-end font-mono font-bold text-rose-700 whitespace-nowrap">
+                            {formatAmount(log.valueDH)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="divide-y divide-zinc-100 max-h-60 overflow-y-auto">
+                  {todayLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="py-2 flex items-center justify-between text-xs"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <p className="font-bold text-zinc-800 truncate">
+                          {log.clientName}{" "}
+                          <span className="font-mono text-zinc-400">
+                            (#{log.clientCode})
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-zinc-600 truncate">
+                          {log.returnedName} × {log.returnedQty} —{" "}
+                          <span className="text-rose-600 font-medium">
+                            {log.reason}
+                          </span>
+                          {log.dlcDate ? ` (DLC: ${log.dlcDate})` : ""}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0 font-mono">
+                        <span className="font-bold text-rose-700">
+                          {formatAmount(log.valueDH)} DH
                         </span>
-                      </p>
-                      <p className="text-[11px] text-zinc-600 truncate">
-                        {log.returnedName} × {log.returnedQty} —{" "}
-                        <span className="text-rose-600 font-medium">
-                          {log.reason}
-                        </span>
-                        {log.dlcDate ? ` (DLC: ${log.dlcDate})` : ""}
-                      </p>
+                      </div>
                     </div>
-                    <div className="text-right shrink-0 font-mono">
-                      <span className="font-bold text-rose-700">
-                        {formatAmount(log.valueDH)} DH
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { MapPin, RefreshCw, Save, Calendar, Plus, Users } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getClientsByAgency } from "@/lib/actions/clients";
@@ -53,6 +54,7 @@ export default function SectorsPage() {
   const [clientCounts, setClientCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [viewMode, toggleViewMode] = useViewMode("sectors", "cards");
 
   const ownerCode = seller?.seller_code || "";
 
@@ -160,15 +162,18 @@ export default function SectorsPage() {
         backHref="/"
         maxWidthClass="max-w-md"
         actions={
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className={POS_HEADER_ICON_BTN_CLASS}
-            title={isAr ? "تحديث" : "Actualiser"}
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
+          <>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+              className={POS_HEADER_ICON_BTN_CLASS}
+              title={isAr ? "تحديث" : "Actualiser"}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </>
         }
       />
       <main
@@ -194,6 +199,67 @@ export default function SectorsPage() {
               <p className="py-10 text-center text-sm text-zinc-500">
                 {isAr ? "لا يوجد سكتور لهذا المستخدم" : "Aucun secteur pour cet utilisateur"}
               </p>
+            ) : viewMode === "table" ? (
+              <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-2xs overflow-x-auto">
+                <table className="w-full min-w-0 border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-zinc-50 dark:bg-zinc-800/70 border-b border-zinc-200 dark:border-zinc-700">
+                      <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">
+                        {isAr ? "السكتور" : "Secteur"}
+                      </th>
+                      <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase whitespace-nowrap">
+                        {isAr ? "زبناء" : "Cli."}
+                      </th>
+                      <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">
+                        {isAr ? "أيام الزيارة" : "Jours"}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    {rows.map((r, index) => {
+                      const count = clientCounts[norm(r.secteur)] || 0;
+                      return (
+                        <tr key={index}>
+                          <td className="px-2 py-2 min-w-[110px]">
+                            <input
+                              type="text"
+                              value={r.secteur}
+                              onChange={(e) => setName(index, e.target.value)}
+                              placeholder={isAr ? "اسم السكتور" : "Nom"}
+                              className="w-full rounded-md border border-zinc-200 px-1.5 py-1 text-xs font-bold text-zinc-800 outline-none focus:border-[#0059b3]"
+                            />
+                          </td>
+                          <td className="px-1.5 py-2 text-center font-mono font-bold text-sky-700 whitespace-nowrap">
+                            {count}
+                          </td>
+                          <td className="px-1.5 py-2">
+                            <div className="flex flex-wrap gap-1 justify-center">
+                              {WEEK_DAYS.map((d) => {
+                                const active = r[d.key];
+                                return (
+                                  <button
+                                    key={d.key}
+                                    type="button"
+                                    onClick={() => toggleDay(index, d.key)}
+                                    className={`rounded border px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
+                                      active
+                                        ? "border-emerald-600 bg-emerald-600 text-white"
+                                        : "border-zinc-300 bg-white text-zinc-500"
+                                    }`}
+                                    title={isAr ? d.ar : d.fr}
+                                  >
+                                    {(isAr ? d.ar.replace(/^ال/, "") : d.fr).slice(0, 3)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               rows.map((r, index) => {
                 const count = clientCounts[norm(r.secteur)] || 0;

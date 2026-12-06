@@ -7,6 +7,7 @@ import {
   updateJsonAtomically,
 } from '@/lib/shared-paths'
 import { normalizeCanonicalClientRecord } from '@/lib/canonical-client-normalizer'
+import { posSyncClientToSupabase } from '@/lib/supabase/pos-sync'
 
 function getClientFilePaths() {
   return getCandidateFilePaths('shared-clients-data.json', 'lib/data/ms_access_clients.json')
@@ -117,6 +118,47 @@ export async function POST(req: Request) {
 
       return [...preservedFromServer, ...mergedIncoming]
     })
+
+    // Mirror newly created or small updated client batches directly to Supabase
+    const toMirror: Record<string, any>[] = []
+    if (newClient && newClient.id) {
+      toMirror.push(normalizeCanonicalClientRecord(newClient))
+    } else if (Array.isArray(clients) && clients.length > 0 && clients.length <= 25) {
+      for (const c of clients) {
+        if (c && c.id) toMirror.push(normalizeCanonicalClientRecord(c))
+      }
+    }
+    if (toMirror.length > 0) {
+      await Promise.allSettled(
+        toMirror.map((c) =>
+          posSyncClientToSupabase({
+            ext_id: String(c.id),
+            code: c.code ? String(c.code) : String(c.id),
+            name: c.name || c.nomClient || c.societe || 'Client',
+            phone: c.phone || c.tel || null,
+            address: c.address || c.adresse || null,
+            sector: c.sectorName || c.secteur || c.sector || null,
+            ice: c.ice || null,
+            email: c.email || null,
+            prix_type: c.prix_type || c.prixType || 'DETAIL',
+            qr_code: c.qr_code || c.qrCode || null,
+            type: c.type || c.typeClient || 'PROSPECT',
+            balance: Number(c.balance ?? c.soldeActuel ?? c.solde ?? 0),
+            casiers_balance: Number(c.casiers_balance ?? c.soldeCasiers ?? 0),
+            is_active: c.is_active !== false,
+            shop_status: c.shop_status || c.statutMagasin || 'OPEN',
+            closed_reason: c.closed_reason || c.raisonFermeture || null,
+            latitude: typeof c.latitude === 'number' ? c.latitude : null,
+            longitude: typeof c.longitude === 'number' ? c.longitude : null,
+            visit_frequency: c.visit_frequency || c.visitFrequency || null,
+            visit_days: Array.isArray(c.visit_days) ? c.visit_days : null,
+            notes: c.notes || null,
+            vendeur_code: c.vendeur_code || c.vendeurCode || auth.session.seller.seller_code || null,
+            agency_code: c.agency_code || c.agencyCode || auth.session.agency?.code || auth.session.seller.agency_id || null,
+          })
+        )
+      )
+    }
 
     return NextResponse.json({ success: true, count: updated.length })
   } catch (err: any) {

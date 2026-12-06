@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
-import { getSalesHistory } from "@/lib/actions/sales";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
+import { cancelPosSale, getSalesHistory } from "@/lib/actions/sales";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getAllSyncQueueItems } from "@/lib/offline/db";
@@ -87,6 +88,7 @@ export default function SalesHistoryPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [paymentFilter, setPaymentFilter] = useState<"ALL" | "ESPECE" | "CREDIT" | "CHEQ/EFF">("ALL");
   const [selectedSale, setSelectedSale] = useState<HistorySale | null>(null);
+  const [viewMode, toggleViewMode] = useViewMode("sales_history", "cards");
 
   // Cancellation state protected by Supervisor PIN
   const [cancelledMap, setCancelledMap] = useState<Record<string, { reason: string; date: string }>>({});
@@ -166,8 +168,8 @@ export default function SalesHistoryPage() {
       const cancelInfo = cancelledMap[s.id] || cancelledMap[s.invoice_number];
       map.set(s.id, {
         ...s,
-        cancelled: Boolean(cancelInfo),
-        cancel_reason: cancelInfo?.reason,
+        cancelled: Boolean(s.cancelled || cancelInfo),
+        cancel_reason: s.cancel_reason || cancelInfo?.reason,
       });
     });
 
@@ -340,6 +342,14 @@ export default function SalesHistoryPage() {
       // ignore
     }
 
+    void cancelPosSale({
+      saleId: selectedSale.id,
+      invoiceNumber: selectedSale.invoice_number,
+      reason: cancelReason.trim(),
+      clientCode: selectedSale.client?.code,
+      amount: selectedSale.total,
+    }).catch(() => {});
+
     fetch("/api/telegram/alert", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -373,14 +383,17 @@ export default function SalesHistoryPage() {
       <PdaHeader
         subtitle={`${filteredSales.length} ${isAr ? "فاتورة" : "factures"}`}
         actions={
-          <button
-            type="button"
-            onClick={loadSales}
-            className={POS_HEADER_ICON_BTN_CLASS}
-            title={isAr ? "تحديث" : "Actualiser"}
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
+          <>
+            <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+            <button
+              type="button"
+              onClick={loadSales}
+              className={POS_HEADER_ICON_BTN_CLASS}
+              title={isAr ? "تحديث" : "Actualiser"}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </>
         }
       />
       <main className="flex-1 p-3.5 pb-16">
@@ -461,6 +474,65 @@ export default function SalesHistoryPage() {
           ) : filteredSales.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
               {isAr ? "لا توجد فواتير مطابقة" : "Aucune vente trouvée"}
+            </div>
+          ) : viewMode === "table" ? (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+              <table className="w-full min-w-0 border-collapse text-xs">
+                <thead>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">BL</th>
+                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
+                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الدفع" : "Mode"}</th>
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الإجمالي" : "Total"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {filteredSales.map((sale) => {
+                    const pm = (sale.payment_method || "ESPECE").toUpperCase();
+                    return (
+                      <tr
+                        key={sale.id}
+                        onClick={() => {
+                          setSelectedSale(sale);
+                          setShowCancelPrompt(false);
+                        }}
+                        className={`cursor-pointer hover:bg-sky-50/40 ${sale.cancelled ? "bg-red-50/40 opacity-75" : ""}`}
+                      >
+                        <td className="px-2 py-2 font-mono font-bold text-sky-700 whitespace-nowrap">
+                          {sale.invoice_number}
+                          <span className="block text-[10px] text-zinc-400 font-normal">{formatDate(sale.created_at)}</span>
+                        </td>
+                        <td className="px-2 py-2 max-w-[130px]">
+                          <p className="font-bold text-zinc-900 truncate">{sale.client?.name || "---"}</p>
+                          <p className="text-[10px] font-mono text-zinc-400">#{sale.client?.code || "---"}</p>
+                        </td>
+                        <td className="px-1.5 py-2 text-center whitespace-nowrap">
+                          {sale.cancelled ? (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white">
+                              {isAr ? "ملغاة" : "ANNULÉ"}
+                            </span>
+                          ) : (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                pm === "CREDIT"
+                                  ? "bg-purple-100 text-purple-800"
+                                  : pm.includes("CHEQ")
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-emerald-100 text-emerald-800"
+                              }`}
+                            >
+                              {pm}
+                            </span>
+                          )}
+                        </td>
+                        <td className={`px-2 py-2 text-end font-mono font-extrabold whitespace-nowrap ${sale.cancelled ? "line-through text-red-500" : "text-zinc-900"}`}>
+                          {formatAmount(sale.total)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="space-y-2.5">

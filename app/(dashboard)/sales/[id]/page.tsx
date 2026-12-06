@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { use, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Printer } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
@@ -46,7 +46,8 @@ interface SaleRow {
   }[] | null;
 }
 
-export default function SaleDetailPage({ params }: { params: { id: string } }) {
+export default function SaleDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const [sale, setSale] = useState<SaleDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -73,7 +74,7 @@ export default function SaleDetailPage({ params }: { params: { id: string } }) {
             products:product_id (name)
           )
         `)
-        .eq("id", params.id)
+        .eq("id", id)
         .single();
 
       if (error) throw error;
@@ -92,7 +93,7 @@ export default function SaleDetailPage({ params }: { params: { id: string } }) {
     } finally {
       setLoading(false);
     }
-  }, [params.id]);
+  }, [id]);
 
   useEffect(() => {
      
