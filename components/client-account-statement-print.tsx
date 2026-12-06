@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Printer } from "lucide-react";
 import { formatAmount, formatPhone } from "@/lib/utils";
 
 export interface ClientForPrint {
@@ -143,9 +144,10 @@ export default function AccountStatementPrint({ data }: AccountStatementPrintPro
       <div className="flex justify-end mb-4">
         <button
           onClick={printStatement}
-          className="rounded bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+          className="rounded bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 inline-flex items-center gap-1.5"
         >
-          طباعة كشف الحساب
+          <Printer className="h-4 w-4 shrink-0" />
+          <span>طباعة كشف الحساب</span>
         </button>
       </div>
 

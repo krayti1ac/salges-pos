@@ -2099,7 +2099,7 @@ function VenteClientInner() {
       setShowSupervisorModal(true);
       toast.error(
         isAr
-          ? "البيع بالدين محظور لهذا الزبون (تجاوز السقف أو كاش فقط) — يستوجب إذن المشرف!"
+          ? "البيع بالكريدي محظور لهذا الزبون (تجاوز السقف أو كاش فقط) — يستوجب إذن المشرف!"
           : "Vente à crédit bloquée (plafond dépassé ou client comptant) — code superviseur requis !"
       );
       return;
@@ -2901,7 +2901,7 @@ function VenteClientInner() {
                                     {c.is_credit_blocked && (
                                       <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
                                         <Lock className="h-2.5 w-2.5" />
-                                        {isAr ? "دين محظور" : "Bloqué"}
+                                        {isAr ? "كريدي محظور" : "Bloqué"}
                                       </span>
                                     )}
                                     {c.balance > 0 ? (
@@ -2913,7 +2913,7 @@ function VenteClientInner() {
                                         }`}
                                       >
                                         <ShieldAlert className="h-2.5 w-2.5" />
-                                        {isAr ? `دين: ${fmt(c.balance)} DH` : `Solde: ${fmt(c.balance)} DH`}
+                                        {isAr ? `كريدي: ${fmt(c.balance)} DH` : `Solde: ${fmt(c.balance)} DH`}
                                       </span>
                                     ) : (
                                       <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -3316,7 +3316,7 @@ function VenteClientInner() {
                 <div className="flex items-center gap-2">
                   <KeyRound className="h-4 w-4 text-emerald-600 shrink-0" />
                   <span className="font-bold">
-                    {isAr ? "تم فك حظر الدين استثنائياً بإذن المشرف ✓" : "Déblocage exceptionnel validé par Superviseur ✓"}
+                    {isAr ? "تم فك حظر الكريدي استثنائياً بإذن المشرف ✓" : "Déblocage exceptionnel validé par Superviseur ✓"}
                   </span>
                 </div>
                 <button
@@ -3356,14 +3356,14 @@ function VenteClientInner() {
                     {creditEvaluation.isBlocked
                       ? (isAr ? "تنبيه تجاوز السقف / الحظر:" : "Alerte Dépassement Plafond :")
                       : client.balance > 0
-                      ? (isAr ? "تنبيه: الزبون عليه دين سابق!" : "Attention: Client avec solde impayé!")
-                      : (isAr ? "بيع بالدين (كريدي)" : "Vente à Crédit")}
+                      ? (isAr ? "تنبيه: الزبون عليه كريدي سابق!" : "Attention: Client avec solde impayé!")
+                      : (isAr ? "بيع بالكريدي" : "Vente à Crédit")}
                   </p>
                   <p className="mt-0.5 text-[11px] opacity-90 leading-relaxed">
                     {isAr
                       ? `الرصيد السابق: ${fmt(client.balance)} DH — سقف الائتمان: ${
                           client.credit_limit ? `${fmt(client.credit_limit)} DH` : "غير محدد"
-                        } — إجمالي الدين سيصبح: ${fmt(client.balance + netInvoiceTotal)} DH.`
+                        } — إجمالي الكريدي سيصبح: ${fmt(client.balance + netInvoiceTotal)} DH.`
                       : `Solde actuel: ${fmt(client.balance)} DH — Plafond: ${
                           client.credit_limit ? `${fmt(client.credit_limit)} DH` : "Non défini"
                         } — Nouveau solde: ${fmt(client.balance + netInvoiceTotal)} DH.`}
@@ -3469,7 +3469,7 @@ function VenteClientInner() {
 
                 {parseFloat(cashGiven) > 0 && parseFloat(cashGiven) < netInvoiceTotal && (
                   <div className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900 flex items-center justify-between font-mono">
-                    <span>{isAr ? "باقي مسجل كدين:" : "Reste dû (Crédit) :"}</span>
+                    <span>{isAr ? "باقي مسجل ككريدي:" : "Reste dû (Crédit) :"}</span>
                     <span className="font-bold text-rose-600">{fmt(netInvoiceTotal - parseFloat(cashGiven))} DH</span>
                   </div>
                 )}
@@ -3761,7 +3761,7 @@ function VenteClientInner() {
             setShowSupervisorModal(false);
             toast.success(
               isAr
-                ? "تم فك حظر الدين استثنائياً بإذن المشرف ✓"
+                ? "تم فك حظر الكريدي استثنائياً بإذن المشرف ✓"
                 : "Crédit débloqué exceptionnellement ✓"
             );
           }}
@@ -4816,7 +4816,7 @@ function VenteClientInner() {
             setShowSupervisorModal(false);
             toast.success(
               isAr
-                ? "تم فك حظر الدين استثنائياً بإذن المشرف ✓"
+                ? "تم فك حظر الكريدي استثنائياً بإذن المشرف ✓"
                 : "Crédit débloqué exceptionnellement ✓"
             );
           }}

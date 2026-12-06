@@ -50,7 +50,7 @@ export default function SupervisorOverrideModal({
             </div>
             <div>
               <DialogTitle className="text-base font-bold text-white">
-                {isAr ? "🛑 تنبيه ائتماني: حظر البيع بالدين" : "🛑 Alerte Crédit : Vente Bloquée"}
+                {isAr ? "🛑 تنبيه ائتماني: حظر البيع بالكريدي" : "🛑 Alerte Crédit : Vente Bloquée"}
               </DialogTitle>
               <p className="text-xs text-white/80 mt-0.5 truncate max-w-[280px]">
                 {clientName}
@@ -107,7 +107,7 @@ export default function SupervisorOverrideModal({
             </div>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
               {isAr
-                ? "لإتمام هذه العملية بالدين بتفويض خاص، اتصل بالمشرف أو أدخل الرمز السري للمستودع:"
+                ? "لإتمام هذه العملية بالكريدي بتفويض خاص، اتصل بالمشرف أو أدخل الرمز السري للمستودع:"
                 : "Pour valider cette vente à crédit à titre exceptionnel, saisissez le code PIN superviseur :"}
             </p>
 

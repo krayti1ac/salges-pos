@@ -196,7 +196,7 @@ export default function CaisseTreasuryPage() {
             className="w-full rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white font-bold py-2.5 px-3 text-xs flex items-center justify-center gap-2 shadow-xs"
           >
             <Wallet className="h-4 w-4" />
-            <span>{isAr ? "فتح شاشة تحصيل الديون (قائمة الزبناء)" : "Ouvrir Recouvrement des Dettes"}</span>
+            <span>{isAr ? "فتح شاشة تحصيل الكريدي (قائمة الزبناء)" : "Ouvrir Recouvrement des Crédits"}</span>
           </Link>
 
           {/* Recent Quittances */}

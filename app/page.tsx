@@ -84,7 +84,7 @@ const menuItems: MenuItem[] = [
   { arLabel: "السكتور وأيام الزيارة", frLabel: "Secteurs & Jours de visite", href: "/sectors", icon: MapPin, variant: "tealStock", section: "clients", colSpan: 2 },
 
   // Section: الصندوق والتحصيل
-  { arLabel: "تحصيل الديون", frLabel: "Recouvrement Dettes", href: "/caisse/collection", icon: CreditCard, variant: "skyBlueClient", section: "caisse" },
+  { arLabel: "تحصيل الكريدي", frLabel: "Recouvrement Crédits", href: "/caisse/collection", icon: CreditCard, variant: "skyBlueClient", section: "caisse" },
   { arLabel: "الخزينة المالية", frLabel: "Trésorerie & Caisse", href: "/caisse", icon: Wallet, variant: "tealStock", section: "caisse" },
 
   // Section: الستوك والجرد

@@ -303,7 +303,7 @@ export default function DebtCollectionPage() {
                   <div className="grid grid-cols-3 gap-2 text-center font-mono">
                     <div className="rounded-lg bg-white dark:bg-zinc-900 p-2 border border-zinc-200/80 dark:border-zinc-800">
                       <span className="text-[10px] font-sans text-zinc-400 block">
-                        {isAr ? "مبلغ الدين" : "Ancien Solde"}
+                        {isAr ? "مبلغ الكريدي" : "Ancien Solde"}
                       </span>
                       <span className="text-sm font-black text-rose-700 dark:text-rose-400">
                         {formatAmount(previousBalance)}
@@ -482,10 +482,10 @@ export default function DebtCollectionPage() {
         /* ==================== SCREEN A: DEBTORS LIST ==================== */
         <>
           <PdaHeader
-            title={isAr ? "تحصيل الديون" : "Recouvrement des Dettes"}
+            title={isAr ? "تحصيل الكريدي" : "Recouvrement des Crédits"}
             subtitle={
               isAr
-                ? `${debtorsCount} زبون مدين • ${formatAmount(totalDebtAmount)} DH`
+                ? `${debtorsCount} زبون عليه كريدي • ${formatAmount(totalDebtAmount)} DH`
                 : `${debtorsCount} débiteurs • ${formatAmount(totalDebtAmount)} DH`
             }
             code="REC"
@@ -513,7 +513,7 @@ export default function DebtCollectionPage() {
               <div className="rounded-2xl bg-gradient-to-r from-[#0059b3] to-[#0073e6] text-white p-3.5 shadow-sm flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[11px] text-sky-100 font-bold">
-                    {isAr ? "إجمالي الديون المستحقة" : "Total Créances Clients"}
+                    {isAr ? "إجمالي الكريدي المستحق" : "Total Créances Clients"}
                   </p>
                   <p className="text-xl font-black font-mono mt-0.5">
                     {formatAmount(totalDebtAmount)} DH
@@ -522,7 +522,7 @@ export default function DebtCollectionPage() {
                 <div className="text-end">
                   <span className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1 text-xs font-extrabold">
                     <Wallet className="h-3.5 w-3.5" />
-                    {debtorsCount} {isAr ? "مدين" : "débiteurs"}
+                    {debtorsCount} {isAr ? "كريدي" : "débiteurs"}
                   </span>
                 </div>
               </div>
@@ -553,7 +553,7 @@ export default function DebtCollectionPage() {
                         : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
                     }`}
                   >
-                    {isAr ? `المدينون فقط (${debtorsCount})` : `Débiteurs (${debtorsCount})`}
+                    {isAr ? `أصحاب الكريدي فقط (${debtorsCount})` : `Débiteurs (${debtorsCount})`}
                   </button>
                   <button
                     type="button"
@@ -572,13 +572,13 @@ export default function DebtCollectionPage() {
               {/* Clients Debt List or Table */}
               {loadingClients ? (
                 <div className="py-12 text-center text-xs text-zinc-500">
-                  {isAr ? "جاري تحميل قائمة الديون..." : "Chargement des créances..."}
+                  {isAr ? "جاري تحميل قائمة الكريدي..." : "Chargement des créances..."}
                 </div>
               ) : filteredClients.length === 0 ? (
                 <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-500">
                   {debtorsOnly
                     ? isAr
-                      ? "لا يوجد زبناء عليهم ديون حالياً"
+                      ? "لا يوجد زبناء عليهم كريدي حالياً"
                       : "Aucun client débiteur actuellement"
                     : isAr
                     ? "لا يوجد زبناء مطابقون للبحث"
@@ -593,7 +593,7 @@ export default function DebtCollectionPage() {
                           {isAr ? "الزبون" : "Client"}
                         </th>
                         <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase whitespace-nowrap">
-                          {isAr ? "مبلغ الدين" : "Solde"}
+                          {isAr ? "مبلغ الكريدي" : "Solde"}
                         </th>
                       </tr>
                     </thead>
@@ -669,7 +669,7 @@ export default function DebtCollectionPage() {
                         <div className="flex items-center gap-2 shrink-0">
                           <div className="text-end">
                             <span className="block text-[10px] text-zinc-400 font-bold">
-                              {isAr ? "الدين" : "Dette"}
+                              {isAr ? "الكريدي" : "Crédit"}
                             </span>
                             <span
                               className={`font-mono font-black text-sm ${

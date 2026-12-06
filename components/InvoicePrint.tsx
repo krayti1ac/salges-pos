@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Printer } from "lucide-react";
 import { formatAmount } from "@/lib/utils";
 
 export interface InvoiceItem {
@@ -129,9 +130,10 @@ export default function InvoicePrint({ data }: InvoicePrintProps) {
       <div className="flex justify-end mb-4">
         <button
           onClick={printReceipt}
-          className="btn-pda px-4 py-2 text-sm font-medium"
+          className="btn-pda px-4 py-2 text-sm font-medium inline-flex items-center gap-1.5"
         >
-          طباعة
+          <Printer className="h-4 w-4 shrink-0" />
+          <span>طباعة</span>
         </button>
       </div>
 

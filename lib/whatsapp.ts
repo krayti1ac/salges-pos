@@ -97,7 +97,7 @@ export function buildInvoiceWhatsAppMessage(invoice: Invoice, isAr: boolean = fa
       invoice.payment_method === "ESPECE"
         ? "نقداً (Espèce)"
         : invoice.payment_method === "CREDIT"
-        ? "دين آجل (Crédit)"
+        ? "كريدي (Crédit)"
         : "شيك / كمبيالة"
     }\n`
     msg += `💵 *المبلغ المسدد:* ${invoice.reg_amount.toFixed(2)} DH\n`

@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import {
   Search,
   Receipt,
+  Printer,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
@@ -393,7 +394,8 @@ export default function InventoryCurrentPage() {
                 onClick={handlePrintWindow}
                 className="flex flex-1 items-center justify-center gap-1 rounded bg-zinc-800 px-3 py-2 text-xs font-bold text-white hover:bg-zinc-900 cursor-pointer"
               >
-                <span>🖨️</span> 58mm
+                <Printer className="h-4 w-4 shrink-0" />
+                <span>58mm</span>
               </button>
               <button
                 type="button"

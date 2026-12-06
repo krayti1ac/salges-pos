@@ -553,7 +553,7 @@ export default function SummaryPage() {
                     color="blue"
                   />
                   <StatCard
-                    label={isAr ? "الآجل والديون" : "Crédits Accordés"}
+                    label={isAr ? "الآجل والكريدي" : "Crédits Accordés"}
                     value={formatAmount(summary.creditsGranted)}
                     color="purple"
                   />
@@ -563,7 +563,7 @@ export default function SummaryPage() {
                     color="red"
                   />
                   <StatCard
-                    label={isAr ? "تحصيل ديون قديمة" : "Recouvrement Crédits"}
+                    label={isAr ? "تحصيل كريدي قديم" : "Recouvrement Crédits"}
                     value={formatAmount(summary.recouvrementsTotal)}
                     color="green"
                   />

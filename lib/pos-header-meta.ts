@@ -31,7 +31,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
     return {
       code: "HIST",
       title: isAr ? "سجل الفواتير ونسخ الوصولات" : "Rapport BLs & Duplicata",
-      subtitle: isAr ? "مراجعة المبيعات وإعادة الطباعة" : "Historique des ventes & impression",
+      subtitle: isAr ? "سجل المبيعات وإعادة الطباعة" : "Historique des ventes & impression",
     };
   }
 
@@ -46,7 +46,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/orders/history") {
     return {
       code: "R-CMD",
-      title: isAr ? "مراجعة الطلبيات" : "Revue des Commandes",
+      title: isAr ? "سجل الطلبيات" : "Revue des Commandes",
       subtitle: isAr ? "تتبع وحالة الطلبيات" : "Suivi & états des commandes",
     };
   }
@@ -102,8 +102,8 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/caisse/collection") {
     return {
       code: "REC",
-      title: isAr ? "تحصيل الديون" : "Recouvrement des Dettes",
-      subtitle: isAr ? "قائمة الزبناء المدينين وتحصيل الدفعات" : "Liste des créances & encaissements",
+      title: isAr ? "تحصيل الكريدي" : "Recouvrement des Crédits",
+      subtitle: isAr ? "قائمة زبناء الكريدي وتحصيل الدفعات" : "Liste des créances & encaissements",
     };
   }
 
@@ -190,7 +190,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/returns/history") {
     return {
       code: "H-AVR",
-      title: isAr ? "مراجعة الإرجاعات" : "Revue des Retours",
+      title: isAr ? "سجل الإرجاعات" : "Revue des Retours",
       subtitle: isAr ? "سجل ومراقبة المرتجعات" : "Historique & contrôle des avoirs",
     };
   }
@@ -238,7 +238,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/sales") {
     return {
       code: "VENTES",
-      title: isAr ? "مراجعة المبيعات" : "Revue des Ventes",
+      title: isAr ? "سجل المبيعات" : "Revue des Ventes",
       subtitle: isAr ? "بحث وتصفية الفواتير" : "Recherche & filtrage des factures",
     };
   }
