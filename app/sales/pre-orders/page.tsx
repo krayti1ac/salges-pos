@@ -7,10 +7,7 @@ import {
   UserPlus,
   Search,
   X,
-  Truck,
-  Sparkles,
   FileCheck2,
-  Send,
   ClipboardList,
   ArrowRightCircle,
 } from "lucide-react";
@@ -20,7 +17,7 @@ import { useLanguage } from "@/lib/context/LanguageContext";
 import { useSeller } from "@/lib/context/SellerContext";
 import { createPreOrder, getPreOrders } from "@/lib/actions/operations";
 import { getClientsByAgency, createQuickClient } from "@/lib/actions/clients";
-import { getProductsForSelect, getTruckInventory } from "@/lib/actions/inventory";
+import { getProductsForSelect } from "@/lib/actions/inventory";
 import { toast } from "sonner";
 import { formatAmount } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -83,7 +80,7 @@ export default function PreOrdersPage() {
   const { seller, agency, isAuthenticated } = useSeller();
   const isAr = language === "ar";
 
-  const [activeTab, setActiveTab] = useState<"new" | "list" | "jplus1">("new");
+  const [activeTab, setActiveTab] = useState<"new" | "list">("new");
   const [viewMode, toggleViewMode] = useViewMode("pre_orders", "cards");
   const [showClientModal, setShowClientModal] = useState(false);
   const [showProductModal, setShowProductModal] = useState(false);
@@ -91,7 +88,6 @@ export default function PreOrdersPage() {
 
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
-  const [truckStockMap, setTruckStockMap] = useState<Record<string, number>>({});
   const [savedPreOrders, setSavedPreOrders] = useState<SavedPreOrder[]>([]);
 
   const [loadingClients, setLoadingClients] = useState(false);
@@ -101,36 +97,6 @@ export default function PreOrdersPage() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [notes, setNotes] = useState("");
   const [productSearch, setProductSearch] = useState("");
-
-  // Phase 15: Demande de Chargement Camion J+1 State (productCode -> requested Casiers)
-  const [j1CasiersMap, setJ1CasiersMap] = useState<Record<string, number>>({});
-  const [sentJ1Requests, setSentJ1Requests] = useState<any[]>([]);
-
-  const loadSentJ1Requests = async () => {
-    try {
-      const res = await fetch("/api/sync-loading-requests", { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        const all = Array.isArray(json?.requests) ? json.requests : [];
-        const code = seller?.seller_code || "";
-        const filtered = code
-          ? all.filter((r: any) => !r.sellerCode || r.sellerCode === code)
-          : all;
-        setSentJ1Requests(filtered);
-      }
-    } catch {}
-  };
-
-  useEffect(() => {
-    void loadSentJ1Requests();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seller?.seller_code]);
-  const [sendingJ1, setSendingJ1] = useState(false);
-  const tomorrowStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split("T")[0];
-  }, []);
 
   const loadPreOrdersList = async () => {
     let localList: SavedPreOrder[] = [];
@@ -167,62 +133,12 @@ export default function PreOrdersPage() {
     getProductsForSelect()
       .then((p) => setProducts(p as ProductOption[]))
       .finally(() => setLoadingProducts(false));
-
-    if (seller?.id) {
-      getTruckInventory(seller.id)
-        .then((inv) => {
-          const map: Record<string, number> = {};
-          inv.forEach((it) => {
-            map[it.product.code] = it.stock;
-          });
-          setTruckStockMap(map);
-        })
-        .catch(() => {});
-    }
-  }, [seller?.id]);
+  }, []);
 
   const cartTotal = useMemo(
     () => cart.reduce((sum, line) => sum + line.total, 0),
     [cart]
   );
-
-  const j1Summary = useMemo(() => {
-    let totalCasiers = 0;
-    let totalValueDH = 0;
-    const lines: Array<{
-      productId: string;
-      code: string;
-      designation: string;
-      pu: number;
-      packagingQty: number;
-      casiers: number;
-      units: number;
-      totalValue: number;
-    }> = [];
-
-    products.forEach((p) => {
-      const cas = j1CasiersMap[p.code] || 0;
-      if (cas > 0) {
-        const pack = p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 1;
-        const totalUnits = cas * pack;
-        const val = totalUnits * p.pu;
-        totalCasiers += cas;
-        totalValueDH += val;
-        lines.push({
-          productId: p.id,
-          code: p.code,
-          designation: p.designation,
-          pu: p.pu,
-          packagingQty: pack,
-          casiers: cas,
-          units: totalUnits,
-          totalValue: val,
-        });
-      }
-    });
-
-    return { totalCasiers, totalValueDH, lines };
-  }, [products, j1CasiersMap]);
 
   if (!isAuthenticated) {
     return <div className="flex h-screen items-center justify-center" />;
@@ -387,114 +303,16 @@ export default function PreOrdersPage() {
     }
   };
 
-  // Phase 15: Smart Auto-Calculation for Tomorrow's Truck Loading (Demande J+1)
-  const handleAutoCalculateJ1 = () => {
-    // Aggregate quantities needed across pending pre-orders + standard target stock (e.g. 15 casiers for top items)
-    const preOrderNeedsByCode: Record<string, number> = {};
-    savedPreOrders
-      .filter((po) => po.status !== "CONVERTED")
-      .forEach((po) => {
-        po.items.forEach((it) => {
-          const prod = products.find(
-            (p) => p.id === it.productId || p.code === it.productCode
-          );
-          if (prod) {
-            preOrderNeedsByCode[prod.code] =
-              (preOrderNeedsByCode[prod.code] || 0) + (Number(it.quantity) || 0);
-          }
-        });
-      });
-
-    const nextMap: Record<string, number> = {};
-    products.slice(0, 15).forEach((p, idx) => {
-      const pack = p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 12;
-      const currentStock = truckStockMap[p.code] || 0;
-      const preOrderUnits = preOrderNeedsByCode[p.code] || 0;
-      // Target daily buffer: top 5 items get 12 casiers target, others 6 casiers
-      const targetUnits = (idx < 5 ? 12 : 6) * pack + preOrderUnits;
-      const neededUnits = Math.max(0, targetUnits - currentStock);
-      const neededCasiers = Math.ceil(neededUnits / pack);
-      if (neededCasiers > 0) {
-        nextMap[p.code] = neededCasiers;
-      }
-    });
-
-    setJ1CasiersMap(nextMap);
-    toast.success(
-      isAr
-        ? "تم احتساب واقتراح حمولة الغد (J+1) تلقائياً حسب الستوك المتبقي والطلبيات المسبقة ✨"
-        : "Proposition de chargement J+1 calculée automatiquement ✨"
-    );
-  };
-
-  const handleSendJ1ToDepot = async () => {
-    if (j1Summary.lines.length === 0) {
-      toast.error(
-        isAr
-          ? "يرجى تحديد عدد الصناديق المطلوبة أو الضغط على الاقتراح التلقائي أولاً"
-          : "Veuillez saisir les quantités J+1 d'abord"
-      );
-      return;
-    }
-
-    setSendingJ1(true);
-    try {
-      const requestItem = {
-        id: `J1-${seller?.seller_code || "VEND"}-${tomorrowStr}`,
-        sellerId: seller?.id || "",
-        sellerCode: seller?.seller_code || "105",
-        sellerName: seller?.full_name || "Vendeur",
-        agencyCode: agency?.code || "105",
-        agencyName: agency?.name || "Agence",
-        targetDate: tomorrowStr,
-        totalCasiers: j1Summary.totalCasiers,
-        totalValueDH: j1Summary.totalValueDH,
-        items: j1Summary.lines,
-        status: "EN_ATTENTE_MAGASINIER",
-        createdAt: new Date().toISOString(),
-      };
-
-      await fetch("/api/sync-loading-requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestItem }),
-      })
-        .then(() => loadSentJ1Requests())
-        .catch(() => {});
-
-      fetch("/api/telegram/alert", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: `🚛 Demande Chargement J+1 (${tomorrowStr}) — ${seller?.full_name || seller?.seller_code}`,
-          type: "DEMANDE_CHARGEMENT_J1",
-          severity: "info",
-          agency: agency?.name || agency?.code || "-",
-          user: seller?.full_name || seller?.seller_code || "-",
-          message: `Total Casiers demandés: ${j1Summary.totalCasiers} Casiers\nValeur estimée: ${j1Summary.totalValueDH.toFixed(2)} DH\nRéférences: ${j1Summary.lines.length} articles`,
-        }),
-      }).catch(() => {});
-
-      toast.success(
-        isAr
-          ? `تم إرسال طلبية شحن الغد (${j1Summary.totalCasiers} صندوق) إلى أمين المستودع بنجاح 🚛`
-          : `Demande de chargement J+1 (${j1Summary.totalCasiers} casiers) transmise au dépôt 🚛`
-      );
-    } finally {
-      setSendingJ1(false);
-    }
-  };
-
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
       <PdaHeader
         actions={
-          activeTab === "list" || activeTab === "jplus1" ? (
+          activeTab === "list" ? (
             <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
           ) : undefined
         }
         bottomBar={
-          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-3 gap-1.5">
+          <div className="max-w-lg mx-auto w-full px-3 py-1.5 grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => setActiveTab("new")}
@@ -505,7 +323,7 @@ export default function PreOrdersPage() {
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{isAr ? "طلبية زبون" : "Nouvelle"}</span>
+              <span>{isAr ? "طلبية زبون جديدة" : "Nouvelle commande client"}</span>
             </button>
 
             <button
@@ -519,21 +337,8 @@ export default function PreOrdersPage() {
             >
               <ClipboardList className="w-3.5 h-3.5" />
               <span>
-                {isAr ? "السجل" : "Carnet"} ({savedPreOrders.length})
+                {isAr ? "سجل طلبيات الزبناء" : "Carnet Clients"} ({savedPreOrders.length})
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("jplus1")}
-              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
-                activeTab === "jplus1"
-                  ? "bg-white text-indigo-700 shadow-2xs"
-                  : "text-sky-100 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <Truck className="w-3.5 h-3.5" />
-              <span>{isAr ? "حمولة الغد J+1" : "Camion J+1"}</span>
             </button>
           </div>
         }
@@ -811,243 +616,6 @@ export default function PreOrdersPage() {
                   </div>
                 ))
               )}
-            </div>
-          )}
-
-          {/* TAB 3: Phase 15 — Demande de Chargement Camion J+1 */}
-          {activeTab === "jplus1" && (
-            <div className="space-y-3">
-              <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-4 shadow-xs space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-xs font-extrabold text-indigo-950">
-                      {isAr
-                        ? `تحضير طلبية شحن الشاحنة للغد (${tomorrowStr})`
-                        : `Demande de Chargement J+1 (${tomorrowStr})`}
-                    </h2>
-                    <p className="text-[11px] text-zinc-600">
-                      {isAr
-                        ? "حدد عدد الصناديق (Casiers) المطلوب تحضيرها في المستودع لصباح الغد"
-                        : "Saisissez les casiers à préparer par le magasinier pour demain matin"}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleAutoCalculateJ1}
-                    className="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-xs cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>{isAr ? "اقتراح ذكي J+1" : "Calcul Auto J+1"}</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <div className="rounded-xl bg-white border border-indigo-100 p-2.5 text-center">
-                    <span className="text-[10px] text-zinc-500 font-bold block">
-                      {isAr ? "إجمالي الصناديق المطلوبة" : "Total Casiers Demandés"}
-                    </span>
-                    <span className="text-base font-extrabold font-mono text-indigo-700">
-                      {j1Summary.totalCasiers} {isAr ? "صندوق" : "Casiers"}
-                    </span>
-                  </div>
-                  <div className="rounded-xl bg-white border border-indigo-100 p-2.5 text-center">
-                    <span className="text-[10px] text-zinc-500 font-bold block">
-                      {isAr ? "القيمة التقديرية للحمولة" : "Valeur Chargement"}
-                    </span>
-                    <span className="text-base font-extrabold font-mono text-emerald-700">
-                      {formatAmount(j1Summary.totalValueDH)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {sentJ1Requests.length > 0 && (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-emerald-900">
-                      {isAr
-                        ? "تتبع طلبات الشحن المرسلة للمستودع"
-                        : "Statut des demandes envoyées au Dépôt"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void loadSentJ1Requests()}
-                      className="text-[11px] font-bold text-sky-700 hover:underline cursor-pointer"
-                    >
-                      {isAr ? "تحديث" : "Actualiser"}
-                    </button>
-                  </div>
-                  <div className="space-y-1.5">
-                    {sentJ1Requests.slice(0, 5).map((req) => (
-                      <div
-                        key={req.id}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-white border border-emerald-100 px-3 py-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-bold text-zinc-900 truncate">
-                            {req.targetDate} · {req.totalCasiers}{" "}
-                            {isAr ? "صندوق" : "casiers"} ({formatAmount(req.totalValueDH || 0)})
-                          </p>
-                          <p className="text-[10px] font-mono text-zinc-500">{req.id}</p>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                            req.status === "PREPAREE_DEPOT"
-                              ? "bg-sky-100 text-sky-800"
-                              : req.status === "CHARGEE"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : req.status === "REFUSEE"
-                                  ? "bg-rose-100 text-rose-800"
-                                  : "bg-amber-100 text-amber-800"
-                          }`}
-                        >
-                          {req.status}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Products Grid or Table for J+1 Casiers Input */}
-              {viewMode === "table" ? (
-                <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto max-h-[52vh]">
-                  <table className="w-full min-w-0 border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-zinc-50 border-b border-zinc-200 sticky top-0">
-                        <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المنتج" : "Produit"}</th>
-                        <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المتبقي" : "Reste"}</th>
-                        <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "صندوق J+1" : "Cas. J+1"}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-100">
-                      {products.map((p) => {
-                        const pack = p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 12;
-                        const currentStock = truckStockMap[p.code] || 0;
-                        const requestedCasiers = j1CasiersMap[p.code] || 0;
-                        return (
-                          <tr key={p.id} className={requestedCasiers > 0 ? "bg-indigo-50/40" : ""}>
-                            <td className="px-2 py-2 max-w-[155px]">
-                              <p className="font-bold text-zinc-900 truncate">
-                                <span className="font-mono text-indigo-700">{p.code}</span> {p.designation}
-                              </p>
-                              <p className="text-[10px] text-zinc-400">×{pack}U</p>
-                            </td>
-                            <td className="px-1.5 py-2 text-center font-mono text-zinc-600 whitespace-nowrap">
-                              {currentStock}U
-                            </td>
-                            <td className="px-2 py-2 text-center whitespace-nowrap">
-                              <input
-                                type="number"
-                                min={0}
-                                value={requestedCasiers || ""}
-                                placeholder="0"
-                                onChange={(e) => {
-                                  const val = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
-                                  setJ1CasiersMap((prev) => ({ ...prev, [p.code]: val }));
-                                }}
-                                className="w-14 text-center text-xs font-mono font-extrabold border border-indigo-300 rounded-lg py-1 bg-white"
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 overflow-hidden shadow-2xs max-h-[52vh] overflow-y-auto">
-                  {products.map((p) => {
-                    const pack =
-                      p.packaging_qty && p.packaging_qty > 1 ? p.packaging_qty : 12;
-                    const currentStock = truckStockMap[p.code] || 0;
-                    const requestedCasiers = j1CasiersMap[p.code] || 0;
-
-                    return (
-                      <div
-                        key={p.id}
-                        className={`p-3 flex items-center justify-between gap-2 ${
-                          requestedCasiers > 0 ? "bg-indigo-50/40" : ""
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-zinc-900 truncate">
-                            <span className="font-mono text-indigo-700">{p.code}</span>{" "}
-                            {p.designation}
-                          </p>
-                          <p className="text-[11px] text-zinc-500 font-mono mt-0.5">
-                            {isAr ? "المتبقي بالشاحنة:" : "Reste camion:"}{" "}
-                            <b>{currentStock}U</b> | Colisage: {pack}U
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setJ1CasiersMap((prev) => ({
-                                ...prev,
-                                [p.code]: Math.max(0, (prev[p.code] || 0) - 1),
-                              }))
-                            }
-                            className="h-7 w-7 rounded-lg border border-zinc-300 bg-white text-xs font-bold cursor-pointer"
-                          >
-                            -
-                          </button>
-                          <input
-                            type="number"
-                            min={0}
-                            value={requestedCasiers || ""}
-                            placeholder="0"
-                            onChange={(e) => {
-                              const val = Math.max(
-                                0,
-                                parseInt(e.target.value || "0", 10) || 0
-                              );
-                              setJ1CasiersMap((prev) => ({ ...prev, [p.code]: val }));
-                            }}
-                            className="w-14 text-center text-xs font-mono font-extrabold border border-indigo-300 rounded-lg py-1 bg-white"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setJ1CasiersMap((prev) => ({
-                                ...prev,
-                                [p.code]: (prev[p.code] || 0) + 1,
-                              }))
-                            }
-                            className="h-7 w-7 rounded-lg border border-zinc-300 bg-white text-xs font-bold cursor-pointer"
-                          >
-                            +
-                          </button>
-                          <span className="text-[10px] font-bold text-zinc-500 w-8">
-                            {isAr ? "صندوق" : "Cas."}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <Button
-                type="button"
-                disabled={sendingJ1}
-                onClick={handleSendJ1ToDepot}
-                className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-3 flex items-center justify-center gap-2 shadow-md cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-                <span>
-                  {sendingJ1
-                    ? isAr
-                      ? "جاري الإرسال للمستودع..."
-                      : "Envoi en cours..."
-                    : isAr
-                    ? `إرسال طلبية شحن الغد للمستودع (${j1Summary.totalCasiers} صندوق)`
-                    : `Envoyer Demande J+1 au Magasinier (${j1Summary.totalCasiers} cas.)`}
-                </span>
-              </Button>
             </div>
           )}
         </div>

@@ -180,10 +180,10 @@ export interface Translations {
 
 export const translations: Record<Language, Translations> = {
   ar: {
-    preOrders: "الطلبيات",
+    preOrders: "طلبيات الزبناء",
     ordersReview: "سجل الطلبيات",
     delivery: "تسليم الطلبيات",
-    chargementRequest: "طلب الشحن المقبل",
+    chargementRequest: "تحضير الشحن المقبل",
     directSales: "فاتورة جديدة",
     salesReview: "سجل الفواتير",
     creditSales: "مبيعات الكريدي",

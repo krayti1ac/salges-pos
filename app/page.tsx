@@ -97,10 +97,13 @@ const menuItems: MenuItem[] = [
   // Section: التبديلات والتوالف
   { labelKey: "change", href: "/exchanges", icon: RefreshCw, variant: "darkRedExchange", section: "exchange", colSpan: 2 },
 
-  // Section: الطلبيات والتسليم
+  // Section: تحضير الشحن المقبل (Chargement)
+  { arLabel: "تحضير الشحن المقبل (طلب شحن)", frLabel: "Demande Chargement Prochain", href: "/chargement", icon: Truck, variant: "skyBlueClient", section: "chargement" },
+  { arLabel: "سجل الشحن وما تم قبوله", frLabel: "Suivi & Quantités Acceptées", href: "/chargement?tab=history", icon: ClipboardList, variant: "tealStock", section: "chargement" },
+
+  // Section: طلبيات الزبناء والتسليم (للزبناء فقط)
   { labelKey: "preOrders", href: "/sales/pre-orders", icon: ClipboardList, variant: "grayTop", section: "orders" },
   { labelKey: "ordersReview", href: "/orders/history", icon: History, variant: "grayTop", section: "orders" },
-  { labelKey: "chargementRequest", href: "/chargement", icon: Truck, variant: "grayDelivery", section: "orders" },
   { labelKey: "delivery", href: "/delivery", icon: Truck, variant: "grayDelivery", section: "orders", colSpan: 2 },
 
   // Section: المرتجعات
@@ -127,8 +130,9 @@ const sections: SectionDef[] = [
   { key: "clients", titleAr: "الجولة والعملاء", titleFr: "Tournée & Clients", icon: Users, headerClass: "bg-gradient-to-r from-indigo-600 to-violet-700 text-white" },
   { key: "caisse", titleAr: "الخزينة المالية والتحصيل", titleFr: "Trésorerie & Encaissement", icon: Wallet, headerClass: "bg-gradient-to-r from-[#0066cc] to-[#004c99] text-white" },
   { key: "stock", titleAr: "الستوك والجرد", titleFr: "Stock & Jard", icon: Package, headerClass: "bg-gradient-to-r from-[#0f8a8a] to-[#0a6b6b] text-white" },
+  { key: "chargement", titleAr: "تحضير الشحن المقبل (Chargement)", titleFr: "Préparation Chargement", icon: Truck, headerClass: "bg-gradient-to-r from-indigo-700 to-blue-800 text-white" },
   { key: "exchange", titleAr: "الشونج", titleFr: "Échanges & Avaries", icon: RefreshCw, headerClass: "bg-gradient-to-r from-[#b01607] to-[#961105] text-white" },
-  { key: "orders", titleAr: "الطلبيات والتسليم", titleFr: "Commandes & Livraison", icon: Truck, headerClass: "bg-gradient-to-r from-slate-600 to-slate-700 text-white" },
+  { key: "orders", titleAr: "طلبيات الزبناء والتسليم", titleFr: "Commandes Clients & Livraison", icon: ClipboardList, headerClass: "bg-gradient-to-r from-slate-600 to-slate-700 text-white" },
   { key: "returns", titleAr: "المرتجعات", titleFr: "Retours & Avoirs", icon: RotateCcw, headerClass: "bg-gradient-to-r from-white to-slate-100 dark:from-slate-800 dark:to-slate-900 text-slate-800 dark:text-slate-100" },
   { key: "closing", titleAr: "إغلاق اليومية", titleFr: "Clôture Journalière", icon: BarChart3, headerClass: "bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white" },
 ];

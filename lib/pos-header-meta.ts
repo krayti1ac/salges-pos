@@ -38,8 +38,16 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/sales/pre-orders") {
     return {
       code: "CMD",
-      title: isAr ? "الطلبيات المسبقة وشحن الغد" : "Pré-commandes & J+1",
-      subtitle: isAr ? "طلبيات الزبائن وتحضير حمولة الغد" : "Carnet clients & chargement J+1",
+      title: isAr ? "طلبيات الزبناء" : "Commandes Clients",
+      subtitle: isAr ? "تسجيل ومتابعة طلبيات الزبناء المسبقة" : "Saisie & suivi des commandes clients",
+    };
+  }
+
+  if (path === "/chargement") {
+    return {
+      code: "CHRG",
+      title: isAr ? "تحضير الشحن المقبل (Chargement)" : "Préparation Chargement",
+      subtitle: isAr ? "طلب الشحن ومتابعة ما تم قبوله بالمكتب" : "Demande & suivi des quantités acceptées",
     };
   }
 
