@@ -1,8 +1,16 @@
 {
-  "version": "3.0.278",
-  "build": 279,
+  "version": "3.0.280",
+  "build": 281,
   "updatedAt": "2026-12-06",
   "history": [
+    {
+      "version": "3.0.280",
+      "build": 281,
+      "bumpType": "patch",
+      "date": "2026-12-06",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+    },
     {
       "version": "3.0.278",
       "build": 279,
@@ -114,14 +122,6 @@
       "date": "2026-12-05",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.254",
-      "build": 255,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.254"
     }
   ],
   "files": {
@@ -237,6 +237,10 @@
       "hash": "4fe9d44a926a87e5a9093178fcea12164991c82107f964ed3de0b2f283b48618",
       "lines": 462
     },
+    "app/chargement/page.tsx": {
+      "hash": "c481f78c25a2a307a43eb970069ba0f19dbb4e7b811a4934706f9882d8237f1b",
+      "lines": 580
+    },
     "app/clients/map/page.tsx": {
       "hash": "83eaa26ef94b7b59ce7c3d7a0738ee2e7efe7c9f2674d0dd26cb6472d0a2dfc0",
       "lines": 439
@@ -314,8 +318,8 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "68c842b052f5f7fadb522c2991412453494b976d09285c27e543e85ab466f098",
-      "lines": 357
+      "hash": "b78452004984e6e814b3388d3110dd2c3f5648a6434d87fb075120205e72c258",
+      "lines": 358
     },
     "app/returns/history/page.tsx": {
       "hash": "77e0601e95c7cc76a7593750f7ac00c44d39ba11c5695b9c95c12af7416568c7",
@@ -594,8 +598,8 @@
       "lines": 2673
     },
     "lib/i18n/translations.ts": {
-      "hash": "e7d11d487802d90183090d3bbbe7cf21f8c35dc00af7ac4d283569d28954dea6",
-      "lines": 534
+      "hash": "28f6a6261e3b02b02b00b021cdf0e61f0b152d9d07fc4812cdf2957da3604fc8",
+      "lines": 537
     },
     "lib/offline/db.ts": {
       "hash": "67fbefc4f3cec96b56956899c9db2973c98c6b88db80d0651506da3f3a234e17",

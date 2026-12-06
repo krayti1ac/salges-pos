@@ -100,6 +100,7 @@ const menuItems: MenuItem[] = [
   // Section: الطلبيات والتسليم
   { labelKey: "preOrders", href: "/sales/pre-orders", icon: ClipboardList, variant: "grayTop", section: "orders" },
   { labelKey: "ordersReview", href: "/orders/history", icon: History, variant: "grayTop", section: "orders" },
+  { labelKey: "chargementRequest", href: "/chargement", icon: Truck, variant: "grayDelivery", section: "orders" },
   { labelKey: "delivery", href: "/delivery", icon: Truck, variant: "grayDelivery", section: "orders", colSpan: 2 },
 
   // Section: المرتجعات
