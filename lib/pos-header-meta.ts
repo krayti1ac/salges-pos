@@ -78,8 +78,10 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/clients/map") {
     return {
       code: "MAP",
-      title: isAr ? "خريطة مواقع الزبناء" : "Carte des Clients",
-      subtitle: isAr ? "تتبع الزيارات حسب المدة والسكتور" : "Suivi des visites par secteur",
+      title: isAr ? "سجل المسارات" : "Journal des Trajets",
+      subtitle: isAr
+        ? "تتبع المسارات والزيارات حسب التاريخ والسكتور"
+        : "Suivi des trajets et visites par date et secteur",
     };
   }
 

@@ -1,8 +1,16 @@
 {
-  "version": "3.0.284",
-  "build": 285,
+  "version": "3.0.286",
+  "build": 287,
   "updatedAt": "2026-12-06",
   "history": [
+    {
+      "version": "3.0.286",
+      "build": 287,
+      "bumpType": "patch",
+      "date": "2026-12-06",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+    },
     {
       "version": "3.0.284",
       "build": 285,
@@ -114,14 +122,6 @@
       "date": "2026-12-05",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.260",
-      "build": 261,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.260"
     }
   ],
   "files": {
@@ -246,8 +246,8 @@
       "lines": 1239
     },
     "app/clients/map/page.tsx": {
-      "hash": "83eaa26ef94b7b59ce7c3d7a0738ee2e7efe7c9f2674d0dd26cb6472d0a2dfc0",
-      "lines": 439
+      "hash": "907c9841ed40d2047abe7cb52af6ff70e08fe4fab2507b6cd4a37775c85afcf1",
+      "lines": 867
     },
     "app/clients/new/page.tsx": {
       "hash": "fac5d2867d84ed4a8921fcdf90965b8a5d9c96c7d2d2bce43b045050cc9b8b1e",
@@ -322,7 +322,7 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "a715c80a63f04f524acf1386a4628e164c43f7c3ddf46dfcd2fdd6983ac2ffa6",
+      "hash": "5bc469e00eb10c726bd2f048470e926375945d0e3397df39daef9dcea836a8f0",
       "lines": 359
     },
     "app/returns/history/page.tsx": {
@@ -618,8 +618,8 @@
       "lines": 409
     },
     "lib/pos-header-meta.ts": {
-      "hash": "ad41d7d8ca0c78e10aaa55ac86d97854cd5361383cf03e8d1a9189fd554396a9",
-      "lines": 241
+      "hash": "0ea056e785bcb5755f1be22242ca557ea8279f4a831c726abccbb49d3f78fd85",
+      "lines": 243
     },
     "lib/print/thermalPrinter.ts": {
       "hash": "b247974ad612534edc15c03bfd0c14f90eed65b96239179536dcb002e3c8394d",
@@ -640,6 +640,10 @@
     "lib/return-policy.ts": {
       "hash": "3105c6ddf6f44fb2af01123cdda448b1ee066c822e763d399fb9a30e52b3ae39",
       "lines": 530
+    },
+    "lib/route-history-map.ts": {
+      "hash": "2aa7f55bb75a494feb1e38bdbe5d699bf745fead2efcc5bc5007e69ae0e88f1c",
+      "lines": 295
     },
     "lib/safe-storage.ts": {
       "hash": "5060ad7ffeae1199cf946cda0ca63be23778a624863a3ef8f94d84a491ea7aad",
