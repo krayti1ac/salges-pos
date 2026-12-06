@@ -1014,7 +1014,10 @@ export async function getSalesHistory(startDate?: string, endDate?: string, paym
           }))
         : [],
       payment_method: String(t.paymentMode || 'ESPECE'),
-      reg_amount: Number(t.received ?? t.total ?? 0),
+      reg_amount: Number(
+        t.received ??
+          (String(t.paymentMode || 'ESPECE').toUpperCase() === 'CREDIT' ? 0 : t.total ?? 0)
+      ),
       cancelled: Boolean(t.cancelled),
       cancel_reason: t.cancelReason ? String(t.cancelReason) : undefined,
       items: Array.isArray(t.items)

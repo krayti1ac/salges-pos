@@ -35,6 +35,14 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
     };
   }
 
+  if (path === "/sales/credit") {
+    return {
+      code: "CRED",
+      title: isAr ? "مبيعات الكريدي (اليوم)" : "Ventes à Crédit (Jour)",
+      subtitle: isAr ? "فواتير اليوم غير المسددة" : "Factures crédit du jour non réglées",
+    };
+  }
+
   if (path === "/sales/pre-orders") {
     return {
       code: "CMD",

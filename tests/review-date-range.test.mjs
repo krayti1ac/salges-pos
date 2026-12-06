@@ -29,7 +29,6 @@ test('isDateInRange filters inclusively from startDate to endDate', () => {
 
 test('All POS review pages default date range to today and filter by date range', () => {
   const reviewPages = [
-    'app/sales/history/page.tsx',
     'app/orders/history/page.tsx',
     'app/returns/history/page.tsx',
     'app/(dashboard)/sales/page.tsx',

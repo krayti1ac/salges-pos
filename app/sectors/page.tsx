@@ -251,6 +251,38 @@ export default function SectorsPage() {
     }
   }, [ownerCode, agency?.code, agency?.name, agency?.id, seller?.seller_code, isAr]);
 
+  const todayDayKey: DayKey = useMemo(() => {
+    const map: DayKey[] = [
+      "dimanche",
+      "lundi",
+      "mardi",
+      "mercredi",
+      "jeudi",
+      "vendredi",
+      "samedi",
+    ];
+    return map[new Date().getDay()] || "lundi";
+  }, []);
+
+  const weeklyVisitStats = useMemo(() => {
+    const byDay = {} as Record<DayKey, { clients: number; sectors: number }>;
+    for (const d of WEEK_DAYS) {
+      const seenSectors = new Set<string>();
+      let clientsSum = 0;
+      let sectorsSum = 0;
+      for (const r of rows) {
+        if (!r[d.key]) continue;
+        const key = norm(r.secteur || "");
+        if (!key || seenSectors.has(key)) continue;
+        seenSectors.add(key);
+        sectorsSum += 1;
+        clientsSum += clientCounts[key] || 0;
+      }
+      byDay[d.key] = { clients: clientsSum, sectors: sectorsSum };
+    }
+    return byDay;
+  }, [rows, clientCounts]);
+
   useEffect(() => {
     if (isAuthenticated) void load();
   }, [isAuthenticated, load]);
@@ -340,6 +372,70 @@ export default function SectorsPage() {
           </p>
         ) : (
           <>
+            {/* Weekly Clients-to-Visit Summary Card */}
+            <div className="rounded-2xl border border-teal-200 dark:border-teal-900/60 bg-white dark:bg-zinc-900 p-3 shadow-xs space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="p-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 shrink-0">
+                    <Calendar className="h-4 w-4" />
+                  </div>
+                  <h2 className="text-xs font-extrabold text-zinc-900 dark:text-zinc-100 truncate">
+                    {isAr
+                      ? "مجموع الزبائن للزيارة حسب أيام الأسبوع"
+                      : "Clients à visiter par jour"}
+                  </h2>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 text-[11px] font-extrabold text-teal-700 dark:text-teal-300">
+                  <Users className="h-3 w-3" />
+                  {sellerClients.length}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5">
+                {WEEK_DAYS.map((d) => {
+                  const stat = weeklyVisitStats[d.key] || { clients: 0, sectors: 0 };
+                  const isToday = d.key === todayDayKey;
+                  const hasVisits = stat.clients > 0;
+                  return (
+                    <div
+                      key={d.key}
+                      className={`rounded-xl border px-2 py-1.5 text-center transition ${
+                        isToday
+                          ? "border-teal-500 bg-teal-50/90 dark:bg-teal-950/50 ring-1 ring-teal-500/40"
+                          : hasVisits
+                          ? "border-zinc-200 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-800/60"
+                          : "border-zinc-100 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-900/40 opacity-65"
+                      }`}
+                    >
+                      <p
+                        className={`text-[10px] font-bold truncate ${
+                          isToday
+                            ? "text-teal-800 dark:text-teal-300"
+                            : "text-zinc-500 dark:text-zinc-400"
+                        }`}
+                      >
+                        {isAr ? d.ar : d.fr}
+                      </p>
+                      <p
+                        className={`text-base font-black font-mono leading-tight mt-0.5 ${
+                          isToday
+                            ? "text-teal-700 dark:text-teal-200"
+                            : hasVisits
+                            ? "text-zinc-900 dark:text-zinc-100"
+                            : "text-zinc-400 dark:text-zinc-600"
+                        }`}
+                      >
+                        {stat.clients}
+                      </p>
+                      <p className="text-[9px] text-zinc-400 dark:text-zinc-500 font-medium leading-none mt-0.5">
+                        {isAr ? `${stat.sectors} سكتور` : `${stat.sectors} sec.`}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={addSector}

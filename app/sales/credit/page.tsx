@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import {
   RefreshCw,
   Search,
@@ -10,20 +11,26 @@ import {
   Receipt,
   AlertCircle,
   CheckCircle2,
+  Calendar,
+  FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { getCreditSales } from "@/lib/actions/sales";
+import { getAllSyncQueueItems } from "@/lib/offline/db";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { formatAmount, formatPhone } from "@/lib/utils";
-import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { safeLocalStorageSetItem } from '@/lib/safe-storage'
-import DateRangeFilter from "@/components/common/DateRangeFilter";
-import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
+import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import { getTodayLocalDate } from "@/lib/date-range";
+import {
+  filterTodayUnsettledCreditSales,
+  getInvoicePaidAmount,
+  getInvoiceRemainingAmount,
+} from "@/lib/credit-sales";
 import SignaturePad from "@/components/common/SignaturePad";
 import ThermalReceipt from "@/components/print/ThermalReceipt";
 
@@ -45,6 +52,7 @@ interface CreditSale {
   payment_method?: string;
   reg_amount?: number;
   created_at: string;
+  cancelled?: boolean;
   items?: CreditSaleItem[];
   client: {
     id: string;
@@ -73,6 +81,7 @@ interface SettlementRecord {
   invoiceTotal: number;
   previousBalance: number;
   paidAmount: number;
+  invoicePaidAfter?: number;
   newBalance: number;
   paymentMethod: "ESPECE" | "CHEQ/EFF";
   checkNumber?: string;
@@ -90,10 +99,10 @@ export default function CreditSalesPage() {
   const isAr = language === "ar";
 
   const [creditSales, setCreditSales] = useState<CreditSale[]>([]);
+  const [offlineItems, setOfflineItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, toggleViewMode] = useViewMode("sales_credit", "cards");
-  const [startDate, setStartDate] = useState(() => getTodayLocalDate());
-  const [endDate, setEndDate] = useState(() => getTodayLocalDate());
+  const todayDate = getTodayLocalDate();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSale, setSelectedSale] = useState<CreditSale | null>(null);
   const [showSettlementModal, setShowSettlementModal] = useState(false);
@@ -112,14 +121,18 @@ export default function CreditSalesPage() {
   const loadCreditSales = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getCreditSales(startDate || undefined, endDate || undefined);
-      setCreditSales(data as unknown as CreditSale[]);
+      const [data, offQueue] = await Promise.all([
+        getCreditSales(todayDate, todayDate),
+        getAllSyncQueueItems().catch(() => []),
+      ]);
+      setCreditSales((data as unknown as CreditSale[]) || []);
+      setOfflineItems(offQueue || []);
     } catch {
       toast.error(isAr ? "فشل تحميل مبيعات الكريدي" : "Erreur chargement ventes crédit");
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, isAr]);
+  }, [todayDate, isAr]);
 
   useEffect(() => {
     void loadCreditSales();
@@ -135,25 +148,56 @@ export default function CreditSalesPage() {
     } catch {}
   }, []);
 
-  const filteredSales = useMemo(() => {
-    return creditSales.filter((s) => {
-      if (!isDateInRange(s.created_at, startDate, endDate)) {
-        return false;
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
-        const matchName = s.client?.name?.toLowerCase().includes(q);
-        const matchCode = s.client?.code?.toLowerCase().includes(q);
-        const matchInv = s.invoice_number?.toLowerCase().includes(q);
-        if (!matchName && !matchCode && !matchInv) return false;
-      }
-      return true;
-    });
-  }, [creditSales, startDate, endDate, searchQuery]);
+  const mergedCreditSales = useMemo(() => {
+    const offlineConverted: CreditSale[] = offlineItems
+      .filter((off: any) => String(off.payment_method || off.paymentMethod || "").toUpperCase() === "CREDIT")
+      .map((off: any) => ({
+        id: String(off.id),
+        invoice_number: `BL-${String(off.id).slice(-6).toUpperCase()}`,
+        total: Number(off.total) || 0,
+        payment_method: "CREDIT",
+        reg_amount: Number(off.reg_amount ?? off.regAmount) || 0,
+        created_at: new Date(off.created_at || off.createdAt || 0).toISOString(),
+        client: {
+          id: String(off.clientId || "---"),
+          name: off.clientName || "Client",
+          code: String(off.clientId || "---"),
+          phone: null,
+          address: null,
+          notes: null,
+          balance: Math.max(0, (Number(off.total) || 0) - (Number(off.reg_amount ?? off.regAmount) || 0)),
+        },
+        seller: {
+          full_name: seller?.full_name || "Vendeur",
+          seller_code: seller?.seller_code || "105",
+        },
+      }));
+
+    const map = new Map<string, CreditSale>();
+    for (const s of offlineConverted) map.set(s.id, s);
+    for (const s of creditSales) map.set(s.id, s);
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }, [offlineItems, creditSales, seller]);
+
+  const filteredSales = useMemo(
+    () =>
+      filterTodayUnsettledCreditSales(mergedCreditSales, {
+        todayDate,
+        settlements,
+        searchQuery,
+      }),
+    [mergedCreditSales, todayDate, settlements, searchQuery]
+  );
 
   const totalCreditAmount = useMemo(
-    () => filteredSales.reduce((sum, s) => sum + (s.total || 0), 0),
-    [filteredSales]
+    () =>
+      filteredSales.reduce(
+        (sum, s) => sum + getInvoiceRemainingAmount(s, settlements),
+        0
+      ),
+    [filteredSales, settlements]
   );
 
   const formatDate = (iso: string) => {
@@ -169,8 +213,8 @@ export default function CreditSalesPage() {
 
   const handleOpenSettlement = (sale: CreditSale) => {
     setSelectedSale(sale);
-    const clientBalance = sale.client?.balance || 0;
-    setPaidAmountStr(String(Math.min(sale.total, clientBalance)));
+    const remaining = getInvoiceRemainingAmount(sale, settlements);
+    setPaidAmountStr(String(remaining));
     setPaymentMethod("ESPECE");
     setCheckNumber("");
     setNotes("");
@@ -232,8 +276,21 @@ export default function CreditSalesPage() {
 
     const clientId = selectedSale.client?.id || selectedSale.client?.code || "";
     const clientCode = selectedSale.client?.code || "";
-    const previousBalance = selectedSale.client?.balance || selectedSale.total;
+    const alreadyPaid = getInvoicePaidAmount(selectedSale, settlements);
+    const invoiceRemainingBefore = getInvoiceRemainingAmount(selectedSale, settlements);
+    const previousBalance =
+      typeof selectedSale.client?.balance === "number"
+        ? selectedSale.client.balance
+        : invoiceRemainingBefore;
     const newBalance = Math.max(0, Math.round((previousBalance - paidAmount) * 100) / 100);
+    const invoicePaidAfter = Math.min(
+      selectedSale.total,
+      Math.round((alreadyPaid + paidAmount) * 100) / 100
+    );
+    const invoiceRemainingAfter = Math.max(
+      0,
+      Math.round((selectedSale.total - invoicePaidAfter) * 100) / 100
+    );
 
     setSubmitting(true);
     try {
@@ -242,7 +299,13 @@ export default function CreditSalesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           client_id: clientId,
+          client_code: clientCode,
+          client_name: selectedSale.client?.name || "",
+          sale_id: selectedSale.id,
+          invoice_number: selectedSale.invoice_number,
           amount: paidAmount,
+          payment_method: paymentMethod === "CHEQ/EFF" ? "cheque" : "cash",
+          check_number: paymentMethod === "CHEQ/EFF" ? checkNumber.trim() : null,
           description: `تسوية كريدي - فاتورة ${selectedSale.invoice_number}`,
         }),
       });
@@ -261,6 +324,7 @@ export default function CreditSalesPage() {
         invoiceTotal: selectedSale.total,
         previousBalance,
         paidAmount,
+        invoicePaidAfter,
         newBalance,
         paymentMethod,
         checkNumber: paymentMethod === "CHEQ/EFF" ? checkNumber.trim() : undefined,
@@ -276,15 +340,35 @@ export default function CreditSalesPage() {
         safeLocalStorageSetItem(STORAGE_KEY_SETTLEMENTS, JSON.stringify(updatedSettlements));
       } catch {}
 
+      // Update local state immediately so a fully settled invoice leaves this screen right away
+      setCreditSales((prev) =>
+        prev.map((s) =>
+          s.id === selectedSale.id
+            ? {
+                ...s,
+                reg_amount: invoicePaidAfter,
+                client: s.client ? { ...s.client, balance: newBalance } : s.client,
+              }
+            : s
+        )
+      );
+
       setActiveSettlement(newSettlement);
       setShowReceiptModal(true);
       setShowSettlementModal(false);
 
+      const isNowFullySettled = invoiceRemainingAfter <= 0.009 || newBalance <= 0.009;
       toast.success(
-        isAr
-          ? `تم تسجيل التسوية بنجاح (${formatAmount(paidAmount)} DH) — الرصيد المتبقي: ${formatAmount(newBalance)} DH`
-          : `Règlement validé (${formatAmount(paidAmount)} DH) — Nouveau solde: ${formatAmount(newBalance)} DH`
+        isNowFullySettled
+          ? isAr
+            ? `تمت تسوية الفاتورة ${selectedSale.invoice_number} بالكامل — ستظهر الآن في سجل الفواتير فقط ✓`
+            : `Facture ${selectedSale.invoice_number} entièrement réglée — disponible dans l'historique ✓`
+          : isAr
+          ? `تم تسجيل دفعة (${formatAmount(paidAmount)} DH) — المتبقي من الفاتورة: ${formatAmount(invoiceRemainingAfter)} DH`
+          : `Règlement partiel (${formatAmount(paidAmount)} DH) — Reste facture: ${formatAmount(invoiceRemainingAfter)} DH`
       );
+
+      void loadCreditSales();
     } catch {
       toast.error(isAr ? "تعذر حفظ التسوية" : "Erreur lors du règlement");
     } finally {
@@ -336,13 +420,29 @@ export default function CreditSalesPage() {
             </div>
           </div>
 
-          {/* Date Range Filter */}
-          <DateRangeFilter
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
-          />
+          {/* Today-only indicator + link to Invoice History */}
+          <div className="rounded-2xl border border-purple-200 bg-purple-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Calendar className="w-4 h-4 text-purple-700 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-purple-950 truncate">
+                  {isAr ? `فواتير الكريدي لليوم (${todayDate})` : `Factures crédit du jour (${todayDate})`}
+                </p>
+                <p className="text-[10px] text-purple-700/90 leading-snug">
+                  {isAr
+                    ? "الفواتير المسددة بالكامل تنتقل تلقائياً إلى سجل الفواتير"
+                    : "Les factures soldées apparaissent dans l'historique des factures"}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/sales/history"
+              className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-white border border-purple-200 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 hover:bg-purple-100/60 transition"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>{isAr ? "سجل الفواتير" : "Historique"}</span>
+            </Link>
+          </div>
 
           {/* Search */}
           <div className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-2xs">
@@ -368,8 +468,26 @@ export default function CreditSalesPage() {
               {isAr ? "جاري تحميل مبيعات الكريدي..." : "Chargement ventes crédit..."}
             </div>
           ) : filteredSales.length === 0 ? (
-            <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
-              {isAr ? "لا توجد مبيعات كريدي في هذه الفترة" : "Aucune vente crédit trouvée"}
+            <div className="py-10 px-4 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200 space-y-2">
+              <p className="font-bold text-zinc-700">
+                {isAr
+                  ? "لا توجد فواتير كريدي غير مسددة لهذا اليوم"
+                  : "Aucune facture crédit non réglée aujourd'hui"}
+              </p>
+              <p className="text-xs text-zinc-400">
+                {isAr
+                  ? "يمكنك الاطلاع على جميع الفواتير المسددة في شاشة سجل الفواتير"
+                  : "Consultez les factures déjà réglées dans l'historique des factures"}
+              </p>
+              <div className="pt-1">
+                <Link
+                  href="/sales/history"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-purple-700 transition"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>{isAr ? "فتح سجل الفواتير" : "Ouvrir l'historique"}</span>
+                </Link>
+              </div>
             </div>
           ) : viewMode === "table" ? (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
@@ -379,18 +497,19 @@ export default function CreditSalesPage() {
                     <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">BL</th>
                     <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
                     <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الحالة" : "Statut"}</th>
-                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المبلغ" : "Dû"}</th>
+                    <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المتبقي" : "Reste"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
                   {filteredSales.map((sale) => {
-                    const clientBalance = sale.client?.balance || sale.total;
-                    const isSettled = clientBalance <= 0;
+                    const paidAmount = getInvoicePaidAmount(sale, settlements);
+                    const remainingAmount = getInvoiceRemainingAmount(sale, settlements);
+                    const isPartial = paidAmount > 0.009;
                     return (
                       <tr
                         key={sale.id}
                         onClick={() => handleOpenSettlement(sale)}
-                        className={`cursor-pointer hover:bg-purple-50/40 ${isSettled ? "bg-emerald-50/30 opacity-75" : ""}`}
+                        className="cursor-pointer hover:bg-purple-50/40"
                       >
                         <td className="px-2 py-2 font-mono font-bold text-sky-700 whitespace-nowrap">
                           {sale.invoice_number}
@@ -401,12 +520,12 @@ export default function CreditSalesPage() {
                           <p className="text-[10px] font-mono text-zinc-400">#{sale.client?.code || "---"}</p>
                         </td>
                         <td className="px-2 py-2 text-center whitespace-nowrap">
-                          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isSettled ? "bg-emerald-100 text-emerald-800" : "bg-purple-100 text-purple-800"}`}>
-                            {isAr ? (isSettled ? "مسددة" : "مستحقة") : isSettled ? "Réglée" : "Due"}
+                          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isPartial ? "bg-amber-100 text-amber-800" : "bg-purple-100 text-purple-800"}`}>
+                            {isAr ? (isPartial ? "جزئي" : "كريدي") : isPartial ? "Partiel" : "Crédit"}
                           </span>
                         </td>
                         <td className="px-2 py-2 text-end font-mono font-extrabold text-purple-700 whitespace-nowrap">
-                          {formatAmount(sale.total)}
+                          {formatAmount(remainingAmount)}
                         </td>
                       </tr>
                     );
@@ -417,17 +536,18 @@ export default function CreditSalesPage() {
           ) : (
             <div className="space-y-2.5">
               {filteredSales.map((sale) => {
-                const clientBalance = sale.client?.balance || sale.total;
-                const isSettled = clientBalance <= 0;
+                const paidAmount = getInvoicePaidAmount(sale, settlements);
+                const remainingAmount = getInvoiceRemainingAmount(sale, settlements);
+                const isPartial = paidAmount > 0.009;
+                const clientBalance =
+                  typeof sale.client?.balance === "number"
+                    ? sale.client.balance
+                    : remainingAmount;
                 return (
                   <div
                     key={sale.id}
                     onClick={() => handleOpenSettlement(sale)}
-                    className={`w-full rounded-2xl border p-3.5 shadow-2xs transition cursor-pointer ${
-                      isSettled
-                        ? "bg-emerald-50/40 border-emerald-300 opacity-75"
-                        : "bg-white border-zinc-200 hover:border-purple-300"
-                    }`}
+                    className="w-full rounded-2xl border p-3.5 shadow-2xs transition cursor-pointer bg-white border-zinc-200 hover:border-purple-300"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
@@ -437,12 +557,18 @@ export default function CreditSalesPage() {
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              isSettled
-                                ? "bg-emerald-100 text-emerald-800"
+                              isPartial
+                                ? "bg-amber-100 text-amber-800"
                                 : "bg-purple-100 text-purple-800"
                             }`}
                           >
-                            {isAr ? (isSettled ? "مسددة" : "مستحقة") : isSettled ? "Réglée" : "Due"}
+                            {isAr
+                              ? isPartial
+                                ? "مدفوعة جزئياً"
+                                : "مستحقة"
+                              : isPartial
+                              ? "Partiel"
+                              : "Due"}
                           </span>
                         </div>
                         <p className="text-sm font-bold text-zinc-900 mt-0.5 truncate">
@@ -460,17 +586,20 @@ export default function CreditSalesPage() {
 
                       <div className="text-right shrink-0">
                         <p className="text-sm font-extrabold font-mono text-purple-700">
-                          {formatAmount(sale.total)} DH
+                          {formatAmount(remainingAmount)} DH
                         </p>
+                        {isPartial && (
+                          <p className="text-[10px] text-emerald-700 font-bold">
+                            {isAr ? "مسدد:" : "Payé:"} {formatAmount(paidAmount)} / {formatAmount(sale.total)} DH
+                          </p>
+                        )}
                         <p className="text-[10px] text-zinc-400 font-mono">
                           {formatDate(sale.created_at)}
                         </p>
-                        {!isSettled && (
-                          <p className="text-[11px] text-rose-600 font-bold mt-0.5">
-                            {isAr ? "رصيد الزبون:" : "Solde client:"}{" "}
-                            {formatAmount(clientBalance)} DH
-                          </p>
-                        )}
+                        <p className="text-[11px] text-rose-600 font-bold mt-0.5">
+                          {isAr ? "رصيد الزبون:" : "Solde client:"}{" "}
+                          {formatAmount(clientBalance)} DH
+                        </p>
                       </div>
                     </div>
 
@@ -533,18 +662,18 @@ export default function CreditSalesPage() {
                 </div>
                 <div className="rounded-lg bg-white p-2 border border-rose-200">
                   <span className="text-[10px] font-sans text-zinc-400 block">
-                    {isAr ? "رصيد الزبون" : "Solde Client"}
+                    {isAr ? "المتبقي للفاتورة" : "Reste Facture"}
                   </span>
                   <span className="text-sm font-black text-rose-700">
-                    {formatAmount(selectedSale.client?.balance || selectedSale.total)}
+                    {formatAmount(getInvoiceRemainingAmount(selectedSale, settlements))}
                   </span>
                 </div>
                 <div className="rounded-lg bg-white p-2 border border-emerald-200">
                   <span className="text-[10px] font-sans text-zinc-400 block">
-                    {isAr ? "المسددة سابقاً" : "Déjà Payé"}
+                    {isAr ? "المسدد سابقاً" : "Déjà Payé"}
                   </span>
                   <span className="text-sm font-black text-emerald-700">
-                    {formatAmount(selectedSale.reg_amount || 0)}
+                    {formatAmount(getInvoicePaidAmount(selectedSale, settlements))}
                   </span>
                 </div>
               </div>
@@ -608,13 +737,13 @@ export default function CreditSalesPage() {
                   <label className="text-xs font-bold text-zinc-700">
                     {isAr ? "المبلغ المسدد (بالدرهم DH):" : "Montant Versé (DH) :"}
                   </label>
-                  {selectedSale && (selectedSale.client?.balance || selectedSale.total) > 0 && (
+                  {selectedSale && getInvoiceRemainingAmount(selectedSale, settlements) > 0 && (
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => {
-                          const bal = selectedSale.client?.balance || selectedSale.total;
-                          setPaidAmountStr((Math.round((bal / 2) * 100) / 100).toFixed(2));
+                          const rem = getInvoiceRemainingAmount(selectedSale, settlements);
+                          setPaidAmountStr((Math.round((rem / 2) * 100) / 100).toFixed(2));
                         }}
                         className="px-2 py-0.5 rounded bg-zinc-100 hover:bg-zinc-200 text-[11px] font-bold text-zinc-700"
                       >
@@ -623,8 +752,8 @@ export default function CreditSalesPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          const bal = selectedSale.client?.balance || selectedSale.total;
-                          setPaidAmountStr(String(bal));
+                          const rem = getInvoiceRemainingAmount(selectedSale, settlements);
+                          setPaidAmountStr(String(rem));
                         }}
                         className="px-2 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-[11px] font-bold text-emerald-800"
                       >

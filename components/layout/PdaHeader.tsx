@@ -78,6 +78,23 @@ export default function PdaHeader({
   const [showSellerMenu, setShowSellerMenu] = useState(false);
   const sellerMenuRef = useRef<HTMLDivElement | null>(null);
   const [syncStatus, setSyncStatus] = useState(getSyncStatus());
+  const [supabaseTooltip, setSupabaseTooltip] = useState<string>("");
+
+  useEffect(() => {
+    const updateTooltip = () => {
+      const status = getSyncStatus();
+      if (status.supabaseConnected) {
+        setSupabaseTooltip(isAr ? "Supabase متصل ويعمل" : "Supabase connecté et fonctionne");
+      } else if (!status.isOnline) {
+        setSupabaseTooltip(isAr ? "غير متصل بالإنترنت" : "Hors ligne");
+      } else {
+        setSupabaseTooltip(isAr ? "Supabase غير متاح" : "Supabase indisponible");
+      }
+    };
+    updateTooltip();
+    const unsub = subscribeToSyncStatus(updateTooltip);
+    return unsub;
+  }, [isAr]);
 
   /* Auto-detection du client par GPS (bouton en haut de l'ecran principal) */
   const [nearbyLoading, setNearbyLoading] = useState(false);
@@ -281,8 +298,9 @@ export default function PdaHeader({
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  isOnline ? "bg-emerald-400 shadow-[0_0_6px_#34d399]" : "bg-amber-400"
+                  syncStatus.supabaseConnected ? "bg-emerald-400 shadow-[0_0_6px_#34d399]" : "bg-amber-400"
                 }`}
+                title={supabaseTooltip}
               />
               <span className="font-mono">{shortSellerCode}</span>
             </button>
@@ -339,26 +357,28 @@ export default function PdaHeader({
                     ? "Mode Jour"
                     : "Mode Nuit"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void handleSync();
-                    setShowSellerMenu(false);
-                  }}
-                  disabled={syncing || !isOnline}
-                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 disabled:opacity-50 cursor-pointer"
-                >
-                  {syncing ? (
-                    <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
-                  ) : !isOnline ? (
-                    <WifiOff className="h-4 w-4 text-red-500" />
-                  ) : syncStatus.pendingCount > 0 ? (
-                    <AlertTriangle className="h-4 w-4 text-amber-500" />
-                  ) : (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  )}
-                  <span>{isAr ? "مزامنة البيانات" : "Synchroniser"}</span>
-                </button>
+                   <button
+                     type="button"
+                     onClick={() => {
+                       void handleSync();
+                       setShowSellerMenu(false);
+                     }}
+                     disabled={syncing || !syncStatus.isOnline || !syncStatus.supabaseConnected}
+                     className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 disabled:opacity-50 cursor-pointer"
+                   >
+                     {syncing ? (
+                       <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
+                     ) : !syncStatus.isOnline ? (
+                       <WifiOff className="h-4 w-4 text-red-500" />
+                     ) : !syncStatus.supabaseConnected ? (
+                       <AlertTriangle className="h-4 w-4 text-red-500" />
+                     ) : syncStatus.pendingCount > 0 ? (
+                       <AlertTriangle className="h-4 w-4 text-amber-500" />
+                     ) : (
+                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                     )}
+                     <span>{isAr ? "مزامنة البيانات" : "Synchroniser"}</span>
+                   </button>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -508,32 +528,33 @@ export default function PdaHeader({
         <div className="flex items-center gap-1.5 shrink-0">
           {actions}
 
-          {seller && (
-            <div ref={sellerMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setShowSellerMenu(!showSellerMenu)}
-                className="flex h-8 items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2 text-xs font-extrabold text-white transition cursor-pointer"
-                title={`${seller.full_name} — ${isOnline ? "Online" : "Offline"}`}
-              >
-                {syncing ? (
-                  <RefreshCw className="h-3 w-3 animate-spin text-sky-200 shrink-0" />
-                ) : (
-                  <span
-                    className={`h-2 w-2 rounded-full shrink-0 ${
-                      !isOnline || syncStatus.pendingCount > 0
-                        ? "bg-amber-400 shadow-[0_0_6px_#fbbf24]"
-                        : "bg-emerald-400 shadow-[0_0_6px_#34d399]"
-                    }`}
-                  />
-                )}
-                <span className="font-mono text-[11px]">{shortSellerCode}</span>
-                {syncStatus.pendingCount > 0 && (
-                  <span className="rounded-full bg-amber-400 text-slate-950 px-1 text-[9px] font-black leading-tight">
-                    {syncStatus.pendingCount}
-                  </span>
-                )}
-              </button>
+           {seller && (
+             <div ref={sellerMenuRef} className="relative">
+               <button
+                 type="button"
+                 onClick={() => setShowSellerMenu(!showSellerMenu)}
+                 className="flex h-8 items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2 text-xs font-extrabold text-white transition cursor-pointer"
+                 title={`${seller.full_name} — ${supabaseTooltip}`}
+               >
+                 {syncing ? (
+                   <RefreshCw className="h-3 w-3 animate-spin text-sky-200 shrink-0" />
+                 ) : (
+                   <span
+                     className={`h-2 w-2 rounded-full shrink-0 ${
+                       !syncStatus.isOnline || syncStatus.pendingCount > 0 || !syncStatus.supabaseConnected
+                         ? "bg-amber-400 shadow-[0_0_6px_#fbbf24]"
+                         : "bg-emerald-400 shadow-[0_0_6px_#34d399]"
+                     }`}
+                     title={supabaseTooltip}
+                   />
+                 )}
+                 <span className="font-mono text-[11px]">{shortSellerCode}</span>
+                 {syncStatus.pendingCount > 0 && (
+                   <span className="rounded-full bg-amber-400 text-slate-950 px-1 text-[9px] font-black leading-tight">
+                     {syncStatus.pendingCount}
+                   </span>
+                 )}
+               </button>
 
               {showSellerMenu && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl py-1.5 animate-in fade-in zoom-in-95 duration-150">

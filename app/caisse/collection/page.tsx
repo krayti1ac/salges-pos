@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from "react";
+import Link from "next/link";
 import {
   RefreshCw,
   Printer,
@@ -13,6 +14,7 @@ import {
   ChevronRight,
   MapPin,
   Wallet,
+  History,
 } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
@@ -24,6 +26,8 @@ import {
   getClientsByAgency,
   recordSellerEncaissement,
 } from "@/lib/actions/clients";
+import { getCreditSales } from "@/lib/actions/sales";
+import { getAllSyncQueueItems } from "@/lib/offline/db";
 import type { Client } from "@/lib/types/sales";
 import { formatAmount, formatPhone } from "@/lib/utils";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
@@ -31,6 +35,13 @@ import { Button } from "@/components/ui/button";
 import ThermalReceipt from "@/components/print/ThermalReceipt";
 import SignaturePad from "@/components/common/SignaturePad";
 import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import { getTodayLocalDate } from "@/lib/date-range";
+import {
+  filterOldCreditClients,
+  getClientOldCreditSummary,
+  type CreditSaleLike,
+  type CreditSettlementLike,
+} from "@/lib/credit-sales";
 
 interface LocalQuittanceRecord {
   id: string;
@@ -51,6 +62,7 @@ interface LocalQuittanceRecord {
 }
 
 const STORAGE_KEY_QUITTANCES = "salges_caisse_quittances_v1";
+const STORAGE_KEY_SETTLEMENTS = "salges_credit_settlements_v1";
 
 export default function DebtCollectionPage() {
   const { agency, seller, isAuthenticated } = useSeller();
@@ -59,9 +71,12 @@ export default function DebtCollectionPage() {
 
   const [viewMode, toggleViewMode] = useViewMode("caisse_collection", "cards");
   const [clients, setClients] = useState<Client[]>([]);
+  const [todayCreditSales, setTodayCreditSales] = useState<CreditSaleLike[]>([]);
+  const [offlineItems, setOfflineItems] = useState<any[]>([]);
+  const [settlements, setSettlements] = useState<CreditSettlementLike[]>([]);
   const [loadingClients, setLoadingClients] = useState(true);
   const [clientSearch, setClientSearch] = useState("");
-  const [debtorsOnly, setDebtorsOnly] = useState(true);
+  const todayDate = getTodayLocalDate();
 
   // Active client payment screen state
   const [selectedClientId, setSelectedClientId] = useState<string>("");
@@ -76,71 +91,125 @@ export default function DebtCollectionPage() {
   const [activeQuittance, setActiveQuittance] = useState<LocalQuittanceRecord | null>(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_SETTLEMENTS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSettlements(parsed);
+      }
+    } catch {}
+  }, []);
+
   const loadClients = useCallback(() => {
     setLoadingClients(true);
-    getClientsByAgency(
-      agency?.code || agency?.name || agency?.id,
-      seller?.seller_code
-    )
-      .then((list) => {
+    Promise.all([
+      getClientsByAgency(
+        agency?.code || agency?.name || agency?.id,
+        seller?.seller_code
+      ),
+      getCreditSales(todayDate, todayDate).catch(() => []),
+      getAllSyncQueueItems().catch(() => []),
+    ])
+      .then(([list, creditSales, offQueue]) => {
         const sorted = [...list].sort(
           (a, b) => (b.balance || 0) - (a.balance || 0)
         );
         setClients(sorted);
+        setTodayCreditSales((creditSales as unknown as CreditSaleLike[]) || []);
+        setOfflineItems(offQueue || []);
       })
       .catch(() => {
         toast.error(isAr ? "تعذر تحميل قائمة الزبناء" : "Erreur de chargement des clients");
       })
       .finally(() => setLoadingClients(false));
-  }, [agency?.id, agency?.code, agency?.name, seller?.seller_code, isAr]);
+  }, [agency?.id, agency?.code, agency?.name, seller?.seller_code, todayDate, isAr]);
 
   useEffect(() => {
     if (isAuthenticated) loadClients();
   }, [isAuthenticated, loadClients]);
 
-  const debtorsCount = useMemo(
-    () => clients.filter((c) => (c.balance || 0) > 0).length,
-    [clients]
+  const mergedTodayCreditSales = useMemo(() => {
+    const offlineConverted: CreditSaleLike[] = offlineItems
+      .filter(
+        (off: any) =>
+          String(off.payment_method || off.paymentMethod || "").toUpperCase() === "CREDIT"
+      )
+      .map((off: any) => ({
+        id: String(off.id),
+        invoice_number: `BL-${String(off.id).slice(-6).toUpperCase()}`,
+        total: Number(off.total) || 0,
+        payment_method: "CREDIT",
+        reg_amount: Number(off.reg_amount ?? off.regAmount) || 0,
+        created_at: new Date(off.created_at || off.createdAt || 0).toISOString(),
+        client: {
+          id: String(off.clientId || "---"),
+          name: off.clientName || "Client",
+          code: String(off.clientId || "---"),
+          balance: Math.max(
+            0,
+            (Number(off.total) || 0) - (Number(off.reg_amount ?? off.regAmount) || 0)
+          ),
+        },
+      }));
+
+    const map = new Map<string, CreditSaleLike>();
+    for (const s of offlineConverted) map.set(s.id, s);
+    for (const s of todayCreditSales) map.set(s.id, s);
+    return Array.from(map.values());
+  }, [offlineItems, todayCreditSales]);
+
+  const allOldCreditEntries = useMemo(
+    () =>
+      filterOldCreditClients(clients, mergedTodayCreditSales, {
+        todayDate,
+        settlements,
+      }),
+    [clients, mergedTodayCreditSales, todayDate, settlements]
   );
+
+  const debtorsCount = allOldCreditEntries.length;
 
   const totalDebtAmount = useMemo(
-    () => clients.reduce((sum, c) => sum + Math.max(0, Number(c.balance || 0)), 0),
-    [clients]
+    () => allOldCreditEntries.reduce((sum, entry) => sum + entry.oldCreditBalance, 0),
+    [allOldCreditEntries]
   );
 
-  const filteredClients = useMemo(() => {
-    let list = debtorsOnly
-      ? clients.filter((c) => (c.balance || 0) > 0)
-      : clients;
-    if (clientSearch.trim()) {
-      const q = clientSearch.trim().toLowerCase();
-      list = list.filter(
-        (c) =>
-          c.name.toLowerCase().includes(q) ||
-          c.code.toLowerCase().includes(q) ||
-          (c.sector?.name && c.sector.name.toLowerCase().includes(q)) ||
-          (c.phone && c.phone.includes(q))
-      );
-    }
-    return list;
-  }, [clients, debtorsOnly, clientSearch]);
+  const filteredEntries = useMemo(
+    () =>
+      filterOldCreditClients(clients, mergedTodayCreditSales, {
+        todayDate,
+        settlements,
+        searchQuery: clientSearch,
+      }),
+    [clients, mergedTodayCreditSales, todayDate, settlements, clientSearch]
+  );
 
   const selectedClient = useMemo(
     () => clients.find((c) => c.id === selectedClientId) || null,
     [clients, selectedClientId]
   );
 
-  const previousBalance = selectedClient?.balance || 0;
+  const selectedClientCreditSummary = useMemo(() => {
+    if (!selectedClient) return { oldCreditBalance: 0, todayCreditBalance: 0 };
+    return getClientOldCreditSummary(selectedClient, mergedTodayCreditSales, {
+      todayDate,
+      settlements,
+    });
+  }, [selectedClient, mergedTodayCreditSales, todayDate, settlements]);
+
+  const previousBalance = selectedClientCreditSummary.oldCreditBalance;
+  const todayClientCreditBalance = selectedClientCreditSummary.todayCreditBalance;
   const paidAmount = Math.max(0, parseFloat(paidAmountStr) || 0);
   const newBalance = Math.max(
     0,
     Math.round((previousBalance - paidAmount) * 100) / 100
   );
 
-  const openClientPayment = (c: Client) => {
+  const openClientPayment = (c: Client, oldBalance: number) => {
     setSelectedClientId(c.id);
     setPaymentMethod("ESPECE");
-    setPaidAmountStr((c.balance || 0) > 0 ? String(c.balance) : "");
+    setPaidAmountStr(oldBalance > 0 ? String(oldBalance) : "");
     setCheckNumber("");
     setNotes("");
     setSignature(null);
@@ -191,6 +260,22 @@ export default function DebtCollectionPage() {
       );
       return;
     }
+    if (previousBalance <= 0) {
+      toast.error(
+        isAr
+          ? "لا يوجد رصيد كريدي قديم لهذا الزبون"
+          : "Aucun ancien solde crédit pour ce client"
+      );
+      return;
+    }
+    if (paidAmount > previousBalance + 0.009) {
+      toast.error(
+        isAr
+          ? `الحد الأقصى للكريدي القديم هو ${formatAmount(previousBalance)} DH (فواتير اليوم تُسوّى من شاشة مبيعات الكريدي)`
+          : `Le solde ancien maximum est ${formatAmount(previousBalance)} DH (les factures du jour se règlent dans Ventes Crédit)`
+      );
+      return;
+    }
     if (paymentMethod === "CHEQ/EFF" && !checkNumber.trim()) {
       toast.error(
         isAr ? "يرجى إدخال رقم الشيك" : "Veuillez saisir le numéro du chèque"
@@ -235,9 +320,15 @@ export default function DebtCollectionPage() {
         safeLocalStorageSetItem(STORAGE_KEY_QUITTANCES, JSON.stringify(updated));
       } catch {}
 
+      const nextTotalClientBalance = Math.max(
+        0,
+        Math.round(((selectedClient.balance || 0) - paidAmount) * 100) / 100
+      );
       setClients((prev) =>
         prev
-          .map((c) => (c.id === selectedClient.id ? { ...c, balance: newBalance } : c))
+          .map((c) =>
+            c.id === selectedClient.id ? { ...c, balance: nextTotalClientBalance } : c
+          )
           .sort((a, b) => (b.balance || 0) - (a.balance || 0))
       );
 
@@ -303,7 +394,7 @@ export default function DebtCollectionPage() {
                   <div className="grid grid-cols-3 gap-2 text-center font-mono">
                     <div className="rounded-lg bg-white dark:bg-zinc-900 p-2 border border-zinc-200/80 dark:border-zinc-800">
                       <span className="text-[10px] font-sans text-zinc-400 block">
-                        {isAr ? "مبلغ الكريدي" : "Ancien Solde"}
+                        {isAr ? "الكريدي القديم" : "Ancien Crédit"}
                       </span>
                       <span className="text-sm font-black text-rose-700 dark:text-rose-400">
                         {formatAmount(previousBalance)}
@@ -319,13 +410,20 @@ export default function DebtCollectionPage() {
                     </div>
                     <div className="rounded-lg bg-white dark:bg-zinc-900 p-2 border border-blue-200 dark:border-blue-900">
                       <span className="text-[10px] font-sans text-zinc-400 block">
-                        {isAr ? "الرصيد الجديد" : "Nouveau Solde"}
+                        {isAr ? "المتبقي القديم" : "Reste Ancien"}
                       </span>
                       <span className="text-sm font-black text-blue-800 dark:text-blue-400">
                         {formatAmount(newBalance)}
                       </span>
                     </div>
                   </div>
+                  {todayClientCreditBalance > 0 && (
+                    <p className="text-[11px] font-bold text-purple-800 bg-purple-50 border border-purple-200 rounded-lg px-2.5 py-1.5">
+                      {isAr
+                        ? `ملاحظة: كريدي اليوم (${formatAmount(todayClientCreditBalance)} DH) يُسوّى من شاشة مبيعات الكريدي.`
+                        : `Note : le crédit du jour (${formatAmount(todayClientCreditBalance)} DH) se règle dans Ventes Crédit.`}
+                    </p>
+                  )}
                 </div>
 
                 {/* Payment Method Selector */}
@@ -513,7 +611,7 @@ export default function DebtCollectionPage() {
               <div className="rounded-2xl bg-gradient-to-r from-[#0059b3] to-[#0073e6] text-white p-3.5 shadow-sm flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[11px] text-sky-100 font-bold">
-                    {isAr ? "إجمالي الكريدي المستحق" : "Total Créances Clients"}
+                    {isAr ? "إجمالي الكريدي القديم المستحق" : "Total Anciennes Créances"}
                   </p>
                   <p className="text-xl font-black font-mono mt-0.5">
                     {formatAmount(totalDebtAmount)} DH
@@ -527,8 +625,32 @@ export default function DebtCollectionPage() {
                 </div>
               </div>
 
-              {/* Search & Filter */}
-              <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2.5 shadow-2xs space-y-2">
+              {/* Old Credit (> 0) Only Banner */}
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <History className="w-4 h-4 text-rose-700 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-rose-950 truncate">
+                      {isAr ? "الفواتير القديمة فقط (رصيد > 0)" : "Anciennes factures uniquement (solde > 0)"}
+                    </p>
+                    <p className="text-[10px] text-rose-800/90 leading-snug">
+                      {isAr
+                        ? "فواتير الكريدي الخاصة باليوم تُسوّى من شاشة مبيعات الكريدي"
+                        : "Les factures crédit du jour se règlent dans Ventes à Crédit"}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/sales/credit"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-white border border-rose-200 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 hover:bg-purple-50 transition"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  <span>{isAr ? "كريدي اليوم" : "Crédit Jour"}</span>
+                </Link>
+              </div>
+
+              {/* Search */}
+              <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2.5 shadow-2xs">
                 <div className="relative">
                   <Search className="h-4 w-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -543,46 +665,22 @@ export default function DebtCollectionPage() {
                     className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 ps-9 pe-3 py-2 text-xs font-medium focus:border-[#0059b3] focus:bg-white focus:outline-none"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setDebtorsOnly(true)}
-                    className={`py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      debtorsOnly
-                        ? "bg-rose-600 text-white shadow-xs"
-                        : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
-                    }`}
-                  >
-                    {isAr ? `أصحاب الكريدي فقط (${debtorsCount})` : `Débiteurs (${debtorsCount})`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDebtorsOnly(false)}
-                    className={`py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      !debtorsOnly
-                        ? "bg-[#0059b3] text-white shadow-xs"
-                        : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
-                    }`}
-                  >
-                    {isAr ? `جميع الزبناء (${clients.length})` : `Tous (${clients.length})`}
-                  </button>
-                </div>
               </div>
 
               {/* Clients Debt List or Table */}
               {loadingClients ? (
                 <div className="py-12 text-center text-xs text-zinc-500">
-                  {isAr ? "جاري تحميل قائمة الكريدي..." : "Chargement des créances..."}
+                  {isAr ? "جاري تحميل قائمة الكريدي القديم..." : "Chargement des anciennes créances..."}
                 </div>
-              ) : filteredClients.length === 0 ? (
+              ) : filteredEntries.length === 0 ? (
                 <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-500">
-                  {debtorsOnly
+                  {clientSearch.trim()
                     ? isAr
-                      ? "لا يوجد زبناء عليهم كريدي حالياً"
-                      : "Aucun client débiteur actuellement"
+                      ? "لا يوجد زبناء مطابقون للبحث برصيد كريدي قديم"
+                      : "Aucun client trouvé avec un ancien crédit"
                     : isAr
-                    ? "لا يوجد زبناء مطابقون للبحث"
-                    : "Aucun client trouvé"}
+                    ? "لا يوجد زبناء عليهم كريدي قديم (أكبر من الصفر) حالياً"
+                    : "Aucun client avec ancien solde crédit > 0"}
                 </div>
               ) : viewMode === "table" ? (
                 <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xs overflow-x-auto">
@@ -593,103 +691,85 @@ export default function DebtCollectionPage() {
                           {isAr ? "الزبون" : "Client"}
                         </th>
                         <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase whitespace-nowrap">
-                          {isAr ? "مبلغ الكريدي" : "Solde"}
+                          {isAr ? "الكريدي القديم" : "Ancien Crédit"}
                         </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                      {filteredClients.map((c) => {
-                        const bal = Number(c.balance || 0);
-                        return (
-                          <tr
-                            key={c.id}
-                            onClick={() => openClientPayment(c)}
-                            className="hover:bg-sky-50/70 dark:hover:bg-sky-950/30 cursor-pointer transition"
-                          >
-                            <td className="px-2.5 py-2.5 min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                                  {c.name}
-                                </span>
-                                <VisitDelayBadge client={c} isAr={isAr} compact />
-                              </div>
-                              <p className="text-[10px] text-zinc-400 font-mono">
-                                #{c.code}
-                                {c.sector?.name ? ` • ${c.sector.name}` : ""}
-                              </p>
-                            </td>
-                            <td className="px-2 py-2.5 text-end whitespace-nowrap">
-                              <span
-                                className={`font-mono font-black text-xs ${
-                                  bal > 0
-                                    ? "text-rose-700 dark:text-rose-400"
-                                    : "text-emerald-700 dark:text-emerald-400"
-                                }`}
-                              >
-                                {formatAmount(bal)} DH
+                      {filteredEntries.map(({ client: c, oldCreditBalance }) => (
+                        <tr
+                          key={c.id}
+                          onClick={() => openClientPayment(c, oldCreditBalance)}
+                          className="hover:bg-sky-50/70 dark:hover:bg-sky-950/30 cursor-pointer transition"
+                        >
+                          <td className="px-2.5 py-2.5 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                                {c.name}
                               </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                              <VisitDelayBadge client={c} isAr={isAr} compact />
+                            </div>
+                            <p className="text-[10px] text-zinc-400 font-mono">
+                              #{c.code}
+                              {c.sector?.name ? ` • ${c.sector.name}` : ""}
+                            </p>
+                          </td>
+                          <td className="px-2 py-2.5 text-end whitespace-nowrap">
+                            <span className="font-mono font-black text-xs text-rose-700 dark:text-rose-400">
+                              {formatAmount(oldCreditBalance)} DH
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {filteredClients.map((c) => {
-                    const bal = Number(c.balance || 0);
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => openClientPayment(c)}
-                        className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 shadow-2xs flex items-center justify-between gap-2.5 text-start hover:border-[#0059b3] active:scale-[0.99] transition cursor-pointer"
-                      >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100 truncate">
-                              {c.name}
-                            </p>
-                            <VisitDelayBadge client={c} isAr={isAr} compact />
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-zinc-500 flex-wrap">
-                            <span className="font-mono font-bold text-[#0059b3]">
-                              #{c.code}
-                            </span>
-                            {c.sector?.name && (
-                              <span className="inline-flex items-center gap-0.5 truncate">
-                                <MapPin className="h-3 w-3 text-[#e66712] shrink-0" />
-                                <span className="truncate">{c.sector.name}</span>
-                              </span>
-                            )}
-                          </div>
+                  {filteredEntries.map(({ client: c, oldCreditBalance }) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => openClientPayment(c, oldCreditBalance)}
+                      className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 shadow-2xs flex items-center justify-between gap-2.5 text-start hover:border-[#0059b3] active:scale-[0.99] transition cursor-pointer"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100 truncate">
+                            {c.name}
+                          </p>
+                          <VisitDelayBadge client={c} isAr={isAr} compact />
                         </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="text-end">
-                            <span className="block text-[10px] text-zinc-400 font-bold">
-                              {isAr ? "الكريدي" : "Crédit"}
+                        <div className="flex items-center gap-2 text-[11px] text-zinc-500 flex-wrap">
+                          <span className="font-mono font-bold text-[#0059b3]">
+                            #{c.code}
+                          </span>
+                          {c.sector?.name && (
+                            <span className="inline-flex items-center gap-0.5 truncate">
+                              <MapPin className="h-3 w-3 text-[#e66712] shrink-0" />
+                              <span className="truncate">{c.sector.name}</span>
                             </span>
-                            <span
-                              className={`font-mono font-black text-sm ${
-                                bal > 0
-                                  ? "text-rose-700 dark:text-rose-400"
-                                  : "text-emerald-700 dark:text-emerald-400"
-                              }`}
-                            >
-                              {formatAmount(bal)} DH
-                            </span>
-                          </div>
-                          {isAr ? (
-                            <ChevronLeft className="h-4 w-4 text-zinc-400" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 text-zinc-400" />
                           )}
                         </div>
-                      </button>
-                    );
-                  })}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-end">
+                          <span className="block text-[10px] text-zinc-400 font-bold">
+                            {isAr ? "كريدي قديم" : "Ancien Crédit"}
+                          </span>
+                          <span className="font-mono font-black text-sm text-rose-700 dark:text-rose-400">
+                            {formatAmount(oldCreditBalance)} DH
+                          </span>
+                        </div>
+                        {isAr ? (
+                          <ChevronLeft className="h-4 w-4 text-zinc-400" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4 text-zinc-400" />
+                        )}
+                      </div>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>

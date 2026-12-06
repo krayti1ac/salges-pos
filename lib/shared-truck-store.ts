@@ -902,3 +902,54 @@ export async function readSharedPosSales(sellerCodeRaw?: string): Promise<Array<
     sellerCodesMatch(t.sellerCode || t.agency || t.vendeur, sellerCodeRaw)
   )
 }
+
+export async function applySharedPosSaleSettlement(input: {
+  saleId?: string | null
+  invoiceNumber?: string | null
+  paidAmount: number
+}): Promise<boolean> {
+  const saleId = String(input.saleId || '').trim()
+  const invoiceNumber = String(input.invoiceNumber || '').trim()
+  const paidAmount = Number(input.paidAmount) || 0
+  if ((!saleId && !invoiceNumber) || paidAmount <= 0) return false
+
+  try {
+    const salesPath = getSharedFilePath(POS_SALES_FILE)
+    let updated = false
+    await updateJsonAtomically<Array<Record<string, any>>>(salesPath, [], (current) => {
+      const list = Array.isArray(current) ? current : []
+      return list.map((t) => {
+        const match =
+          (saleId && (String(t.saleId || '') === saleId || String(t.id || '') === saleId)) ||
+          (invoiceNumber && String(t.id || '') === invoiceNumber)
+        if (!match) return t
+        updated = true
+        const total = Math.max(0, Number(t.total || 0))
+        const isCredit = String(t.paymentMode || 'ESPECE').toUpperCase() === 'CREDIT'
+        const prevReceived =
+          t.received !== undefined && t.received !== null
+            ? Math.max(0, Number(t.received) || 0)
+            : isCredit
+            ? 0
+            : total
+        const nextReceived = Math.min(
+          total,
+          Math.round((prevReceived + paidAmount) * 100) / 100
+        )
+        const nextBalanceDue = Math.max(
+          0,
+          Math.round((total - nextReceived) * 100) / 100
+        )
+        return {
+          ...t,
+          received: nextReceived,
+          balanceDue: nextBalanceDue,
+          settledAt: nextBalanceDue <= 0.009 ? new Date().toISOString() : t.settledAt,
+        }
+      })
+    })
+    return updated
+  } catch {
+    return false
+  }
+}

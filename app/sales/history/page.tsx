@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import {
   RefreshCw,
   Printer,
@@ -11,6 +12,8 @@ import {
   ShieldAlert,
   CheckCircle2,
   Receipt,
+  Calendar,
+  CreditCard,
 } from "lucide-react";
 import { toast } from "sonner";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
@@ -25,9 +28,13 @@ import { printViaWebBluetooth, openPrintWindow } from "@/lib/print/thermalPrinte
 import type { ThermalReceiptData } from "@/lib/print/thermalPrinter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { safeLocalStorageSetItem } from '@/lib/safe-storage'
-import DateRangeFilter from "@/components/common/DateRangeFilter";
-import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
+import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import { getTodayLocalDate } from "@/lib/date-range";
+import {
+  filterTodaySettledSalesHistory,
+  isCreditInvoiceFullySettled,
+  type CreditSettlementLike,
+} from "@/lib/credit-sales";
 
 interface HistorySaleItem {
   code?: string;
@@ -65,6 +72,7 @@ interface HistorySale {
     phone?: string | null;
     address: string | null;
     notes: string | null;
+    balance?: number | null;
   } | null;
   seller: {
     full_name: string;
@@ -73,6 +81,7 @@ interface HistorySale {
 }
 
 const CANCELLED_BL_KEY = "salges_cancelled_bls_v1";
+const STORAGE_KEY_SETTLEMENTS = "salges_credit_settlements_v1";
 const SUPERVISOR_PINS = ["2026", "1050", "9999"];
 
 export default function SalesHistoryPage() {
@@ -82,9 +91,9 @@ export default function SalesHistoryPage() {
 
   const [remoteSales, setRemoteSales] = useState<HistorySale[]>([]);
   const [offlineItems, setOfflineItems] = useState<any[]>([]);
+  const [settlements, setSettlements] = useState<CreditSettlementLike[]>([]);
   const [loading, setLoading] = useState(true);
-  const [startDate, setStartDate] = useState(() => getTodayLocalDate());
-  const [endDate, setEndDate] = useState(() => getTodayLocalDate());
+  const todayDate = getTodayLocalDate();
   const [searchQuery, setSearchQuery] = useState("");
   const [paymentFilter, setPaymentFilter] = useState<"ALL" | "ESPECE" | "CREDIT" | "CHEQ/EFF">("ALL");
   const [selectedSale, setSelectedSale] = useState<HistorySale | null>(null);
@@ -103,13 +112,22 @@ export default function SalesHistoryPage() {
     } catch {
       // ignore
     }
+    try {
+      const rawSettle = localStorage.getItem(STORAGE_KEY_SETTLEMENTS);
+      if (rawSettle) {
+        const parsed = JSON.parse(rawSettle);
+        if (Array.isArray(parsed)) setSettlements(parsed);
+      }
+    } catch {
+      // ignore
+    }
   }, []);
 
   const loadSales = useCallback(async () => {
     setLoading(true);
     try {
       const [data, offQueue] = await Promise.all([
-        getSalesHistory(startDate || undefined, endDate || undefined).catch(() => []),
+        getSalesHistory(todayDate, todayDate).catch(() => []),
         getAllSyncQueueItems().catch(() => []),
       ]);
       setRemoteSales((data as unknown as HistorySale[]) || []);
@@ -119,7 +137,7 @@ export default function SalesHistoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate]);
+  }, [todayDate]);
 
   useEffect(() => {
     void loadSales();
@@ -178,27 +196,16 @@ export default function SalesHistoryPage() {
     );
   }, [offlineItems, remoteSales, cancelledMap, seller]);
 
-  const filteredSales = useMemo(() => {
-    return allSales.filter((s) => {
-      if (!isDateInRange(s.created_at, startDate, endDate)) {
-        return false;
-      }
-      if (paymentFilter !== "ALL") {
-        const pm = (s.payment_method || "ESPECE").toUpperCase();
-        if (paymentFilter === "ESPECE" && pm !== "ESPECE" && pm !== "CASH") return false;
-        if (paymentFilter === "CREDIT" && pm !== "CREDIT") return false;
-        if (paymentFilter === "CHEQ/EFF" && !pm.includes("CHEQ")) return false;
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
-        const matchName = s.client?.name?.toLowerCase().includes(q);
-        const matchCode = s.client?.code?.toLowerCase().includes(q);
-        const matchInv = s.invoice_number?.toLowerCase().includes(q);
-        if (!matchName && !matchCode && !matchInv) return false;
-      }
-      return true;
-    });
-  }, [allSales, startDate, endDate, paymentFilter, searchQuery]);
+  const filteredSales = useMemo(
+    () =>
+      filterTodaySettledSalesHistory(allSales, {
+        todayDate,
+        settlements,
+        paymentFilter,
+        searchQuery,
+      }),
+    [allSales, todayDate, settlements, paymentFilter, searchQuery]
+  );
 
   const activeTotalDH = useMemo(
     () =>
@@ -418,13 +425,29 @@ export default function SalesHistoryPage() {
             </div>
           </div>
 
-          {/* Date Range Filter (From - To, default Today) */}
-          <DateRangeFilter
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
-          />
+          {/* Today-only indicator (Cash, Cheque, and Settled Credit) */}
+          <div className="rounded-2xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Calendar className="w-4 h-4 text-sky-700 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-sky-950 truncate">
+                  {isAr ? `فواتير اليوم (${todayDate})` : `Factures du jour (${todayDate})`}
+                </p>
+                <p className="text-[10px] text-sky-800/90 leading-snug">
+                  {isAr
+                    ? "نقداً، شيك، أو فواتير كريدي تمت تسويتها بالكامل"
+                    : "Espèces, chèque ou crédits entièrement réglés"}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/sales/credit"
+              className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-white border border-sky-200 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 hover:bg-purple-50 transition"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>{isAr ? "مبيعات الكريدي" : "Crédits"}</span>
+            </Link>
+          </div>
 
           {/* Search & Payment Filter Tabs */}
           <div className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-2xs space-y-2.5">
@@ -447,8 +470,8 @@ export default function SalesHistoryPage() {
               {[
                 { id: "ALL" as const, ar: "الكل", fr: "Tous" },
                 { id: "ESPECE" as const, ar: "نقداً", fr: "Espèces" },
-                { id: "CREDIT" as const, ar: "كريدي", fr: "Crédit" },
                 { id: "CHEQ/EFF" as const, ar: "شيك", fr: "Chèque" },
+                { id: "CREDIT" as const, ar: "كريدي مسدد", fr: "Crédit réglé" },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -524,6 +547,13 @@ export default function SalesHistoryPage() {
                               {pm}
                             </span>
                           )}
+                          {!sale.cancelled &&
+                            pm === "CREDIT" &&
+                            isCreditInvoiceFullySettled(sale, settlements) && (
+                              <span className="ms-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                {isAr ? "مسددة" : "Réglée"}
+                              </span>
+                            )}
                         </td>
                         <td className={`px-2 py-2 text-end font-mono font-extrabold whitespace-nowrap ${sale.cancelled ? "line-through text-red-500" : "text-zinc-900"}`}>
                           {formatAmount(sale.total)}
@@ -574,6 +604,13 @@ export default function SalesHistoryPage() {
                               {pm}
                             </span>
                           )}
+                          {!sale.cancelled &&
+                            pm === "CREDIT" &&
+                            isCreditInvoiceFullySettled(sale, settlements) && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                {isAr ? "مسددة" : "Réglée"}
+                              </span>
+                            )}
                         </div>
                         <p className="text-sm font-bold text-zinc-900 mt-0.5 truncate">
                           {sale.client?.name || "---"}{" "}

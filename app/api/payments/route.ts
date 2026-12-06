@@ -2,7 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { requireSellerSessionApi } from "@/lib/auth/require-seller-session";
 import { posSyncPaymentToSupabase } from "@/lib/supabase/pos-sync";
-import { appendSharedPosOperation } from "@/lib/shared-truck-store";
+import {
+  appendSharedPosOperation,
+  applySharedPosSaleSettlement,
+} from "@/lib/shared-truck-store";
 
 export async function POST(request: Request) {
   const auth = await requireSellerSessionApi();
@@ -10,7 +13,17 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const body = await request.json();
 
-  const { client_id, amount, description, client_code, client_name, payment_method, check_number } = body;
+  const {
+    client_id,
+    amount,
+    description,
+    client_code,
+    client_name,
+    payment_method,
+    check_number,
+    sale_id,
+    invoice_number,
+  } = body;
   const numericAmount = Number(amount);
 
   if (!client_id || !Number.isFinite(numericAmount) || numericAmount <= 0) {
@@ -19,6 +32,52 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+
+  const updateSettledSale = async () => {
+    const saleIdStr = typeof sale_id === "string" ? sale_id.trim() : "";
+    const invNumStr = typeof invoice_number === "string" ? invoice_number.trim() : "";
+    if (!saleIdStr && !invNumStr) return;
+
+    const isSaleUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      saleIdStr
+    );
+    try {
+      let existingSale: { id: string; total: number | null; reg_amount: number | null } | null = null;
+      if (isSaleUuid) {
+        const res = await supabase
+          .from("sales")
+          .select("id, total, reg_amount")
+          .eq("id", saleIdStr)
+          .maybeSingle();
+        existingSale = res.data;
+      } else if (invNumStr) {
+        const res = await supabase
+          .from("sales")
+          .select("id, total, reg_amount")
+          .eq("invoice_number", invNumStr)
+          .maybeSingle();
+        existingSale = res.data;
+      }
+
+      if (existingSale) {
+        const total = Math.max(0, Number(existingSale.total) || 0);
+        const currentReg = Math.max(0, Number(existingSale.reg_amount) || 0);
+        const nextReg = Math.min(total, Math.round((currentReg + numericAmount) * 100) / 100);
+        await supabase
+          .from("sales")
+          .update({ reg_amount: nextReg })
+          .eq("id", existingSale.id);
+      }
+    } catch {
+      // Best-effort Supabase sale update; local shared store still updated below.
+    }
+
+    await applySharedPosSaleSettlement({
+      saleId: saleIdStr || null,
+      invoiceNumber: invNumStr || null,
+      paidAmount: numericAmount,
+    }).catch(() => {});
+  };
 
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(client_id));
   let client: { balance: number | null; code?: string | null; name?: string | null } | null = null;
@@ -79,6 +138,8 @@ export async function POST(request: Request) {
         { status: 404 }
       );
     }
+
+    await updateSettledSale();
 
     return NextResponse.json(
       { success: true, payment: { id: syncedId, client_id, amount: numericAmount, description: description || null }, syncedViaRpc: true },
@@ -163,6 +224,8 @@ export async function POST(request: Request) {
       supabasePaymentId: payment.id,
     },
   }).catch(() => {});
+
+  await updateSettledSale();
 
   return NextResponse.json(
     { success: true, payment, newBalance },

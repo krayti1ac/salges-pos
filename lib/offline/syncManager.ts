@@ -29,6 +29,7 @@ export type SyncStatus = {
   isSyncing: boolean
   lastSyncAt: string | null
   error: string | null
+  supabaseConnected: boolean
 }
 
 type StatusListener = (status: SyncStatus) => void
@@ -56,6 +57,7 @@ const initialStatus: SyncStatus = {
   isSyncing: false,
   lastSyncAt: null,
   error: null,
+  supabaseConnected: false,
 }
 
 let currentStatus: SyncStatus = { ...initialStatus }
@@ -72,6 +74,23 @@ function setStatus(partial: Partial<SyncStatus>) {
 export function isOnline(): boolean {
   if (typeof navigator === "undefined") return true
   return navigator.onLine
+}
+
+async function checkSupabaseHealth(): Promise<boolean> {
+  try {
+    const response = await fetch("/api/health", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    })
+    if (response.ok) {
+      const data = await response.json()
+      return data.status === "ok"
+    }
+    return false
+  } catch {
+    return false
+  }
 }
 
 async function refreshPendingCount() {
@@ -417,6 +436,28 @@ export async function initializeOfflineData(sellerId: string, agencyId: string):
   }
 
   await refreshPendingCount()
+  startSupabaseHealthCheck()
+}
+
+let healthCheckInterval: ReturnType<typeof setInterval> | null = null
+
+function startSupabaseHealthCheck(): void {
+  if (healthCheckInterval) return
+  
+  // Initial check
+  checkSupabaseHealth().then((connected) => {
+    setStatus({ supabaseConnected: connected })
+  })
+  
+  // Periodic check every 30 seconds
+  healthCheckInterval = setInterval(async () => {
+    if (!isOnline()) {
+      setStatus({ supabaseConnected: false })
+      return
+    }
+    const connected = await checkSupabaseHealth()
+    setStatus({ supabaseConnected: connected })
+  }, 30000)
 }
 
 export async function resetOfflineData(): Promise<void> {
