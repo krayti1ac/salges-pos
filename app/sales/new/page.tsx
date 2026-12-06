@@ -38,6 +38,7 @@ import {
   Table2,
 } from "lucide-react";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
+import VisitDelayBadge from "@/components/common/VisitDelayBadge";
 import { toast } from "sonner";
 import {
   DEFAULT_RETURN_POLICY,
@@ -1805,21 +1806,14 @@ function VenteClientInner() {
     }
   }, [sortingByGps, isAr]);
 
-  /* Vente Directe BL : ouvrir directement l'écran de vente (sans l'écran GPS
-     de localisation) en sélectionnant automatiquement le client divers. */
+  /* Vente Directe BL : ouvrir directement l'écran "فاتورة جديدة" avec le champ client vide ;
+     la sélection du client reste obligatoire avant de choisir la quantité d'un article. */
+  const directOpenedRef = useRef(false);
   useEffect(() => {
-    if (!directSale || hasSelectedClient) return;
-    let cancelled = false;
-    createQuickClient(agency?.id)
-      .then((c) => {
-        if (cancelled) return;
-        handleSelectClient(c);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [directSale, hasSelectedClient, agency?.id, handleSelectClient]);
+    if (!directSale || directOpenedRef.current) return;
+    directOpenedRef.current = true;
+    setView("catalog");
+  }, [directSale]);
 
   const applyPromotionsToCart = useCallback(
     (baseList: CartLine[], rules: PromotionRule[], inv: TruckInventoryItem[]) => {
@@ -2645,7 +2639,7 @@ function VenteClientInner() {
   };
 
   /* Direct / Scan entry guards before rendering the CLI client picker */
-  if ((directSale || goCatalog) && !hasSelectedClient) {
+  if (goCatalog && urlClientId && !hasSelectedClient) {
     return (
       <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
         <PdaHeader title={isAr ? "بيع مباشر" : "Vente Directe"} code="BL" backHref="/" maxWidthClass="max-w-md" />
@@ -2895,8 +2889,9 @@ function VenteClientInner() {
                                     {c.notes || c.address || c.code}
                                   </p>
 
-                                  {/* Credit Status & Debt Badges */}
+                                  {/* Credit Status, Visit Delay & Debt Badges */}
                                   <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                    <VisitDelayBadge client={c} isAr={isAr} compact />
                                     {c.is_cash_only && (
                                       <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
                                         <Ban className="h-2.5 w-2.5" />
@@ -3817,6 +3812,9 @@ function VenteClientInner() {
                       ? "اضغط هنا لاختيار الزبون أولاً..."
                       : "Sélectionnez d'abord un client..."}
                   </span>
+                )}
+                {hasSelectedClient && (
+                  <VisitDelayBadge client={client} isAr={isAr} compact />
                 )}
                 {creditEvaluation.isBlocked && (
                   <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">

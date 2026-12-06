@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
+import VisitDelayBadge from "@/components/common/VisitDelayBadge";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -388,11 +389,12 @@ export default function CaissePage() {
                 {selectedClient && (
                   <div className="rounded-xl border border-blue-200 bg-gradient-to-br from-blue-50/80 to-indigo-50/50 p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between border-b border-blue-200/60 pb-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <UserCheck className="h-4 w-4 text-blue-700" />
                         <span className="text-xs font-bold text-blue-950">
                           {selectedClient.name} (#{selectedClient.code})
                         </span>
+                        <VisitDelayBadge client={selectedClient} isAr={isAr} compact />
                       </div>
                       <span className="text-[11px] font-mono text-zinc-500">
                         {formatPhone(selectedClient.phone)}
