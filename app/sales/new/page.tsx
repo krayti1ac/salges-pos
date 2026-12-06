@@ -150,7 +150,7 @@ function calculateChangeBreakdown(change: number): { value: number; count: numbe
   return result;
 }
 
-type View = "location" | "catalog" | "clients" | "checkout";
+type View = "catalog" | "clients" | "checkout";
 
 interface CartLine {
   product: TruckInventoryItem["product"];
@@ -1025,7 +1025,7 @@ function VenteClientInner() {
   const { language } = useLanguage();
   const isAr = language === "ar";
 
-  const [view, setView] = useState<View>("location");
+  const [view, setView] = useState<View>("clients");
 
   /* Route params (declared early so the GPS effects below can read them) */
   const searchParams = useSearchParams();
@@ -1061,7 +1061,7 @@ function VenteClientInner() {
         ? "⚠️ يرجى اختيار الزبون أولاً قبل اختيار المنتوج"
         : "⚠️ Veuillez d'abord sélectionner un client avant de choisir un article"
     );
-    setView("location");
+    setView("clients");
     return false;
   }, [hasSelectedClient, isAr]);
 
@@ -1133,100 +1133,6 @@ function VenteClientInner() {
   useEffect(() => {
     clientsListRef.current = clientsList;
   }, [clientsList]);
-
-  /* Auto-start the GPS search every time the entry screen opens */
-  useEffect(() => {
-    if (view === "location" && !directSale && !scanClient && !goCatalog) setGeoRequestId((n) => n + 1);
-  }, [view, directSale, scanClient]);
-
-  useEffect(() => {
-    if (view !== "location" || geoRequestId === 0 || directSale || scanClient || goCatalog) return;
-    let cancelled = false;
-
-    setGeoLoading(true);
-    setGeoError(null);
-    setNearbyClients([]);
-    setNearbySearched(false);
-
-    const haversine = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
-      const R = 6371000;
-      const dLat = ((lat2 - lat1) * Math.PI) / 180;
-      const dLng = ((lng2 - lng1) * Math.PI) / 180;
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    };
-
-    /* Offline fallback: search in the seller's already-loaded client list */
-    const localNearby = (lat: number, lng: number, radius: number) =>
-      clientsListRef.current
-        .filter((c) => c.latitude != null && c.longitude != null && c.shop_status !== "FERME")
-        .map((c) => ({ client: c, distance: Math.round(haversine(lat, lng, c.latitude!, c.longitude!)) }))
-        .filter((r) => r.distance <= radius)
-        .sort((a, b) => a.distance - b.distance)
-        .slice(0, NEARBY_MAX_CLIENTS);
-
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGeoError(isAr ? "الموقع الجغرافي غير مدعوم في هذا الجهاز" : "Géolocalisation non supportée");
-      setGeoLoading(false);
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        if (cancelled) return;
-        const { latitude, longitude, accuracy } = pos.coords;
-        const acc = Math.round(accuracy || 0);
-        setGeoAccuracy(acc);
-        const radius = nearbyRadiusFor(acc);
-
-        let results: { client: Client; distance: number }[] = [];
-        try {
-          results = await getNearbyClients({
-            lat: latitude,
-            lng: longitude,
-            radiusMeters: radius,
-            limit: NEARBY_MAX_CLIENTS,
-          });
-        } catch {
-          results = [];
-        }
-        if (results.length === 0) results = localNearby(latitude, longitude, radius);
-        if (cancelled) return;
-        setNearbyClients(results);
-        setNearbySearched(true);
-        setGeoLoading(false);
-      },
-      (err) => {
-        if (cancelled) return;
-        const msg =
-          err.code === err.PERMISSION_DENIED
-            ? isAr
-              ? "تم رفض إذن الموقع الجغرافي — فعّل الموقع (GPS) للمتصفح"
-              : "Permission de géolocalisation refusée — activez le GPS"
-            : err.code === err.POSITION_UNAVAILABLE
-            ? isAr
-              ? "الموقع غير متاح حالياً"
-              : "Position non disponible"
-            : err.code === err.TIMEOUT
-            ? isAr
-              ? "انتهت مهلة الحصول على الموقع"
-              : "Délai d'attente dépassé"
-            : isAr
-            ? "خطأ في الحصول على الموقع"
-            : "Erreur de géolocalisation";
-        setGeoError(msg);
-        setGeoLoading(false);
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
-    );
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, geoRequestId]);
 
   /* ------------------------------------------------------------------ */
   /*  Option 1 — QR / barcode scan (searches the WHOLE client database,  */
@@ -2738,276 +2644,43 @@ function VenteClientInner() {
     );
   };
 
-  /* ================================================================== */
-/*  VIEW 0: GEOLOCATION ENTRY - trois options indépendantes            */
-/*  1. Scan QR/barcode  2. Les 3 clients les plus proches (GPS)  3.   */
-/*  sélection manuelle                                                */
-/* ================================================================== */
-  if (view === "location") {
-    /* Vente Directe BL : pas de passage par l'écran GPS, on charge le client divers. */
-    if ((directSale || goCatalog) && !hasSelectedClient) {
-      return (
-        <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
-          <PdaHeader title={isAr ? "بيع مباشر" : "Vente Directe"} code="BL" backHref="/" maxWidthClass="max-w-md" />
-          <main className="flex-1 flex flex-col items-center justify-center gap-3 p-4 max-w-md mx-auto w-full">
-            <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
-            <p className="text-sm text-zinc-600">
-              {isAr ? "جاري فتح شاشة البيع..." : "Ouverture de l'écran de vente..."}
-            </p>
-          </main>
-        </div>
-      );
-    }
+  /* Direct / Scan entry guards before rendering the CLI client picker */
+  if ((directSale || goCatalog) && !hasSelectedClient) {
+    return (
+      <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
+        <PdaHeader title={isAr ? "بيع مباشر" : "Vente Directe"} code="BL" backHref="/" maxWidthClass="max-w-md" />
+        <main className="flex-1 flex flex-col items-center justify-center gap-3 p-4 max-w-md mx-auto w-full">
+          <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
+          <p className="text-sm text-zinc-600">
+            {isAr ? "جاري فتح شاشة البيع..." : "Ouverture de l'écran de vente..."}
+          </p>
+        </main>
+      </div>
+    );
+  }
 
-    /* Vente Directe BL (scan) : ouvrir directement le scanner de code client
-       (comme l'option 1) puis aller à l'écran de vente, sans passer par le GPS. */
-    if (scanClient && !hasSelectedClient && (showClientBarcodeScanner || resolvingScan)) {
-      return (
-        <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
-          <PdaHeader
-            title={isAr ? "مسح كود الزبون" : "Scanner le code client"}
-            code="BL"
-            onBack={() => setShowClientBarcodeScanner(false)}
-            maxWidthClass="max-w-md"
-          />
-          {resolvingScan && (
-            <div className="flex-1 flex flex-col items-center justify-center gap-3 p-4">
-              <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
-              <p className="text-sm text-zinc-600">
-                {isAr ? "جاري البحث عن الزبون..." : "Recherche du client..."}
-              </p>
-            </div>
-          )}
-          <QrScanner
-            open={showClientBarcodeScanner}
-            onClose={() => setShowClientBarcodeScanner(false)}
-            onScan={handleClientScan}
-          />
-        </div>
-      );
-    }
+  if (scanClient && !hasSelectedClient && (showClientBarcodeScanner || resolvingScan)) {
     return (
       <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
         <PdaHeader
-          title={isAr ? "تحديد موقع البيع" : "Localisation de Vente"}
-          subtitle={
-            isAr
-              ? "اختر الزبون عبر أحد الخيارات الثلاثة"
-              : "Choisissez le client via l'une des trois options"
-          }
-          code="GPS"
-          backHref="/"
+          title={isAr ? "مسح كود الزبون" : "Scanner le code client"}
+          code="BL"
+          onBack={() => setShowClientBarcodeScanner(false)}
           maxWidthClass="max-w-md"
-          actions={
-            <button
-              type="button"
-              onClick={() => {
-                setView("clients");
-                setShowNearbyList(true);
-              }}
-              className={POS_HEADER_ICON_BTN_CLASS}
-              title={isAr ? "اختيار يدوي" : "Choix manuel"}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          }
         />
-
-        {/* Main Content - 3 options indépendantes */}
-        <main className="flex-1 overflow-auto p-4 max-w-md mx-auto w-full space-y-4">
-
-          {/* Option 1 : Scan QR / Barcode client */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 mb-3">
-              <ScanBarcode className="h-5 w-5 text-sky-600 shrink-0" />
-              <span className="font-bold text-zinc-900 text-sm">
-                {isAr ? "الخيار 1: مسح باركود الزبون" : "Option 1 : Scanner le client"}
-              </span>
-            </div>
-            <Button
-              type="button"
-              onClick={() => setShowBarcodeScanner(true)}
-              className="w-full rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white font-bold py-3 shadow-xs flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <ScanBarcode className="h-5 w-5" />
-              <span>{isAr ? "مسح رمز الاستجابة السريعة / الباركود" : "Scanner QR Code / Barcode"}</span>
-            </Button>
-            <p className="text-[11px] text-zinc-500 mt-2 text-center">
-              {isAr ? "امسح الرمز الملصق على نافذة المحل أو بطاقة الزبون" : "Scannez le QR affiché en vitrine ou sur la carte client"}
+        {resolvingScan && (
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 p-4">
+            <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
+            <p className="text-sm text-zinc-600">
+              {isAr ? "جاري البحث عن الزبون..." : "Recherche du client..."}
             </p>
-          </section>
-
-          {/* Option 2 : Les 3 clients les plus proches (GPS du téléphone) */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 mb-3">
-              <MapPin className="h-5 w-5 text-sky-600 shrink-0" />
-              <span className="font-bold text-zinc-900 text-sm">
-                {isAr ? "الخيار 2: أقرب ثلاث زبائن من موقعك" : "Option 2 : Les 3 clients les plus proches"}
-              </span>
-            </div>
-            {geoLoading ? (
-              <div className="flex flex-col items-center justify-center min-h-[180px] space-y-3">
-                <div className="h-16 w-16 rounded-full border-4 border-sky-200 flex items-center justify-center">
-                  <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
-                </div>
-                <p className="text-sm text-zinc-600">
-                  {isAr ? "جاري تحديد موقعك..." : "Localisation en cours..."}
-                </p>
-                <p className="text-xs text-zinc-500">
-                  {isAr ? "يتم البحث عن أقرب الزبائن تلقائياً" : "Recherche des clients à proximité..."}
-                </p>
-              </div>
-            ) : geoError ? (
-              <div className="flex flex-col items-center justify-center min-h-[180px] space-y-3 text-center">
-                <div className="h-12 w-12 rounded-full bg-amber-100 flex items-center justify-center">
-                  <AlertTriangle className="h-6 w-6 text-amber-600" />
-                </div>
-                <p className="text-sm text-amber-700 font-semibold">{geoError}</p>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setGeoError(null);
-                    setGeoLoading(true);
-                  }}
-                  className="w-full max-w-xs bg-[#0059b3] hover:bg-[#004a99] text-white font-bold py-2.5 rounded-xl"
-                >
-                  {isAr ? "إعادة المحاولة" : "Réessayer"}
-                </Button>
-              </div>
-            ) : matchedClient ? (
-              <div className="space-y-3">
-                <p className="text-sm text-emerald-700 font-semibold">
-                  {isAr ? "تم العثور على الزبون تلقائياً!" : "Client détecté automatiquement !"}
-                </p>
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-                      <Landmark className="h-5 w-5 text-emerald-600" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold text-zinc-900 truncate">{matchedClient.name}</p>
-                      <p className="text-xs text-zinc-500 truncate">
-                        {matchedClient.sector?.name || (isAr ? "بدون قطاع" : "Sans secteur")}
-                      </p>
-                      <p className="text-xs font-mono text-sky-600">{matchedClient.code}</p>
-                    </div>
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setClient(matchedClient);
-                    setPriceType(matchedClient.prix_type === "gros" ? "gros" : "detail");
-                    setView("catalog");
-                  }}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{isAr ? "تحديد هذا الزبون" : "Sélectionner ce client"}</span>
-                </Button>
-              </div>
-            ) : nearbyClients.length > 0 ? (
-              <>
-                <p className="text-sm text-zinc-600">
-                  {isAr ? "أقرب الزبائن من موقع هاتفك" : "Clients les plus proches de votre position"}
-                </p>
-                <div className="space-y-2 max-h-[52vh] overflow-y-auto">
-                  {nearbyClients.map((c, index) => (
-                    <button
-                      key={c.client.id}
-                      type="button"
-                      onClick={() => {
-                        setClient(c.client);
-                        setPriceType(c.client.prix_type === "gros" ? "gros" : "detail");
-                        setView("catalog");
-                      }}
-                      className="w-full rounded-xl border border-zinc-200/90 bg-white p-3 shadow-sm flex items-center gap-3 cursor-pointer active:scale-[0.99] transition hover:bg-zinc-50"
-                    >
-                      <div className="h-9 w-9 shrink-0 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600 font-bold">
-                        {index + 1}
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <p className="font-semibold text-zinc-900 truncate">{c.client.name}</p>
-                        <p className="text-xs text-zinc-500 truncate">
-                          {c.client.sector?.name || (isAr ? "بدون قطاع" : "Sans secteur")}
-                        </p>
-                        <p className="text-xs font-mono text-sky-600">{c.client.code}</p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-xs font-bold text-emerald-700">
-                          {isAr ? "اختر" : "Choisir"}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-                {nearbySearched && nearbyClients.length === 0 && (
-                  <p className="text-[11px] text-zinc-500 text-center mt-2">
-                    {isAr ? "لا يوجد زبائن بالقرب من موقعك" : "Aucun client à proximité"}
-                  </p>
-                )}
-              </>
-            ) : (
-              <div className="flex flex-col items-center justify-center min-h-[160px] space-y-3 text-center">
-                <MapPin className="h-10 w-10 text-sky-400" />
-                <p className="text-sm text-zinc-600">
-                  {isAr ? "اضغط لبدء تحديد الموقع" : "Appuyez pour détecter votre position"}
-                </p>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setGeoError(null);
-                    setGeoLoading(true);
-                    setShowNearbyList(false);
-                  }}
-                  className="w-full max-w-xs bg-[#0059b3] hover:bg-[#004a99] text-white font-bold py-2.5 rounded-xl"
-                >
-                  {isAr ? "بدء تحديد الموقع" : "Démarrer la localisation"}
-                </Button>
-              </div>
-            )}
-          </section>
-
-          {/* Option 3 : Sélection manuelle */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 mb-3">
-              <Users className="h-5 w-5 text-zinc-600 shrink-0" />
-              <span className="font-bold text-zinc-900 text-sm">
-                {isAr ? "الخيار 3: الاختيار اليدوي" : "Option 3 : Sélection manuelle"}
-              </span>
-            </div>
-            <Button
-              type="button"
-              onClick={() => {
-                setView("clients");
-                setShowNearbyList(true);
-              }}
-              className="w-full rounded-xl border-2 border-zinc-300 bg-[#1e3a8a] hover:bg-[#15306d] text-white font-bold py-3 shadow-xs flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <MapPin className="h-5 w-5" />
-              <span>{isAr ? "الاختيار اليدوي للقطاع والزبون" : "Sélection manuelle secteur / client"}</span>
-            </Button>
-          </section>
-
-          <QrScanner
-            open={showBarcodeScanner}
-            onClose={() => setShowBarcodeScanner(false)}
-            onScan={(code) => {
-              const found = clientsList.find(
-                (c) => c.code === code || c.qr_code === code
-              );
-              if (found) {
-                setClient(found);
-                setPriceType(found.prix_type === "gros" ? "gros" : "detail");
-                setView("catalog");
-                toast.success(isAr ? "تم العثور على الزبون!" : "Client trouvé !");
-              } else {
-                toast.error(isAr ? "لم يتم العثور على زبون بهذا الباركود" : "Aucun client trouvé avec ce code-barres");
-              }
-              setShowBarcodeScanner(false);
-            }}
-          />
-        </main>
+          </div>
+        )}
+        <QrScanner
+          open={showClientBarcodeScanner}
+          onClose={() => setShowClientBarcodeScanner(false)}
+          onScan={handleClientScan}
+        />
       </div>
     );
   }
@@ -3026,7 +2699,7 @@ function VenteClientInner() {
               : `${clientsList.length} clients actifs`
           }
           code="CLI"
-          onBack={() => setView("catalog")}
+          onBack={() => (hasSelectedClient ? setView("catalog") : router.push("/"))}
           maxWidthClass="max-w-md"
           actions={
             <div className="flex items-center gap-1.5">

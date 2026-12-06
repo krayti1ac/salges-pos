@@ -60,7 +60,7 @@ interface SectionDef {
 
 const menuItems: MenuItem[] = [
   // Section: المبيعات
-  { labelKey: "directSales", href: "/sales/new", icon: ShoppingCart, variant: "orangeSales", section: "sales" },
+  { arLabel: "اختيار الزبون (CLI)", frLabel: "Choisir Client (CLI)", href: "/sales/new", icon: Users, variant: "orangeSales", section: "sales" },
   { arLabel: "بيع مباشر BL", frLabel: "Vente Directe BL", href: "/sales/new?direct=1", icon: FileText, variant: "orangeSales", section: "sales" },
   { labelKey: "salesReview", href: "/sales/history", icon: FileText, variant: "orangeSales", section: "sales" },
   { labelKey: "creditSales", href: "/sales/credit", icon: CreditCard, variant: "orangeSales", section: "sales" },
