@@ -1,8 +1,16 @@
 {
-  "version": "3.0.266",
-  "build": 267,
+  "version": "3.0.268",
+  "build": 269,
   "updatedAt": "2026-12-06",
   "history": [
+    {
+      "version": "3.0.268",
+      "build": 269,
+      "bumpType": "patch",
+      "date": "2026-12-06",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
     {
       "version": "3.0.266",
       "build": 267,
@@ -114,14 +122,6 @@
       "date": "2026-12-05",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.245",
-      "build": 246,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.245"
     }
   ],
   "files": {
@@ -330,8 +330,8 @@
       "lines": 759
     },
     "app/sales/new/page.tsx": {
-      "hash": "4a32db306ffc399658cc848377836ffd7382ddbb70cd28bf4ed6ccd2ab7b01f5",
-      "lines": 4598
+      "hash": "bdda10e21a7ae53d3b8d688b837ffb87745183aba1f179ac6fc902e7bbcf1128",
+      "lines": 4593
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "ec6bd1c3b61036d6424a88bef1ccc621b0d48e3a2b4bcdd811a029f2912ff2c6",
@@ -594,7 +594,7 @@
       "lines": 375
     },
     "lib/pos-header-meta.ts": {
-      "hash": "f220d924ee7a64bc3989bb38247adb84d91be7248f4d1aa5843118ff4b27628b",
+      "hash": "3db0fdaf8efd44f2d73a2a596560bf88836bc1c821da1eaee63674f486898724",
       "lines": 213
     },
     "lib/print/thermalPrinter.ts": {

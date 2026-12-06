@@ -22,7 +22,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/sales/new") {
     return {
       code: "BL",
-      title: isAr ? "بيع للزبون" : "Vente Client",
+      title: isAr ? "فاتورة جديدة" : "Nouvelle Facture",
       subtitle: isAr ? "البيع المباشر وسلة المشتريات" : "Facturation directe & Panier",
     };
   }

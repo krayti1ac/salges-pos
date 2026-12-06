@@ -3789,7 +3789,7 @@ function VenteClientInner() {
   return (
     <div dir="ltr" className="flex h-screen flex-col bg-[#f2f4f7]">
       <PdaHeader
-        title={isAr ? "بيع للزبون" : "Vente Client"}
+        title={isAr ? "فاتورة جديدة" : "Nouvelle Facture"}
         subtitle={hasSelectedClient ? `${client.name} (#${client.code})` : undefined}
         backHref="/"
         maxWidthClass="max-w-md"
@@ -3877,20 +3877,15 @@ function VenteClientInner() {
               </svg>
             </button>
 
-            {/* Blue Barcode Scanner Button - Quick access to camera scanner (only if seller has assigned clients) */}
-            {clientsList.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!requireSelectedClient()) return;
-                  setShowClientBarcodeScanner(true);
-                }}
-                className="flex h-10 w-10 items-center justify-center bg-[#2196f3] text-white hover:bg-[#1e88e5] active:scale-95 rounded-full shadow-md transition cursor-pointer"
-                title={isAr ? "مسح باركود / QR الزبون" : "Scanner Code-barres / QR Client"}
-              >
-                <ScanBarcode className="h-5 w-5" />
-              </button>
-            )}
+            {/* Blue Barcode Scanner Button - Always visible quick access to client barcode/QR scanner */}
+            <button
+              type="button"
+              onClick={() => setShowClientBarcodeScanner(true)}
+              className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#2196f3] text-white hover:bg-[#1e88e5] active:scale-95 rounded-full shadow-md transition cursor-pointer"
+              title={isAr ? "مسح باركود / QR الزبون" : "Scanner Code-barres / QR Client"}
+            >
+              <ScanBarcode className="h-5 w-5" />
+            </button>
           </div>
 
           {/* Row Danone Active Promotions Banner */}
