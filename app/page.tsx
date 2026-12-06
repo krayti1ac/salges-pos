@@ -84,7 +84,8 @@ const menuItems: MenuItem[] = [
   { arLabel: "السكتور وأيام الزيارة", frLabel: "Secteurs & Jours de visite", href: "/sectors", icon: MapPin, variant: "tealStock", section: "clients", colSpan: 2 },
 
   // Section: الصندوق والتحصيل
-  { arLabel: "تحصيل الديون والخزينة المالية (Quittance 58mm)", frLabel: "Trésorerie & Encaissement", href: "/caisse", icon: Wallet, variant: "skyBlueClient", section: "caisse", colSpan: 2 },
+  { arLabel: "تحصيل الديون", frLabel: "Recouvrement Dettes", href: "/caisse/collection", icon: CreditCard, variant: "skyBlueClient", section: "caisse" },
+  { arLabel: "الخزينة المالية", frLabel: "Trésorerie & Caisse", href: "/caisse", icon: Wallet, variant: "tealStock", section: "caisse" },
 
   // Section: الستوك والجرد
   { arLabel: "الستوك الصباحي", frLabel: "Stock Matin (Chargement)", href: "/inventory/morning", icon: Package, variant: "tealStock", section: "stock" },
@@ -106,7 +107,7 @@ const menuItems: MenuItem[] = [
   { labelKey: "returnsReview", href: "/returns/history", icon: History, variant: "silverReturns", section: "returns" },
 
   // Section: المصروفات (تندرج تحت الخزينة المالية)
-  { labelKey: "expenses", href: "/expenses", icon: Receipt, variant: "salmonExpenses", section: "caisse" },
+  { labelKey: "expenses", href: "/expenses", icon: Receipt, variant: "salmonExpenses", section: "caisse", colSpan: 2 },
 
   // Section: إغلاق اليومية
   { arLabel: "إغلاق اليومية والعمولة (Clôture Ticket Z)", frLabel: "Clôture Journalière & Prime (Ticket Z)", href: "/summary", icon: BarChart3, variant: "lightGrayLoading", section: "closing", colSpan: 2 },

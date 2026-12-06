@@ -1487,6 +1487,7 @@ export async function recordSellerEncaissement(input: {
 
   revalidatePath('/clients')
   revalidatePath('/caisse')
+  revalidatePath('/caisse/collection')
   revalidatePath('/summary')
 
   return {

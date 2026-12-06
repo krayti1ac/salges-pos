@@ -37,6 +37,7 @@ test('all POS list screens provide a list/table view mode toggle', async () => {
     'app/exchanges/page.tsx',
     'app/expenses/page.tsx',
     'app/caisse/page.tsx',
+    'app/caisse/collection/page.tsx',
     'app/transfers/page.tsx',
     'app/(dashboard)/sales/page.tsx',
   ]

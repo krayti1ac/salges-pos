@@ -99,11 +99,19 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
     };
   }
 
+  if (path === "/caisse/collection") {
+    return {
+      code: "REC",
+      title: isAr ? "تحصيل الديون" : "Recouvrement des Dettes",
+      subtitle: isAr ? "قائمة الزبناء المدينين وتحصيل الدفعات" : "Liste des créances & encaissements",
+    };
+  }
+
   if (path === "/caisse") {
     return {
       code: "CAISSE",
-      title: isAr ? "الخزينة المالية والتحصيل" : "Trésorerie & Encaissement",
-      subtitle: isAr ? "وصل استلام دفعة 58mm وكشف الحساب" : "Quittance 58mm & relevé client",
+      title: isAr ? "الخزينة المالية" : "Trésorerie & Caisse",
+      subtitle: isAr ? "سجل الوصولات وحركات الصندوق" : "Journal des quittances & mouvements",
     };
   }
 
