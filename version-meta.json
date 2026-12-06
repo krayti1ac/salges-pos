@@ -1,8 +1,16 @@
 {
-  "version": "3.0.270",
-  "build": 271,
+  "version": "3.0.272",
+  "build": 273,
   "updatedAt": "2026-12-06",
   "history": [
+    {
+      "version": "3.0.272",
+      "build": 273,
+      "bumpType": "patch",
+      "date": "2026-12-06",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+    },
     {
       "version": "3.0.270",
       "build": 271,
@@ -114,14 +122,6 @@
       "date": "2026-12-05",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
-    },
-    {
-      "version": "3.0.248",
-      "build": 249,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.248"
     }
   ],
   "files": {
@@ -233,6 +233,10 @@
       "hash": "ea3b6bcdbf846113ecafc34248370197a294266e43a8081ef28d89474b776694",
       "lines": 794
     },
+    "app/clients/map/page.tsx": {
+      "hash": "83eaa26ef94b7b59ce7c3d7a0738ee2e7efe7c9f2674d0dd26cb6472d0a2dfc0",
+      "lines": 439
+    },
     "app/clients/new/page.tsx": {
       "hash": "fac5d2867d84ed4a8921fcdf90965b8a5d9c96c7d2d2bce43b045050cc9b8b1e",
       "lines": 421
@@ -306,8 +310,8 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "530b18189fb22be340f5066a62fe109ce88a479d5860d114670a27cc4375a26a",
-      "lines": 196
+      "hash": "d828455b94b8e3abcd0cdcf91370ab1e0bd14028b96df8097fb36ba0cc4cf5b6",
+      "lines": 197
     },
     "app/returns/history/page.tsx": {
       "hash": "77e0601e95c7cc76a7593750f7ac00c44d39ba11c5695b9c95c12af7416568c7",
@@ -338,8 +342,8 @@
       "lines": 1098
     },
     "app/sectors/page.tsx": {
-      "hash": "5a9981de9a25e3fac022920eccfab44a713e322836079d635143cb6959f666cc",
-      "lines": 580
+      "hash": "a32b9f6c6d363ab39e6c35f1a1c30cf5a55aff26c2956b473d14b6b0b9d7fd81",
+      "lines": 648
     },
     "app/settings/page.tsx": {
       "hash": "213f8b5bda770150fbd3b06787be2dee5964b85bdf60123eac89e22bcf966c8b",
@@ -598,8 +602,8 @@
       "lines": 375
     },
     "lib/pos-header-meta.ts": {
-      "hash": "3db0fdaf8efd44f2d73a2a596560bf88836bc1c821da1eaee63674f486898724",
-      "lines": 213
+      "hash": "72335d832fbbb630dfd3dc8e6f973575c5df1ac12bfb00b6f2d8123d6f5447de",
+      "lines": 220
     },
     "lib/print/thermalPrinter.ts": {
       "hash": "b247974ad612534edc15c03bfd0c14f90eed65b96239179536dcb002e3c8394d",

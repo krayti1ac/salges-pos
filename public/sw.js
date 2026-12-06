@@ -1,5 +1,5 @@
 // SALGES Mobile POS - Production Offline Service Worker v4.0
-const CACHE_NAME = 'salges-pos-v3.0.270-b271';
+const CACHE_NAME = 'salges-pos-v3.0.272-b273';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [

@@ -111,25 +111,80 @@ export default function SectorsPage() {
     [mapGpsClients, focusedClientId]
   );
 
-  const osmEmbedUrl = useMemo(() => {
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const isVisitedToday = (c: Client) => {
+    const lv = c.last_visit_at || (c as unknown as { dernierVisite?: string }).dernierVisite;
+    return typeof lv === "string" && lv.slice(0, 10) === todayISO;
+  };
+
+  const mapSrcDoc = useMemo(() => {
     if (mapGpsClients.length === 0) return null;
-    if (focusedClient && focusedClientId) {
-      const lat = focusedClient.latitude!;
-      const lng = focusedClient.longitude!;
-      const d = 0.008;
-      return `https://www.openstreetmap.org/export/embed.html?bbox=${lng - d},${lat - d},${lng + d},${lat + d}&layer=mapnik&marker=${lat},${lng}`;
+    const markers = mapGpsClients.map((c) => {
+      const visited = isVisitedToday(c);
+      const selected = Boolean(focusedClientId && c.id === focusedClientId);
+      const color = selected ? "#dc2626" : visited ? "#2563eb" : "#16a34a";
+      return {
+        id: c.id,
+        name: c.name || "",
+        code: c.code || "",
+        lat: c.latitude!,
+        lng: c.longitude!,
+        color,
+        selected,
+        visited,
+      };
+    });
+    const safeJson = JSON.stringify(markers).replace(/</g, "\\u003c");
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  html,body,#map{margin:0;padding:0;width:100%;height:100%;font-family:system-ui,sans-serif;}
+  .leaflet-popup-content{margin:6px 10px;font-size:12px;font-weight:700;}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const pts = ${safeJson};
+  const map = L.map('map', { zoomControl: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OSM'
+  }).addTo(map);
+  const bounds = [];
+  let selectedPt = null;
+  pts.forEach(function(p) {
+    bounds.push([p.lat, p.lng]);
+    const marker = L.circleMarker([p.lat, p.lng], {
+      radius: p.selected ? 11 : 8,
+      color: '#ffffff',
+      weight: p.selected ? 3 : 2,
+      fillColor: p.color,
+      fillOpacity: 0.95
+    }).addTo(map);
+    marker.bindPopup(p.name + ' (#' + p.code + ')');
+    if (p.selected) {
+      selectedPt = { p: p, marker: marker };
+      marker.bringToFront();
     }
-    const lats = mapGpsClients.map((c) => c.latitude!);
-    const lngs = mapGpsClients.map((c) => c.longitude!);
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
-    const padLat = Math.max(0.006, (maxLat - minLat) * 0.25);
-    const padLng = Math.max(0.006, (maxLng - minLng) * 0.25);
-    const first = mapGpsClients[0];
-    return `https://www.openstreetmap.org/export/embed.html?bbox=${minLng - padLng},${minLat - padLat},${maxLng + padLng},${maxLat + padLat}&layer=mapnik&marker=${first.latitude},${first.longitude}`;
-  }, [mapGpsClients, focusedClient, focusedClientId]);
+  });
+  if (selectedPt) {
+    map.setView([selectedPt.p.lat, selectedPt.p.lng], 16);
+    selectedPt.marker.openPopup();
+  } else if (bounds.length === 1) {
+    map.setView(bounds[0], 15);
+  } else if (bounds.length > 1) {
+    map.fitBounds(bounds, { padding: [26, 26], maxZoom: 16 });
+  }
+</script>
+</body>
+</html>`;
+  }, [mapGpsClients, focusedClientId, todayISO]);
 
   const openSectorGoogleMapsRoute = () => {
     if (mapGpsClients.length === 0) {
@@ -511,18 +566,32 @@ export default function SectorsPage() {
               </button>
             </div>
 
-            {osmEmbedUrl ? (
-              <div className="relative h-56 w-full bg-zinc-100 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+            {mapSrcDoc ? (
+              <div className="relative h-60 w-full bg-zinc-100 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
                 <iframe
                   title={`Map ${mapSectorName}`}
-                  src={osmEmbedUrl}
+                  srcDoc={mapSrcDoc}
                   className="h-full w-full border-0"
-                  loading="lazy"
+                  sandbox="allow-scripts allow-same-origin"
                 />
+                <div className="absolute top-2 start-2 z-[400] flex items-center gap-2 rounded-lg bg-white/95 dark:bg-zinc-900/95 px-2 py-1 text-[10px] font-bold shadow border border-zinc-200 dark:border-zinc-700">
+                  <span className="inline-flex items-center gap-1 text-emerald-700">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#16a34a]" />
+                    {isAr ? "الزبناء" : "Clients"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-blue-700">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#2563eb]" />
+                    {isAr ? "زيارة اليوم" : "Visité"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-red-700">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#dc2626]" />
+                    {isAr ? "المحدد" : "Sélect."}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={openSectorGoogleMapsRoute}
-                  className="absolute bottom-2 end-2 rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white text-[11px] font-bold px-3 py-1.5 shadow-md flex items-center gap-1.5 cursor-pointer"
+                  className="absolute bottom-2 end-2 z-[400] rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white text-[11px] font-bold px-3 py-1.5 shadow-md flex items-center gap-1.5 cursor-pointer"
                 >
                   <Navigation className="h-3.5 w-3.5" />
                   <span>{isAr ? "فتح المسار في Google Maps" : "Itinéraire Google Maps"}</span>
