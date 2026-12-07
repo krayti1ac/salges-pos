@@ -70,7 +70,8 @@ export function evaluateClientTabFlags(
     daysSinceVisit !== null &&
     daysSinceVisit >= 0 &&
     daysSinceVisit <= 7;
-  const isOverdueWeek = daysSinceVisit === null || daysSinceVisit > 7;
+  const isOverdueWeek =
+    !item.isScheduledToday && (daysSinceVisit === null || daysSinceVisit > 3);
 
   return {
     daysSinceVisit,
@@ -161,9 +162,76 @@ export function filterClientsForTab<T extends FilterableClientItem>(
       const db = evaluateClientTabFlags(b, todayDate).daysSinceVisit;
       const scoreA = da === null ? 999999 : da;
       const scoreB = db === null ? 999999 : db;
-      return scoreB - scoreA;
+      return scoreA - scoreB;
     });
   }
 
   return matched;
+}
+
+export type OverdueDurationBucketKey =
+  | "over_3d"
+  | "over_1w"
+  | "over_2w"
+  | "over_1m"
+  | "never";
+
+export interface OverdueDurationGroup<T> {
+  key: OverdueDurationBucketKey;
+  labelAr: string;
+  labelFr: string;
+  items: T[];
+}
+
+const OVERDUE_BUCKET_DEFS: {
+  key: OverdueDurationBucketKey;
+  labelAr: string;
+  labelFr: string;
+}[] = [
+  { key: "over_3d", labelAr: "أكثر من 3 أيام", labelFr: "Plus de 3 jours" },
+  { key: "over_1w", labelAr: "أكثر من أسبوع", labelFr: "Plus d'une semaine" },
+  { key: "over_2w", labelAr: "أكثر من أسبوعين", labelFr: "Plus de 2 semaines" },
+  { key: "over_1m", labelAr: "أكثر من شهر", labelFr: "Plus d'un mois" },
+  { key: "never", labelAr: "لم يُزر بعد", labelFr: "Jamais visité" },
+];
+
+export function getOverdueDurationBucket(
+  daysSinceVisit: number | null
+): OverdueDurationBucketKey {
+  if (daysSinceVisit === null) return "never";
+  if (daysSinceVisit > 30) return "over_1m";
+  if (daysSinceVisit > 14) return "over_2w";
+  if (daysSinceVisit > 7) return "over_1w";
+  return "over_3d";
+}
+
+export function groupOverdueClientsByDuration<T extends FilterableClientItem>(
+  items: T[],
+  todayDate?: string
+): OverdueDurationGroup<T>[] {
+  const buckets = new Map<OverdueDurationBucketKey, { item: T; days: number | null }[]>();
+  for (const def of OVERDUE_BUCKET_DEFS) {
+    buckets.set(def.key, []);
+  }
+
+  for (const item of items) {
+    const { daysSinceVisit } = evaluateClientTabFlags(item, todayDate);
+    const key = getOverdueDurationBucket(daysSinceVisit);
+    buckets.get(key)!.push({ item, days: daysSinceVisit });
+  }
+
+  const groups: OverdueDurationGroup<T>[] = [];
+  for (const def of OVERDUE_BUCKET_DEFS) {
+    const entries = buckets.get(def.key) || [];
+    if (entries.length === 0) continue;
+    entries.sort((a, b) => (a.days ?? 999999) - (b.days ?? 999999));
+    groups.push({
+      key: def.key,
+      labelAr: def.labelAr,
+      labelFr: def.labelFr,
+      items: entries.map((e) => e.item),
+    });
+  }
+
+  return groups;
 }

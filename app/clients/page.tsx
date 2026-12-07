@@ -62,8 +62,10 @@ import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 import {
   computeClientListCounters,
   filterClientsForTab,
+  groupOverdueClientsByDuration,
   isClientClosedOrNoSale,
   type ClientListTab,
+  type OverdueDurationBucketKey,
 } from "@/lib/client-list-filters";
 
 type VisitFilterType = ClientListTab;
@@ -863,7 +865,7 @@ function ClientsContent() {
               <button
                 type="button"
                 onClick={() => setActiveFilter("OVERDUE_WEEK")}
-                title={isAr ? "تمت زيارته منذ أكثر من أسبوع" : "Visité il y a plus d'une semaine"}
+                title={isAr ? "تمت زيارته منذ أكثر من 3 أيام" : "Visité il y a plus de 3 jours"}
                 className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
                   activeFilter === "OVERDUE_WEEK"
                     ? "bg-white text-red-600 font-bold shadow-xs"
@@ -1109,8 +1111,8 @@ function ClientsContent() {
                     : "Aucun magasin fermé ou sans vente actuellement."
                   : activeFilter === "OVERDUE_WEEK"
                   ? isAr
-                    ? "ممتاز! لا يوجد أي زبون متأخر منذ أكثر من أسبوع."
-                    : "Aucun client non visité depuis plus d'une semaine."
+                    ? "ممتاز! لا يوجد أي زبون متأخر منذ أكثر من 3 أيام."
+                    : "Aucun client non visité depuis plus de 3 jours."
                   : activeFilter === "WEEK_UNSCHEDULED"
                   ? isAr
                     ? "لا يوجد زبناء غير مبرمجين اليوم وتمت زيارتهم خلال هذا الأسبوع."
@@ -1184,36 +1186,121 @@ function ClientsContent() {
             </div>
           ) : (
             <>
-              {/* Group clients by sector */}
+              {/* Group clients: by last-visit duration in OVERDUE_WEEK tab, by sector in other tabs */}
               <div className="space-y-2">
                 {(() => {
-                  const bySector = new Map<string, { client: Client; eval: typeof filteredList[number]["eval"] }[]>();
-                  filteredList.forEach((item) => {
-                    const sectorName = item.client.sector?.name || (isAr ? "بدون قطاع" : "Sans secteur");
-                    const bucket = bySector.get(sectorName) || [];
-                    bucket.push(item);
-                    bySector.set(sectorName, bucket);
-                  });
-                  return Array.from(bySector.entries()).map(([sectorName, items]) => {
+                  const OVERDUE_FRAME_STYLES: Record<
+                    OverdueDurationBucketKey,
+                    { section: string; icon: string; title: string; badge: string }
+                  > = {
+                    over_3d: {
+                      section: "border-amber-300 bg-amber-50/50",
+                      icon: "text-amber-600",
+                      title: "text-amber-900",
+                      badge: "bg-amber-100 text-amber-800 border-amber-300",
+                    },
+                    over_1w: {
+                      section: "border-orange-300 bg-orange-50/50",
+                      icon: "text-orange-600",
+                      title: "text-orange-900",
+                      badge: "bg-orange-100 text-orange-800 border-orange-300",
+                    },
+                    over_2w: {
+                      section: "border-red-300 bg-red-50/50",
+                      icon: "text-red-600",
+                      title: "text-red-900",
+                      badge: "bg-red-100 text-red-800 border-red-300",
+                    },
+                    over_1m: {
+                      section: "border-rose-400 bg-rose-50/60",
+                      icon: "text-rose-700",
+                      title: "text-rose-950",
+                      badge: "bg-rose-100 text-rose-900 border-rose-300",
+                    },
+                    never: {
+                      section: "border-zinc-400 bg-zinc-100/70",
+                      icon: "text-zinc-700",
+                      title: "text-zinc-900",
+                      badge: "bg-zinc-200 text-zinc-800 border-zinc-300",
+                    },
+                  };
+
+                  const sections: {
+                    key: string;
+                    title: string;
+                    isDurationGroup: boolean;
+                    durationKey?: OverdueDurationBucketKey;
+                    items: typeof filteredList;
+                  }[] =
+                    activeFilter === "OVERDUE_WEEK"
+                      ? groupOverdueClientsByDuration(filteredList).map((g) => ({
+                          key: g.key,
+                          title: isAr ? g.labelAr : g.labelFr,
+                          isDurationGroup: true,
+                          durationKey: g.key,
+                          items: g.items,
+                        }))
+                      : (() => {
+                          const bySector = new Map<string, typeof filteredList>();
+                          filteredList.forEach((item) => {
+                            const sectorName =
+                              item.client.sector?.name ||
+                              (isAr ? "بدون قطاع" : "Sans secteur");
+                            const bucket = bySector.get(sectorName) || [];
+                            bucket.push(item);
+                            bySector.set(sectorName, bucket);
+                          });
+                          return Array.from(bySector.entries()).map(([sectorName, items]) => ({
+                            key: sectorName,
+                            title: sectorName,
+                            isDurationGroup: false,
+                            items,
+                          }));
+                        })();
+
+                  return sections.map(({ key: groupKey, title: groupTitle, isDurationGroup, durationKey, items }) => {
+                    const durStyle = durationKey ? OVERDUE_FRAME_STYLES[durationKey] : null;
                     return (
                       <section
-                        key={sectorName}
-                        className="rounded-2xl border-2 border-zinc-300/85 bg-white/70 p-2 space-y-2 shadow-2xs"
+                        key={groupKey}
+                        className={`rounded-2xl border-2 p-2 space-y-2 shadow-2xs ${
+                          durStyle
+                            ? durStyle.section
+                            : "border-zinc-300/85 bg-white/70"
+                        }`}
                       >
-                        {/* Sector Frame Title */}
+                        {/* Group Frame Title (Duration in Overdue tab / Sector in other tabs) */}
                         <div className="px-1.5 pb-1 border-b border-zinc-200/80 flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <Landmark className="w-3.5 h-3.5 text-[#e66712] shrink-0" />
-                            <span className="text-xs font-extrabold text-[#5b4a3b] truncate">
-                              {sectorName}
+                            {isDurationGroup ? (
+                              <Clock
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  durStyle ? durStyle.icon : "text-red-600"
+                                }`}
+                              />
+                            ) : (
+                              <Landmark className="w-3.5 h-3.5 text-[#e66712] shrink-0" />
+                            )}
+                            <span
+                              className={`text-xs font-extrabold truncate ${
+                                durStyle ? durStyle.title : "text-[#5b4a3b]"
+                              }`}
+                            >
+                              {groupTitle}
                             </span>
                           </div>
-                          <span className="text-[10px] font-mono font-bold text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-full border border-zinc-200 shrink-0">
+                          <span
+                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0 ${
+                              durStyle
+                                ? durStyle.badge
+                                : "text-zinc-600 bg-zinc-100 border-zinc-200"
+                            }`}
+                          >
                             {items.length} {isAr ? "زبون" : "clients"}
                           </span>
                         </div>
 
-                        {/* Clients within this sector frame */}
+                        {/* Clients within this frame */}
                         <div className="space-y-1.5">
                             {items.map(({ client, eval: ev }) => {
                               let stripBgClass = "bg-slate-700 text-white";
