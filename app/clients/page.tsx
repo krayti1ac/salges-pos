@@ -1195,38 +1195,26 @@ function ClientsContent() {
                     bySector.set(sectorName, bucket);
                   });
                   return Array.from(bySector.entries()).map(([sectorName, items]) => {
-                    const isExpanded = expandedSector === sectorName;
                     return (
-                      <section key={sectorName} className="space-y-1.5">
-                        {/* Sector Header Card */}
-                        <div
-                          onClick={() =>
-                            setExpandedSector(
-                              expandedSector === sectorName ? null : sectorName
-                            )
-                          }
-                          className="px-2.5 py-1.5 rounded-lg border border-zinc-200/80 bg-gradient-to-r from-zinc-50 via-slate-50/50 to-zinc-100 shadow-sm flex items-center justify-between gap-2 cursor-pointer active:scale-[0.98] transition"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Landmark className="w-4 h-4 text-[#e66712] shrink-0" />
-                            <span className="text-xs font-bold text-[#5b4a3b] truncate">
+                      <section
+                        key={sectorName}
+                        className="rounded-2xl border-2 border-zinc-300/85 bg-white/70 p-2 space-y-2 shadow-2xs"
+                      >
+                        {/* Sector Frame Title */}
+                        <div className="px-1.5 pb-1 border-b border-zinc-200/80 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <Landmark className="w-3.5 h-3.5 text-[#e66712] shrink-0" />
+                            <span className="text-xs font-extrabold text-[#5b4a3b] truncate">
                               {sectorName}
                             </span>
-                            <span className="text-[10px] font-mono text-zinc-500 bg-white px-1.5 py-0.5 rounded border border-zinc-200">
-                              {items.length}
-                            </span>
                           </div>
-                          <span className="text-[10px] font-medium text-[#e66712] bg-orange-50/50 px-1.5 py-0.5 rounded border border-orange-200">
-                            {isAr ? " secteur" : " Secteur"}
+                          <span className="text-[10px] font-mono font-bold text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-full border border-zinc-200 shrink-0">
+                            {items.length} {isAr ? "زبون" : "clients"}
                           </span>
-                          <ChevronRight
-                            className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-90 text-zinc-500" : "text-zinc-400"}`}
-                          />
                         </div>
 
-                        {/* Clients within this sector */}
-                        {isExpanded && (
-                          <div className="space-y-1 animate-in fade-in slide-in-from-top-2 duration-200">
+                        {/* Clients within this sector frame */}
+                        <div className="space-y-1.5">
                             {items.map(({ client, eval: ev }) => {
                               let stripBgClass = "bg-slate-700 text-white";
                               let cardBorderClass = "border-zinc-200/90 bg-white";
@@ -1570,7 +1558,6 @@ function ClientsContent() {
                           );
                         })}
                         </div>
-                        )}
                       </section>
                     );
                   });
