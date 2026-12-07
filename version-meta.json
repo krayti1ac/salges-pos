@@ -1,8 +1,16 @@
 {
-  "version": "3.0.286",
-  "build": 287,
-  "updatedAt": "2026-12-06",
+  "version": "3.0.288",
+  "build": 289,
+  "updatedAt": "2026-12-07",
   "history": [
+    {
+      "version": "3.0.288",
+      "build": 289,
+      "bumpType": "patch",
+      "date": "2026-12-07",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+    },
     {
       "version": "3.0.286",
       "build": 287,
@@ -114,14 +122,6 @@
       "date": "2026-12-06",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.261",
-      "build": 262,
-      "bumpType": "patch",
-      "date": "2026-12-05",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -254,8 +254,8 @@
       "lines": 421
     },
     "app/clients/page.tsx": {
-      "hash": "832738f8ce44fb7901b1673cf80d565627f2bd070ed933dde1bab783a14b6bba",
-      "lines": 1799
+      "hash": "c23ea1c68198e140272edfe50928b9d8d02404ffc4d109cb15bf95384371e3e7",
+      "lines": 1711
     },
     "app/clients/[id]/edit/page.tsx": {
       "hash": "dd61818b5279c61618469d2b57246274ccc422cd7adb47e3ccdca4a510b30fcf",
@@ -577,6 +577,10 @@
       "hash": "666c4ca7127cf2c062da21aa5ec8630a0ef42a102a749ed35e554ac8851c2a78",
       "lines": 103
     },
+    "lib/client-list-filters.ts": {
+      "hash": "7af7c541a7573d99d6d7cd14a52c497dde9513282182c2a549e0fd15653eca0a",
+      "lines": 155
+    },
     "lib/context/LanguageContext.tsx": {
       "hash": "82859b4d1a13e133b8702605ce0bca75bf9dc527184385ff64f565d409176b17",
       "lines": 299
@@ -606,7 +610,7 @@
       "lines": 2673
     },
     "lib/i18n/translations.ts": {
-      "hash": "52f94f03fb9d5110282859f412aef8505aaebca1d5ab3c7a8bbcf44b6af2f755",
+      "hash": "3f65cb87152e5d3477a2c3e392b2acab38fe5fc393869bad75720feca71550dd",
       "lines": 537
     },
     "lib/offline/db.ts": {
@@ -618,7 +622,7 @@
       "lines": 409
     },
     "lib/pos-header-meta.ts": {
-      "hash": "0ea056e785bcb5755f1be22242ca557ea8279f4a831c726abccbb49d3f78fd85",
+      "hash": "bb5a665f9ef951be5cff44a6b6e2db634b210a164974cfcced90aceb9d61238c",
       "lines": 243
     },
     "lib/print/thermalPrinter.ts": {

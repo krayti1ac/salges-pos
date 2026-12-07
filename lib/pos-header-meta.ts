@@ -88,8 +88,8 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/clients") {
     return {
       code: "CLI",
-      title: isAr ? "قائمة الزبناء والتوجيه (GPS)" : "Clients & Tournée (GPS)",
-      subtitle: isAr ? "الزيارات المبرمجة والموقع الجغرافي" : "Visites planifiées & géolocalisation",
+      title: isAr ? "قائمة الزبناء" : "Liste des Clients",
+      subtitle: isAr ? "عرض وإدارة قائمة الزبناء" : "Consultation et gestion des clients",
     };
   }
 
