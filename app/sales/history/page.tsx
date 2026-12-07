@@ -24,6 +24,7 @@ import { useLanguage } from "@/lib/context/LanguageContext";
 import { getAllSyncQueueItems } from "@/lib/offline/db";
 import { formatAmount } from "@/lib/utils";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
+import WhatsAppIcon from "@/components/common/WhatsAppIcon";
 import { printViaWebBluetooth, openPrintWindow } from "@/lib/print/thermalPrinter";
 import type { ThermalReceiptData } from "@/lib/print/thermalPrinter";
 import { Button } from "@/components/ui/button";
@@ -819,7 +820,7 @@ export default function SalesHistoryPage() {
                   onClick={() => handleShareWhatsApp(selectedSale)}
                   className="bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold gap-1.5 cursor-pointer"
                 >
-                  <MessageSquare className="h-3.5 w-3.5" />
+                  <WhatsAppIcon className="h-4 w-4 shrink-0" />
                   <span>WhatsApp</span>
                 </Button>
 

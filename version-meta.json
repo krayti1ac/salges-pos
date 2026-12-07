@@ -1,8 +1,16 @@
 {
-  "version": "3.0.300",
-  "build": 301,
+  "version": "3.0.302",
+  "build": 303,
   "updatedAt": "2026-12-07",
   "history": [
+    {
+      "version": "3.0.302",
+      "build": 303,
+      "bumpType": "patch",
+      "date": "2026-12-07",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (7 ملف)"
+    },
     {
       "version": "3.0.300",
       "build": 301,
@@ -114,14 +122,6 @@
       "date": "2026-12-06",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (5 ملف)"
-    },
-    {
-      "version": "3.0.274",
-      "build": 275,
-      "bumpType": "patch",
-      "date": "2026-12-06",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
     }
   ],
   "files": {
@@ -234,12 +234,12 @@
       "lines": 18
     },
     "app/caisse/collection/page.tsx": {
-      "hash": "ad602040697f3b222fe0b96156cc82e5bbbbd7cb4e3ccfeab7e88bc907a52519",
-      "lines": 790
+      "hash": "90d094e8f8f0b6b385b6803bd09ebe28f329bddff4514ceec3cc1b15a304bbe9",
+      "lines": 791
     },
     "app/caisse/page.tsx": {
-      "hash": "4fe9d44a926a87e5a9093178fcea12164991c82107f964ed3de0b2f283b48618",
-      "lines": 462
+      "hash": "6b420baf563ffefeeed33387c1a4225581c2c4e885f20e03bb625bd49cb9ae25",
+      "lines": 463
     },
     "app/chargement/page.tsx": {
       "hash": "5d5e22711973ae195002ca023aef02ff3415d310bbf8542044495cd8f05b1cae",
@@ -254,8 +254,8 @@
       "lines": 421
     },
     "app/clients/page.tsx": {
-      "hash": "d6fc51fcd6c0aab68ce60032e6b9e27dd0998c44fbac612ef0e13b8cbfb133ab",
-      "lines": 1712
+      "hash": "aee794fb3f2d98d92e3d23f3463bcf06d03f4d3c05127e2c03053673ab2d6746",
+      "lines": 1713
     },
     "app/clients/[id]/edit/page.tsx": {
       "hash": "dd61818b5279c61618469d2b57246274ccc422cd7adb47e3ccdca4a510b30fcf",
@@ -342,12 +342,12 @@
       "lines": 855
     },
     "app/sales/history/page.tsx": {
-      "hash": "ce8f10801d19056caa7ccdd31252a8e073e5cc187b997dc69615cb9e15065444",
-      "lines": 795
+      "hash": "8ca083e782d0fa9dfbd67cf638f8e01da9acde42a90a5fd053ca63dcdaa11c84",
+      "lines": 796
     },
     "app/sales/new/page.tsx": {
-      "hash": "b15e9ba261153215687b4bd5b63f195b1da5bd05d84bc4df712705af58d7b004",
-      "lines": 4688
+      "hash": "5acdb50ef299637d6b5be918352d08d64c0d023707d0195673703ee72b6ddad0",
+      "lines": 4689
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "83b95c3f8418136b156857a3590fabbe307d386d50d00c89f07f16530314bb4a",
@@ -417,6 +417,10 @@
       "hash": "74b1fe27a94a40a5f658f096b4387d3581264e2430553916776155ec882cbeb8",
       "lines": 65
     },
+    "components/common/WhatsAppIcon.tsx": {
+      "hash": "4bf121723435d1621771d0ad18f58417d249f47451b22c4036232b76f6f6e7c1",
+      "lines": 23
+    },
     "components/credit/SupervisorOverrideModal.tsx": {
       "hash": "6dab02c2a0bc308556ad22d947bace6e9be67c7458285dfd9888079032da1652",
       "lines": 156
@@ -446,8 +450,8 @@
       "lines": 1
     },
     "components/print/ThermalReceipt.tsx": {
-      "hash": "ace65acf76ab39633fdee21e3f705b622ace1bd92af91c7fd7d990e80c3060ee",
-      "lines": 292
+      "hash": "340de5117afe04828de247e902a667452ba97cc3f2d2721ec12a13ccb220dd0e",
+      "lines": 293
     },
     "components/promotions/ActivePromotionsModal.tsx": {
       "hash": "dba2dad04206f79e195538b817bf93a57c81ef8d05c1a3db1789819c82f10acd",

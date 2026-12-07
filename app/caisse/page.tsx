@@ -22,6 +22,7 @@ import type { FinancialMovement } from "@/lib/types/sales";
 import { formatAmount } from "@/lib/utils";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import ThermalReceipt from "@/components/print/ThermalReceipt";
+import WhatsAppIcon from "@/components/common/WhatsAppIcon";
 
 interface LocalQuittanceRecord {
   id: string;
@@ -317,10 +318,10 @@ export default function CaisseTreasuryPage() {
                           const msg = buildQuittanceWhatsAppMessage(q);
                           window.open(getWhatsAppUrl(q.clientPhone, msg), "_blank");
                         }}
-                        className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] cursor-pointer"
                         title={isAr ? "إرسال عبر واتساب" : "Partager via WhatsApp"}
                       >
-                        <Share2 className="h-3.5 w-3.5" />
+                        <WhatsAppIcon className="h-4 w-4" />
                       </button>
                     </div>
                   </div>

@@ -56,6 +56,7 @@ import {
   type DayOfWeek,
 } from "@/lib/visit-scheduler";
 import QrScanner from "@/components/qr-scanner";
+import WhatsAppIcon from "@/components/common/WhatsAppIcon";
 import { toast } from "sonner";
 import type { Client } from "@/lib/types/sales";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
@@ -1392,7 +1393,7 @@ function ClientsContent() {
                                             className="text-emerald-600 hover:text-emerald-700 p-0.5 rounded hover:bg-emerald-50 transition cursor-pointer"
                                             title={isAr ? "مراسلة وتذكير بالرصيد عبر الواتساب" : "Envoyer relevé / solde via WhatsApp"}
                                           >
-                                            <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                                            <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                                           </button>
                                         </>
                                       )}

@@ -113,6 +113,7 @@ import {
   buildInvoiceWhatsAppMessage,
   getWhatsAppUrl,
 } from "@/lib/whatsapp";
+import WhatsAppIcon from "@/components/common/WhatsAppIcon";
 import FastBarcodeScanner from "@/components/common/FastBarcodeScanner";
 import QrScanner from "@/components/qr-scanner";
 import ActivePromotionsModal from "@/components/promotions/ActivePromotionsModal";
@@ -2687,9 +2688,9 @@ function VenteClientInner() {
             <Button
               type="button"
               onClick={handleShareWhatsApp}
-              className="flex items-center justify-center gap-1.5 rounded bg-[#25D366] hover:bg-[#20bd5a] px-3 py-2 text-xs font-bold text-white shadow-2xs"
+              className="flex items-center justify-center gap-1.5 rounded bg-[#25D366] hover:bg-[#1ebe5d] px-3 py-2 text-xs font-bold text-white shadow-2xs"
             >
-              <Share2 className="h-3.5 w-3.5" />
+              <WhatsAppIcon className="h-4 w-4 shrink-0" />
               WhatsApp
             </Button>
             <Button

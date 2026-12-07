@@ -34,6 +34,7 @@ import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import ThermalReceipt from "@/components/print/ThermalReceipt";
 import SignaturePad from "@/components/common/SignaturePad";
+import WhatsAppIcon from "@/components/common/WhatsAppIcon";
 import { safeLocalStorageSetItem } from "@/lib/safe-storage";
 import { getTodayLocalDate } from "@/lib/date-range";
 import {
@@ -566,9 +567,9 @@ export default function DebtCollectionPage() {
                       const msg = buildQuittanceWhatsAppMessage(activeQuittance);
                       window.open(getWhatsAppUrl(activeQuittance.clientPhone, msg), "_blank");
                     }}
-                    className="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
                   >
-                    <Share2 className="h-3.5 w-3.5" />
+                    <WhatsAppIcon className="h-4 w-4 shrink-0" />
                     <span>{isAr ? "إرسال آخر وصل عبر واتساب" : "Envoyer dernière quittance par WhatsApp"}</span>
                   </button>
                 )}

@@ -9,6 +9,7 @@ import { formatAmount } from "@/lib/utils"
 import type { ThermalReceiptData } from "@/lib/print/thermalPrinter"
 import { generateReceiptText, printViaWebBluetooth } from "@/lib/print/thermalPrinter"
 import { getWhatsAppUrl } from "@/lib/whatsapp"
+import WhatsAppIcon from "@/components/common/WhatsAppIcon"
 import { useLanguage } from "@/lib/context/LanguageContext"
 
 interface ThermalReceiptProps {
@@ -275,9 +276,9 @@ export default function ThermalReceipt({ open, onOpenChange, data }: ThermalRece
           <Button
             type="button"
             onClick={handleWhatsAppShare}
-            className="flex-1 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs shadow-2xs"
+            className="flex-1 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs shadow-2xs"
           >
-            <Share2 className="h-4 w-4" />
+            <WhatsAppIcon className="h-4 w-4 shrink-0" />
             WhatsApp
           </Button>
           <Button
