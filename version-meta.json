@@ -1,8 +1,16 @@
 {
-  "version": "3.0.296",
-  "build": 297,
+  "version": "3.0.298",
+  "build": 299,
   "updatedAt": "2026-12-07",
   "history": [
+    {
+      "version": "3.0.298",
+      "build": 299,
+      "bumpType": "patch",
+      "date": "2026-12-07",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
     {
       "version": "3.0.296",
       "build": 297,
@@ -114,14 +122,6 @@
       "date": "2026-12-06",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
-    },
-    {
-      "version": "3.0.270",
-      "build": 271,
-      "bumpType": "patch",
-      "date": "2026-12-06",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
     }
   ],
   "files": {
@@ -254,8 +254,8 @@
       "lines": 421
     },
     "app/clients/page.tsx": {
-      "hash": "dc20dcf3e9eb51d3a4169704e7aeaecd9835c9ef9c3dac359ebc97bb1c587a67",
-      "lines": 1674
+      "hash": "0fed96902ed64423e9346f4f812029b3edb16eabb3623f43327d5f362ed1fa3a",
+      "lines": 1713
     },
     "app/clients/[id]/edit/page.tsx": {
       "hash": "dd61818b5279c61618469d2b57246274ccc422cd7adb47e3ccdca4a510b30fcf",
@@ -578,8 +578,8 @@
       "lines": 103
     },
     "lib/client-list-filters.ts": {
-      "hash": "1e8ff576f2ad228215825dbe4e5257d7820f9e41b00f3f029bdb257148352341",
-      "lines": 215
+      "hash": "c78d20fa6fe10f76aa2727147951769c9e6b410b772ae3eaa81ac0e77493b8e5",
+      "lines": 218
     },
     "lib/context/LanguageContext.tsx": {
       "hash": "82859b4d1a13e133b8702605ce0bca75bf9dc527184385ff64f565d409176b17",

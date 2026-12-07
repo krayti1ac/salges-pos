@@ -67,6 +67,12 @@ import {
   type ClientListTab,
   type OverdueDurationBucketKey,
 } from "@/lib/client-list-filters";
+import { getTodayLocalDate } from "@/lib/date-range";
+import {
+  getScheduledSectorsForDate,
+  normalizeSectorKey,
+  type SectorScheduleLike,
+} from "@/lib/route-history-map";
 
 type VisitFilterType = ClientListTab;
 
@@ -124,6 +130,7 @@ function ClientsContent() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [sectorScheduleMap, setSectorScheduleMap] = useState<Record<string, SectorScheduleInfo>>({});
+  const [mergedSectorSchedules, setMergedSectorSchedules] = useState<SectorScheduleLike[]>([]);
   const [activeFilter, setActiveFilter] = useState<VisitFilterType>(() => {
     if (filterParam === "TODAY") return "TODAY";
     if (filterParam === "OVERDUE") return "OVERDUE_WEEK";
@@ -203,12 +210,55 @@ function ClientsContent() {
         if (!cancelled) setLoading(false);
       });
 
-    // Load Seller Sectors Schedule (checked days per sector)
-    getSellerSectorSchedule(seller?.seller_code, agency?.code)
-      .then((sched) => {
-        if (!cancelled && sched) {
+    // Load Seller Sectors Schedule from BOTH /api/sync-sectors and server action
+    const ownerCode = seller?.seller_code || "";
+    const agKey = agency?.code || agency?.name || agency?.id || "";
+    Promise.all([
+      ownerCode
+        ? fetch(`/api/sync-sectors?ownerCode=${encodeURIComponent(ownerCode)}`, {
+            cache: "no-store",
+          })
+            .then((r) => r.json())
+            .catch(() => null)
+        : Promise.resolve(null),
+      getSellerSectorSchedule(seller?.seller_code, agKey).catch(() => ({})),
+    ])
+      .then(([secJson, sched]) => {
+        if (cancelled) return;
+        if (sched) {
           setSectorScheduleMap(sched);
         }
+
+        const merged: SectorScheduleLike[] = [];
+        const seen = new Set<string>();
+        if (Array.isArray(secJson?.customAffectations)) {
+          for (const row of secJson.customAffectations) {
+            if (!row?.secteur) continue;
+            const k = normalizeSectorKey(row.secteur);
+            if (!k || seen.has(k)) continue;
+            seen.add(k);
+            merged.push(row);
+          }
+        }
+        if (sched && typeof sched === "object") {
+          for (const info of Object.values(sched)) {
+            if (!info?.secteur) continue;
+            const k = normalizeSectorKey(info.secteur);
+            if (!k || seen.has(k)) continue;
+            seen.add(k);
+            merged.push({
+              secteur: info.secteur,
+              lundi: info.lundi,
+              mardi: info.mardi,
+              mercredi: info.mercredi,
+              jeudi: info.jeudi,
+              vendredi: info.vendredi,
+              samedi: info.samedi,
+              dimanche: info.dimanche,
+            });
+          }
+        }
+        setMergedSectorSchedules(merged);
       })
       .catch(() => {});
 
@@ -229,28 +279,20 @@ function ClientsContent() {
     return Array.from(s);
   }, [clients]);
 
-  // Active today sectors list and normalized lookup set
-  const todayActiveSectorsList = useMemo(() => {
-    const list: string[] = [];
-    const seen = new Set<string>();
-    Object.values(sectorScheduleMap).forEach((info) => {
-      if (info.isTodayActive && info.secteur) {
-        const clean = info.secteur.replace(/\s+/g, " ").trim();
-        if (!seen.has(clean)) {
-          seen.add(clean);
-          list.push(info.secteur);
-        }
-      }
-    });
-    return list;
-  }, [sectorScheduleMap]);
+  // Active today sectors computed from local device date (consistent with /sectors & /clients/map)
+  const todayDate = getTodayLocalDate();
+
+  const todayActiveSectorsList = useMemo(
+    () => getScheduledSectorsForDate(todayDate, mergedSectorSchedules),
+    [todayDate, mergedSectorSchedules]
+  );
 
   const todayActiveSectorNames = useMemo(() => {
     const s = new Set<string>();
     todayActiveSectorsList.forEach((sec) => {
+      s.add(normalizeSectorKey(sec));
       s.add(sec.toLowerCase());
       s.add(sec.replace(/\s+/g, " ").trim().toLowerCase());
-      s.add(sec.replace(/\s*\+\s*/g, "+").trim().toLowerCase());
     });
     return s;
   }, [todayActiveSectorsList]);
@@ -279,9 +321,8 @@ function ClientsContent() {
         },
       });
 
-      const cleanSecLower = cleanSecName.toLowerCase();
-      const isSecActive =
-        Boolean(secSched?.isTodayActive) || todayActiveSectorNames.has(cleanSecLower);
+      const normSecKey = normalizeSectorKey(secName);
+      const isSecActive = Boolean(normSecKey && todayActiveSectorNames.has(normSecKey));
       const isScheduledToday = hasTodayScheduledSectors
         ? isSecActive
         : Boolean(evaluation.isScheduledToday);

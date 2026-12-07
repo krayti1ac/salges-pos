@@ -152,7 +152,10 @@ export function filterClientsForTab<T extends FilterableClientItem>(
     if (tab === "TODAY") return flags.isTodayUnvisited;
     if (tab === "WEEK_UNSCHEDULED") return flags.isWeekUnscheduled;
     if (tab === "VISITED") return flags.isVisitedToday;
-    if (tab === "OVERDUE_WEEK") return flags.isOverdueWeek;
+    if (tab === "OVERDUE_WEEK") {
+      if (item.isScheduledToday || flags.isTodayUnvisited) return false;
+      return flags.isOverdueWeek;
+    }
     return true;
   });
 
