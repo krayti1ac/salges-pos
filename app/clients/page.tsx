@@ -123,14 +123,7 @@ function ClientsContent() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSector, setSelectedSector] = useState<string>(() =>
-    filterParam === "TODAY" ? "today" : "all"
-  );
-  const [expandedSector, setExpandedSector] = useState<string | null>(null);
   const [sectorScheduleMap, setSectorScheduleMap] = useState<Record<string, SectorScheduleInfo>>({});
-  const [filterTodaySectorsOnly, setFilterTodaySectorsOnly] = useState(
-    () => filterParam === "TODAY"
-  );
   const [activeFilter, setActiveFilter] = useState<VisitFilterType>(() => {
     if (filterParam === "TODAY") return "TODAY";
     if (filterParam === "OVERDUE") return "OVERDUE_WEEK";
@@ -215,14 +208,6 @@ function ClientsContent() {
       .then((sched) => {
         if (!cancelled && sched) {
           setSectorScheduleMap(sched);
-          const hasToday = Object.values(sched).some((s) => s.isTodayActive);
-          if (hasToday) {
-            setFilterTodaySectorsOnly(true);
-            setSelectedSector("today");
-          } else {
-            setFilterTodaySectorsOnly(false);
-            setSelectedSector("all");
-          }
         }
       })
       .catch(() => {});
@@ -312,25 +297,10 @@ function ClientsContent() {
 
   // Calculate live tab counters + Phase 11 Coverage & Hit Rate KPIs
   const counters = useMemo(() => {
-    const sectorScoped =
-      (selectedSector === "today" || (filterTodaySectorsOnly && selectedSector === "all")) && hasTodayScheduledSectors
-        ? clientsWithEvaluation.filter((item) => {
-            if (isClosedClient(item.client)) return true;
-            const clientSec = (item.client.sector?.name || "").replace(/\s+/g, " ").trim().toLowerCase();
-            return item.isSectorScheduledToday || todayActiveSectorNames.has(clientSec);
-          })
-        : selectedSector !== "all"
-        ? clientsWithEvaluation.filter((item) => {
-            const targetSec = selectedSector.replace(/\s+/g, " ").trim().toLowerCase();
-            const clientSec = (item.client.sector?.name || "").replace(/\s+/g, " ").trim().toLowerCase();
-            return clientSec === targetSec;
-          })
-        : clientsWithEvaluation;
-
-    const tabCounts = computeClientListCounters(sectorScoped);
+    const tabCounts = computeClientListCounters(clientsWithEvaluation);
     let salesVisits = 0;
     let noSaleVisits = 0;
-    sectorScoped.forEach(({ client: c, eval: ev }) => {
+    clientsWithEvaluation.forEach(({ client: c, eval: ev }) => {
       if (c.last_visit_outcome === "NO_SALE") {
         noSaleVisits++;
       } else if (ev.isVisitedToday) {
@@ -355,7 +325,7 @@ function ClientsContent() {
       coveragePct: tabCounts.coveragePct,
       hitRatePct,
     };
-  }, [clientsWithEvaluation, selectedSector, filterTodaySectorsOnly, hasTodayScheduledSectors, todayActiveSectorNames]);
+  }, [clientsWithEvaluation]);
 
   // Handler for GPS Distance Sorting
   const handleSortByGps = () => {
@@ -462,36 +432,8 @@ function ClientsContent() {
         ? clientsWithEvaluation.filter(({ client }) => isClosedClient(client))
         : clientsWithEvaluation.filter(({ client }) => !isClosedClient(client));
 
-    const afterSector =
-      activeFilter === "CLOSED"
-        ? selectedSector !== "today" && selectedSector !== "all"
-          ? statusScoped.filter((item) => {
-              const targetSec = selectedSector.replace(/\s+/g, " ").trim().toLowerCase();
-              const clientSec = (item.client.sector?.name || "").replace(/\s+/g, " ").trim().toLowerCase();
-              return clientSec === targetSec;
-            })
-          : statusScoped
-        : selectedSector === "today" || (filterTodaySectorsOnly && selectedSector === "all")
-        ? hasTodayScheduledSectors
-          ? statusScoped.filter((item) => {
-              const c = item.client;
-              if (c.code === "999" && !searchQuery.trim()) return false;
-              const clientSec = (c.sector?.name || "").replace(/\s+/g, " ").trim().toLowerCase();
-              return item.isSectorScheduledToday || todayActiveSectorNames.has(clientSec);
-            })
-          : statusScoped
-        : selectedSector !== "all"
-        ? statusScoped.filter((item) => {
-            const c = item.client;
-            if (c.code === "999" && !searchQuery.trim()) return false;
-            const targetSec = selectedSector.replace(/\s+/g, " ").trim().toLowerCase();
-            const clientSec = (c.sector?.name || "").replace(/\s+/g, " ").trim().toLowerCase();
-            return clientSec === targetSec;
-          })
-        : statusScoped;
-
     const afterSearch = searchQuery.trim()
-      ? afterSector.filter(({ client: c }) => {
+      ? statusScoped.filter(({ client: c }) => {
           const q = searchQuery.trim().toLowerCase();
           return (
             c.name.toLowerCase().includes(q) ||
@@ -502,7 +444,7 @@ function ClientsContent() {
             (c.sector && c.sector.name && c.sector.name.toLowerCase().includes(q))
           );
         })
-      : afterSector;
+      : statusScoped;
 
     const afterTab = filterClientsForTab(afterSearch, activeFilter);
 
@@ -535,7 +477,7 @@ function ClientsContent() {
 
     // Show nearest 3 clients with GPS first, then remaining with GPS, then without GPS
     return [...withGps.slice(0, 3), ...withGps.slice(3), ...withoutGps];
-  }, [clientsWithEvaluation, selectedSector, filterTodaySectorsOnly, hasTodayScheduledSectors, todayActiveSectorNames, searchQuery, activeFilter, sortByDistance, userLocation]);
+  }, [clientsWithEvaluation, searchQuery, activeFilter, sortByDistance, userLocation]);
 
   // Multi-Stop Google Maps Route for Today's Unvisited Scheduled Clients
   const openMultiStopTourneeRoute = () => {
@@ -952,62 +894,8 @@ function ClientsContent() {
           }
         />
 
-        {/* Quick Filter for Today's Scheduled Sectors */}
-        {hasTodayScheduledSectors && (
-          <div className="p-2.5 bg-[#eef1f4]">
-            <div
-              className={`flex items-center justify-between rounded-xl px-3 py-1.5 text-xs shadow-2xs border transition ${
-                selectedSector === "today" || filterTodaySectorsOnly
-                  ? "bg-amber-50/95 border-amber-300 text-amber-950"
-                  : "bg-slate-100 border-slate-300 text-slate-800"
-              }`}
-            >
-              <div className="flex items-center gap-1.5 font-semibold">
-                <span className="text-sm">📅</span>
-                <span>
-                  {selectedSector === "today" || filterTodaySectorsOnly
-                    ? isAr
-                      ? `جولة اليوم: ${todayActiveSectorsList.join(" + ")}`
-                      : `Tournée du jour: ${todayActiveSectorsList.join(" + ")}`
-                    : isAr
-                    ? "معروض: جميع القطاعات بدون حصر"
-                    : "Affichage: Tous les secteurs"}
-                </span>
-                <span className="text-[10px] bg-white/80 px-1.5 py-0.5 rounded font-mono border border-amber-200">
-                  ({filteredList.length} {isAr ? "زبون" : "clients"})
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (selectedSector === "today" || filterTodaySectorsOnly) {
-                    setSelectedSector("all");
-                    setFilterTodaySectorsOnly(false);
-                  } else {
-                    setSelectedSector("today");
-                    setFilterTodaySectorsOnly(true);
-                  }
-                }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer shadow-xs ${
-                  selectedSector === "today" || filterTodaySectorsOnly
-                    ? "bg-amber-600 hover:bg-amber-700 text-white"
-                    : "bg-white hover:bg-slate-50 text-slate-700 border border-slate-300"
-                }`}
-              >
-                {selectedSector === "today" || filterTodaySectorsOnly
-                  ? isAr
-                    ? "عرض جميع القطاعات"
-                    : "Voir tous les secteurs"
-                  : isAr
-                  ? "حصر على قطاعات اليوم ⭐"
-                  : "Limiter à aujourd'hui ⭐"}
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Client Cards List */}
-        <div className="flex-1 overflow-y-auto px-2.5 pb-6 space-y-2.5">
+        <div className="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-6 space-y-2.5">
             {/* Closed Shops Info Banner */}
           {!loading && activeFilter === "CLOSED" && (
             <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 flex items-center justify-between gap-2 shadow-2xs">

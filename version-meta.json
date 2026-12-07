@@ -1,8 +1,16 @@
 {
-  "version": "3.0.292",
-  "build": 293,
+  "version": "3.0.294",
+  "build": 295,
   "updatedAt": "2026-12-07",
   "history": [
+    {
+      "version": "3.0.294",
+      "build": 295,
+      "bumpType": "patch",
+      "date": "2026-12-07",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.292",
       "build": 293,
@@ -110,14 +118,6 @@
     {
       "version": "3.0.268",
       "build": 269,
-      "bumpType": "patch",
-      "date": "2026-12-06",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.266",
-      "build": 267,
       "bumpType": "patch",
       "date": "2026-12-06",
       "deployId": "git-commit",
@@ -254,8 +254,8 @@
       "lines": 421
     },
     "app/clients/page.tsx": {
-      "hash": "70be99f90777dc53958516ceb1e1ce35ad11f1a0b931c2f539e3b76688ef8210",
-      "lines": 1783
+      "hash": "afebb90098a18f5890cb179c29349fb264872949681335e04250bc1031633d24",
+      "lines": 1674
     },
     "app/clients/[id]/edit/page.tsx": {
       "hash": "dd61818b5279c61618469d2b57246274ccc422cd7adb47e3ccdca4a510b30fcf",
