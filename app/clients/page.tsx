@@ -338,7 +338,7 @@ function ClientsContent() {
 
   // Calculate live tab counters + Phase 11 Coverage & Hit Rate KPIs
   const counters = useMemo(() => {
-    const tabCounts = computeClientListCounters(clientsWithEvaluation);
+    const tabCounts = computeClientListCounters(clientsWithEvaluation, todayDate);
     let salesVisits = 0;
     let noSaleVisits = 0;
     clientsWithEvaluation.forEach(({ client: c, eval: ev }) => {
@@ -355,6 +355,7 @@ function ClientsContent() {
         : 0;
 
     return {
+      activeTotal: tabCounts.activeTotal,
       overdueWeek: tabCounts.overdueWeek,
       today: tabCounts.today,
       weekUnscheduled: tabCounts.weekUnscheduled,
@@ -366,7 +367,7 @@ function ClientsContent() {
       coveragePct: tabCounts.coveragePct,
       hitRatePct,
     };
-  }, [clientsWithEvaluation]);
+  }, [clientsWithEvaluation, todayDate]);
 
   // Handler for GPS Distance Sorting
   const handleSortByGps = () => {
@@ -487,7 +488,7 @@ function ClientsContent() {
         })
       : statusScoped;
 
-    const afterTab = filterClientsForTab(afterSearch, activeFilter);
+    const afterTab = filterClientsForTab(afterSearch, activeFilter, todayDate);
 
     if (!sortByDistance) {
       return afterTab;
@@ -822,14 +823,12 @@ function ClientsContent() {
     >
       <div className="flex-1 flex flex-col">
         <PdaHeader
-          title={
-            activeFilter === "TODAY"
-              ? isAr
-                ? "جولة اليوم والتوجيه (GPS)"
-                : "Tournée du jour (GPS)"
-              : undefined
+          title={isAr ? "قائمة الزبناء" : "Liste des Clients"}
+          subtitle={
+            isAr
+              ? `${counters.activeTotal} زبون نشيط`
+              : `${counters.activeTotal} clients actifs`
           }
-          subtitle={`${agency?.name || "Agence"} — ${seller?.seller_code || "Vendeur"}`}
           backHref="/"
           actions={
             <>

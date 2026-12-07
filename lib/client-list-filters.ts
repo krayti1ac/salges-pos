@@ -64,14 +64,17 @@ export function evaluateClientTabFlags(
   }
 
   const isVisitedToday = daysSinceVisit === 0;
-  const isTodayUnvisited = item.isScheduledToday && !isVisitedToday;
+  const isTodayUnvisited = !isVisitedToday && item.isScheduledToday;
   const isWeekUnscheduled =
+    !isVisitedToday &&
     !item.isScheduledToday &&
     daysSinceVisit !== null &&
-    daysSinceVisit >= 0 &&
-    daysSinceVisit <= 7;
+    daysSinceVisit >= 1 &&
+    daysSinceVisit <= 3;
   const isOverdueWeek =
-    !item.isScheduledToday && (daysSinceVisit === null || daysSinceVisit > 3);
+    !isVisitedToday &&
+    !item.isScheduledToday &&
+    (daysSinceVisit === null || daysSinceVisit > 3);
 
   return {
     daysSinceVisit,
@@ -90,6 +93,7 @@ export function computeClientListCounters(
   items: FilterableClientItem[],
   todayDate?: string
 ): {
+  activeTotal: number;
   overdueWeek: number;
   today: number;
   weekUnscheduled: number;
@@ -120,6 +124,7 @@ export function computeClientListCounters(
     }
   }
 
+  const activeTotal = overdueWeek + today + weekUnscheduled + visited;
   const totalScheduledToday = today + scheduledVisitedToday;
   const coveragePct =
     totalScheduledToday > 0
@@ -127,6 +132,7 @@ export function computeClientListCounters(
       : 0;
 
   return {
+    activeTotal,
     overdueWeek,
     today,
     weekUnscheduled,
