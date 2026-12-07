@@ -5,7 +5,7 @@ interface WhatsAppIconProps extends React.SVGProps<SVGSVGElement> {
 }
 
 /**
- * Unified authentic WhatsApp icon (speech bubble + handset) used across all SALGES POS screens.
+ * Unified authentic WhatsApp icon (speech bubble + handset) used across all SALGES Mobile screens.
  */
 export default function WhatsAppIcon({
   className = "h-4 w-4",

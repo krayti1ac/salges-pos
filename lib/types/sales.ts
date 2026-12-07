@@ -10,6 +10,7 @@ export interface Client {
   name: string
   phone: string | null
   ice: string | null
+  fridge_number?: string | null
   address: string | null
   balance: number
   prix_type: PriceType

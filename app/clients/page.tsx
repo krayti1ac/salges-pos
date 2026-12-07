@@ -22,6 +22,7 @@ import {
   MessageCircle,
   Phone,
   Edit,
+  Wrench,
   Snowflake,
   Lock,
   Unlock,
@@ -29,8 +30,17 @@ import {
 import {
   recordFrigoBreakdownFromPda,
   getActiveFrigoBreakdowns,
-  recordMdfAuditFromPda,
+  recordFrigoAuditAndBreakdownFromPda,
+  getMdfFieldInspectionBootstrap,
+  type MdfFieldInspectionBootstrap,
 } from "@/lib/actions/mdf";
+import {
+  MDF_COMMON_PROBLEM_TYPES,
+  buildMdfWhatsAppReportMessage,
+  buildResponsableMdfWhatsAppUrl,
+  extractFridgeCodeFromText,
+  resolveMdfMapsLink,
+} from "@/lib/mdf-whatsapp";
 import {
   buildClientBalanceWhatsAppMessage,
   getWhatsAppUrl,
@@ -168,12 +178,22 @@ function ClientsContent() {
 
   // Phase 14: MDF Fridge Audit & Temperature Control Modal State
   const [selectedClientForMdf, setSelectedClientForMdf] = useState<Client | null>(null);
+  const [mdfCodeFrigo, setMdfCodeFrigo] = useState<string>("");
   const [mdfSerial, setMdfSerial] = useState<string>("");
   const [mdfTempC, setMdfTempC] = useState<string>("4");
   const [mdfStatus, setMdfStatus] = useState<"CONFORME" | "CONCURRENTS" | "NETTOYAGE" | "PANNE">("CONFORME");
+  const [mdfProblemType, setMdfProblemType] = useState<string>("");
   const [mdfNote, setMdfNote] = useState<string>("");
+  const [mdfGpsLink, setMdfGpsLink] = useState<string>("");
+  const [mdfLat, setMdfLat] = useState<number | null>(null);
+  const [mdfLng, setMdfLng] = useState<number | null>(null);
+  const [locatingMdfGps, setLocatingMdfGps] = useState(false);
+  const [mdfSendWa, setMdfSendWa] = useState<boolean>(true);
   const [submittingMdf, setSubmittingMdf] = useState(false);
-  const [mdfAuditMap, setMdfAuditMap] = useState<Record<string, { tempC: string; status: string; serial: string; date: string }>>({});
+  const [mdfBootstrap, setMdfBootstrap] = useState<MdfFieldInspectionBootstrap | null>(null);
+  const [mdfAuditMap, setMdfAuditMap] = useState<
+    Record<string, { tempC: string; status: string; serial: string; codeFrigo?: string; problemType?: string; date: string }>
+  >({});
 
   useEffect(() => {
     try {
@@ -181,10 +201,34 @@ function ClientsContent() {
       if (raw) {
         setMdfAuditMap(JSON.parse(raw));
       }
+      const cachedBoot = localStorage.getItem("salges_mdf_bootstrap_v1");
+      if (cachedBoot) {
+        setMdfBootstrap(JSON.parse(cachedBoot));
+      }
     } catch {
       // ignore
     }
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getMdfFieldInspectionBootstrap({
+      sellerCode: seller?.seller_code,
+      sellerName: seller?.full_name,
+    })
+      .then((boot) => {
+        if (!cancelled && boot) {
+          setMdfBootstrap(boot);
+          try {
+            safeLocalStorageSetItem("salges_mdf_bootstrap_v1", JSON.stringify(boot));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [seller?.seller_code, seller?.full_name]);
 
   const loadClients = useCallback(() => {
     const agId = agency?.id || "11111111-0000-0000-0000-000000000105";
@@ -726,11 +770,88 @@ function ClientsContent() {
   const handleOpenMdfModal = (e: React.MouseEvent, client: Client) => {
     e.stopPropagation();
     const existing = mdfAuditMap[client.id];
+    const clientCodeStr = String(client.code || "").trim();
+    const embeddedCode =
+      (client.fridge_number || "").trim() ||
+      extractFridgeCodeFromText(client.name) ||
+      extractFridgeCodeFromText(client.ice) ||
+      "";
+    const refEntry =
+      (clientCodeStr && mdfBootstrap?.frigoByClientCode?.[clientCodeStr]) ||
+      (embeddedCode && mdfBootstrap?.frigoByCode?.[embeddedCode.toUpperCase()]) ||
+      null;
+
+    const resolvedCode = existing?.codeFrigo || refEntry?.codeFrigo || embeddedCode || "";
+    const resolvedSerial =
+      existing?.serial ||
+      refEntry?.serialFrigo ||
+      (resolvedCode ? "" : `MDF-${client.code}`);
+
+    const initialLat = client.latitude ?? userLocation?.lat ?? null;
+    const initialLng = client.longitude ?? userLocation?.lng ?? null;
+    const initialGpsLink = resolveMdfMapsLink({
+      address: client.address,
+      latitude: initialLat,
+      longitude: initialLng,
+    });
+
     setSelectedClientForMdf(client);
-    setMdfSerial(existing?.serial || `MDF-${client.code}`);
+    setMdfCodeFrigo(resolvedCode);
+    setMdfSerial(resolvedSerial);
     setMdfTempC(existing?.tempC || "4");
     setMdfStatus((existing?.status as "CONFORME" | "CONCURRENTS" | "NETTOYAGE" | "PANNE") || "CONFORME");
+    setMdfProblemType(existing?.problemType || "");
     setMdfNote("");
+    setMdfLat(initialLat);
+    setMdfLng(initialLng);
+    setMdfGpsLink(initialGpsLink);
+    setMdfSendWa(mdfBootstrap?.autoSendOnSave !== false);
+
+    // Refresh Responsible WhatsApp number in case Desktop just updated it
+    getMdfFieldInspectionBootstrap({
+      sellerCode: seller?.seller_code,
+      sellerName: seller?.full_name,
+    })
+      .then((boot) => {
+        if (boot) {
+          setMdfBootstrap(boot);
+          try {
+            safeLocalStorageSetItem("salges_mdf_bootstrap_v1", JSON.stringify(boot));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleCaptureMdfGps = () => {
+    if (!navigator.geolocation) {
+      toast.error(isAr ? "خدمة GPS غير متوفرة في هذا الجهاز" : "GPS non supporté");
+      return;
+    }
+    setLocatingMdfGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setMdfLat(lat);
+        setMdfLng(lng);
+        setMdfGpsLink(`https://www.google.com/maps?q=${lat},${lng}`);
+        setLocatingMdfGps(false);
+        if (selectedClientForMdf) {
+          updateClientGpsLocation({
+            clientId: selectedClientForMdf.id,
+            latitude: lat,
+            longitude: lng,
+          }).catch(() => {});
+        }
+        toast.success(isAr ? "تم التقاط موقع الثلاجة GPS بنجاح 📍" : "Position GPS capturée 📍");
+      },
+      () => {
+        setLocatingMdfGps(false);
+        toast.error(isAr ? "تعذر التقاط إشارة GPS، تأكد من تفعيل الموقع" : "Impossible d'obtenir le signal GPS");
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   };
 
   const handleConfirmMdfAudit = async () => {
@@ -738,13 +859,88 @@ function ClientsContent() {
     setSubmittingMdf(true);
 
     try {
+      const targetClient = selectedClientForMdf;
       const nowDate = new Date().toISOString().split("T")[0];
+      const cleanCodeFrigo = mdfCodeFrigo.trim();
+      const cleanSerial = mdfSerial.trim() || (cleanCodeFrigo ? "" : `MDF-${targetClient.code}`);
+      const tempVal = parseFloat(mdfTempC);
+      const hasHighTemp = !isNaN(tempVal) && tempVal >= 8;
+      const hasProblem =
+        mdfStatus !== "CONFORME" || Boolean(mdfProblemType.trim()) || hasHighTemp;
+
+      const effectiveProblem = (() => {
+        const pType = mdfProblemType.trim();
+        const note = mdfNote.trim();
+        if (pType && note && note.toLowerCase() !== pType.toLowerCase()) {
+          return `${pType} (${note})`;
+        }
+        if (pType) return pType;
+        if (mdfStatus === "PANNE") return note || "PANNE FRIGO";
+        if (mdfStatus === "CONCURRENTS") return note ? `PRODUITS CONCURRENTS (${note})` : "PRODUITS CONCURRENTS";
+        if (mdfStatus === "NETTOYAGE") return note ? `BESOIN NETTOYAGE (${note})` : "BESOIN NETTOYAGE";
+        if (hasHighTemp) return note ? `TEMPÉRATURE ${mdfTempC}°C (${note})` : `TEMPÉRATURE ÉLEVÉE (${mdfTempC}°C)`;
+        return note ? `CONTRÔLE OK ${mdfTempC}°C (${note})` : `CONTRÔLE CONFORME (${mdfTempC}°C)`;
+      })();
+
+      const sellerName =
+        seller?.full_name || agency?.name || seller?.seller_code || agency?.code || "MDF";
+      const sellerTel = mdfBootstrap?.sellerPhone || "";
+      const responsablePhone = (mdfBootstrap?.responsablePhone || "").trim();
+
+      const waMessage = buildMdfWhatsAppReportMessage({
+        refClient: targetClient.code || targetClient.id,
+        clientNom: targetClient.name,
+        clientTel: targetClient.phone || "",
+        clientAdresse: targetClient.address || "",
+        codeFrigo: cleanCodeFrigo,
+        serialFrigo: cleanSerial,
+        typePanne: effectiveProblem,
+        gpsLink: mdfGpsLink,
+        latitude: mdfLat ?? targetClient.latitude,
+        longitude: mdfLng ?? targetClient.longitude,
+        vendeurNom: sellerName,
+        vendeurTel: sellerTel,
+      });
+
+      // Open WhatsApp addressed STRICTLY to the Responsible's phone configured in Desktop (never client phone)
+      let waDispatched = false;
+      if (mdfSendWa) {
+        const waUrl = buildResponsableMdfWhatsAppUrl(responsablePhone, waMessage);
+        if (waUrl) {
+          waDispatched = true;
+          if (!mdfBootstrap?.hasServerWebhook && typeof window !== "undefined") {
+            window.open(waUrl, "_blank");
+          }
+          fetch("/api/whatsapp/mdf-alert", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: waMessage,
+              refClient: targetClient.code || targetClient.id,
+              clientNom: targetClient.name,
+              clientTel: targetClient.phone || "",
+              clientAdresse: targetClient.address || "",
+              codeFrigo: cleanCodeFrigo,
+              serialFrigo: cleanSerial,
+              typePanne: effectiveProblem,
+              gpsLink: mdfGpsLink,
+              latitude: mdfLat ?? targetClient.latitude,
+              longitude: mdfLng ?? targetClient.longitude,
+              vendeurNom: sellerName,
+              vendeurTel: sellerTel,
+            }),
+          }).catch(() => {});
+        }
+      }
+
       const nextMap = {
         ...mdfAuditMap,
-        [selectedClientForMdf.id]: {
-          serial: mdfSerial.trim() || `MDF-${selectedClientForMdf.code}`,
+        [targetClient.id]: {
+          codeFrigo: cleanCodeFrigo,
+          serial: cleanSerial || cleanCodeFrigo || `MDF-${targetClient.code}`,
           tempC: mdfTempC,
-          status: mdfStatus,
+          status: hasProblem && mdfStatus === "CONFORME" ? "PANNE" : mdfStatus,
+          problemType: effectiveProblem,
           date: nowDate,
         },
       };
@@ -755,60 +951,66 @@ function ClientsContent() {
         // ignore
       }
 
-      const tempVal = parseFloat(mdfTempC);
-      const isFailure = mdfStatus === "PANNE" || (!isNaN(tempVal) && tempVal >= 8);
-
-      recordMdfAuditFromPda({
-        clientCode: selectedClientForMdf.code || selectedClientForMdf.id,
-        clientName: selectedClientForMdf.name,
-        serial: mdfSerial.trim() || `MDF-${selectedClientForMdf.code}`,
-        tempC: mdfTempC,
-        status: mdfStatus,
-        note: mdfNote,
-      }).catch(() => {});
-
-      if (isFailure) {
-        const obs = `Audit MDF (${mdfSerial}): Temp=${mdfTempC}°C | Statut=${mdfStatus}${mdfNote ? ` - ${mdfNote}` : ""}`;
+      if (hasProblem) {
         setFrigoBreakdownCodes((prev) => {
           const next = new Set(prev);
-          next.add(String(selectedClientForMdf.code));
+          next.add(String(targetClient.code));
           return next;
         });
+      }
 
-        recordFrigoBreakdownFromPda({
-          refClient: selectedClientForMdf.code || selectedClientForMdf.id,
-          clientNom: selectedClientForMdf.name,
-          clientTel: selectedClientForMdf.phone || "",
-          clientAdresse: selectedClientForMdf.address || "",
-          secteur: selectedClientForMdf.sector?.name || "",
-          vendeur: seller?.full_name || seller?.seller_code || "",
-          obsFrigo: obs,
-          latitude: selectedClientForMdf.latitude || undefined,
-          longitude: selectedClientForMdf.longitude || undefined,
-        }).catch(() => {});
+      await recordFrigoAuditAndBreakdownFromPda({
+        refClient: targetClient.code || targetClient.id,
+        clientNom: targetClient.name,
+        clientTel: targetClient.phone || "",
+        clientAdresse: targetClient.address || "",
+        secteur: targetClient.sector?.name || "",
+        vendeur: sellerName,
+        vendeurTel: sellerTel,
+        codeFrigo: cleanCodeFrigo,
+        serialFrigo: cleanSerial,
+        tempC: mdfTempC,
+        auditStatus: hasProblem && mdfStatus === "CONFORME" ? "PANNE" : mdfStatus,
+        typePanne: effectiveProblem,
+        note: mdfNote.trim(),
+        latitude: mdfLat ?? targetClient.latitude ?? undefined,
+        longitude: mdfLng ?? targetClient.longitude ?? undefined,
+        gpsLink: mdfGpsLink || undefined,
+        whatsappSentToResponsable: waDispatched,
+        source: "POS_AUDIT",
+      });
 
+      if (hasProblem) {
         fetch("/api/telegram/alert", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: `🚨 Alerte Audit Frigo MDF (${mdfTempC}°C) — ${selectedClientForMdf.name}`,
+            title: `🚨 Alerte Audit Frigo MDF (${effectiveProblem}) — ${targetClient.name}`,
             type: "AUDIT_FRIGO_MDF",
             severity: "warning",
             agency: agency?.name || agency?.code || "-",
-            user: seller?.full_name || seller?.seller_code || "-",
-            message: `Client: ${selectedClientForMdf.name} (#${selectedClientForMdf.code})\nN° Série MDF: ${mdfSerial}\nTempérature: ${mdfTempC}°C\nStatut: ${mdfStatus}\nNote: ${mdfNote || "-"}`,
+            user: sellerName,
+            message: waMessage,
           }),
         }).catch(() => {});
+      }
 
+      if (mdfSendWa && !responsablePhone) {
         toast.warning(
           isAr
-            ? `تم تسجيل عطل/إنذار حرارة للثلاجة (${mdfTempC}°C) وإبلاغ مصلحة الصيانة ❄️`
-            : `Alerte maintenance MDF (${mdfTempC}°C) transmise ❄️`
+            ? "تم حفظ التقرير في شاشة التتبع (Parc Frigos MDF)، يرجى تحديد رقم واتساب المسؤول من نسخة المكتب لتفعيل الإرسال"
+            : "Rapport enregistré dans Parc Frigos MDF. Configurez le N° WhatsApp du responsable sur SALGES Desktop."
+        );
+      } else if (hasProblem) {
+        toast.warning(
+          isAr
+            ? `تم حفظ التقرير في شاشة التتبع وإرسال الإشعار إلى واتساب المسؤول ❄️`
+            : `Rapport MDF enregistré et transmis au WhatsApp du responsable ❄️`
         );
       } else {
         toast.success(
           isAr
-            ? `تم حفظ فحص ثلاجة دانون (${mdfTempC}°C — ${mdfStatus}) بنجاح ❄️`
+            ? `تم حفظ تقرير فحص ثلاجة دانون (${mdfTempC}°C) بنجاح ❄️`
             : `Audit Frigo MDF (${mdfTempC}°C) enregistré ❄️`
         );
       }
@@ -1114,14 +1316,28 @@ function ClientsContent() {
                           {Number(client.balance || 0).toFixed(0)} DH
                         </td>
                         <td className="px-1.5 py-2 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            onClick={(e) => openGpsNavigation(e, client)}
-                            className="p-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 cursor-pointer"
-                            title="GPS"
-                          >
-                            <Navigation className="h-3.5 w-3.5" />
-                          </button>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={(e) => handleOpenMdfModal(e, client)}
+                              className={`p-1 rounded-lg border cursor-pointer ${
+                                mdfAuditMap[client.id]?.status === "PANNE"
+                                  ? "bg-red-50 text-red-700 border-red-300"
+                                  : "bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-100"
+                              }`}
+                              title={isAr ? "فحص ومراقبة ثلاجة دانون" : "Contrôle Frigo MDF Danone"}
+                            >
+                              <Snowflake className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => openGpsNavigation(e, client)}
+                              className="p-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 cursor-pointer"
+                              title="GPS"
+                            >
+                              <Navigation className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1331,6 +1547,11 @@ function ClientsContent() {
                                       <p className="truncate text-[15px] font-semibold leading-tight">
                                         {client.name}
                                       </p>
+                                      {client.fridge_number && (
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-50 text-sky-800 border border-sky-200 shrink-0" dir="ltr">
+                                          🧊 {client.fridge_number}
+                                        </span>
+                                      )}
                                       {(frigoBreakdownCodes.has(String(client.code)) ||
                                         (client.notes && (client.notes.includes("ثلاجة") || client.notes.toLowerCase().includes("frigo")))) && (
                                         <span
@@ -1754,7 +1975,7 @@ function ClientsContent() {
       {selectedClientForMdf && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
           <div
-            className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-4 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto"
+            className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl p-4 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b pb-2">
@@ -1766,29 +1987,45 @@ function ClientsContent() {
                   <h3 className="text-sm font-bold text-slate-800">
                     {isAr ? "فحص ومراقبة ثلاجة دانون" : "Contrôle Frigo MDF Danone"}
                   </h3>
-                  <p className="text-xs text-slate-500 font-semibold">{selectedClientForMdf.name}</p>
+                  <p className="text-xs text-slate-500 font-semibold">
+                    ({selectedClientForMdf.code}) {selectedClientForMdf.name}
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedClientForMdf(null)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            {/* Fridge Code + Serial + Temperature */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div>
                 <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                  {isAr ? "الرقم التسلسلي للثلاجة" : "N° Série MDF"}
+                  {isAr ? "كود الثلاجة (EVR/UGUR)" : "Code Frigo (EVR/UGUR)"}
+                </label>
+                <input
+                  type="text"
+                  value={mdfCodeFrigo}
+                  onChange={(e) => setMdfCodeFrigo(e.target.value)}
+                  className="w-full text-xs p-2 rounded-lg border border-slate-300 font-mono"
+                  placeholder="EVR06501500352"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                  {isAr ? "رقم الثلاجة التسلسلي" : "N° Série Frigo"}
                 </label>
                 <input
                   type="text"
                   value={mdfSerial}
                   onChange={(e) => setMdfSerial(e.target.value)}
                   className="w-full text-xs p-2 rounded-lg border border-slate-300 font-mono"
-                  placeholder="MDF-DN-..."
+                  placeholder="111504278"
                 />
               </div>
 
@@ -1817,6 +2054,7 @@ function ClientsContent() {
               </div>
             </div>
 
+            {/* Fridge State */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 block">
                 {isAr ? "حالة الثلاجة وترتيب المنتجات:" : "État & Planogramme Danone :"}
@@ -1829,6 +2067,11 @@ function ClientsContent() {
                     fr: "✅ Conforme (100% Danone & Froid OK)",
                   },
                   {
+                    id: "PANNE" as const,
+                    ar: "🚨 عاطلة / مشكل تقني (طلب تدخل وإصلاح)",
+                    fr: "🚨 En panne / Problème technique (SAV Urgent)",
+                  },
+                  {
                     id: "CONCURRENTS" as const,
                     ar: "⚠️ وجود منتجات منافسة داخل ثلاجة دانون",
                     fr: "⚠️ Présence produits concurrents",
@@ -1838,16 +2081,16 @@ function ClientsContent() {
                     ar: "🧹 تحتاج تنظيف أو إعادة ترتيب الواجهة",
                     fr: "🧹 Besoin nettoyage / réorganisation",
                   },
-                  {
-                    id: "PANNE" as const,
-                    ar: "🚨 عاطلة / لا تبرد (طلب تدخل تقني مستعجل)",
-                    fr: "🚨 En panne / Ne refroidit pas (SAV Urgent)",
-                  },
                 ].map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setMdfStatus(opt.id)}
+                    onClick={() => {
+                      setMdfStatus(opt.id);
+                      if (opt.id === "CONFORME") {
+                        setMdfProblemType("");
+                      }
+                    }}
                     className={`p-2 rounded-lg text-xs font-medium border text-start transition flex items-center justify-between cursor-pointer ${
                       mdfStatus === opt.id
                         ? opt.id === "PANNE"
@@ -1863,18 +2106,118 @@ function ClientsContent() {
               </div>
             </div>
 
-            <div>
-              <label className="text-xs font-semibold text-slate-600 block mb-1">
-                {isAr ? "ملاحظة تقنية (اختياري):" : "Observation technique :"}
+            {/* Problem Type Quick Selector (🔧 نوع المشكل) */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Wrench className="w-3.5 h-3.5 text-amber-600" />
+                <span>{isAr ? "نوع المشكل التقني (اختيار سريع):" : "Type de problème / panne :"}</span>
               </label>
-              <input
-                type="text"
-                value={mdfNote}
-                onChange={(e) => setMdfNote(e.target.value)}
-                placeholder={isAr ? "مثال: صوت في المحرك، باب الثلاجة لا يغلق جيداً..." : "Ex: Joint de porte usé, thermostat..."}
-                className="w-full text-xs p-2 rounded-lg border border-slate-300"
-              />
+              <div className="flex flex-wrap gap-1.5">
+                {MDF_COMMON_PROBLEM_TYPES.map((p) => {
+                  const selected = mdfProblemType === p.code;
+                  return (
+                    <button
+                      key={p.code}
+                      type="button"
+                      onClick={() => {
+                        if (selected) {
+                          setMdfProblemType("");
+                        } else {
+                          setMdfProblemType(p.code);
+                          if (mdfStatus === "CONFORME") {
+                            setMdfStatus("PANNE");
+                          }
+                        }
+                      }}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                        selected
+                          ? "bg-amber-600 text-white border-amber-600 shadow-2xs"
+                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50 hover:border-amber-300"
+                      }`}
+                    >
+                      🔧 {isAr ? p.labelAr : p.labelFr}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* Additional Note & GPS Location Link */}
+            <div className="grid grid-cols-1 gap-2">
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                  {isAr ? "تفاصيل المشكل / ملاحظة إضافية:" : "Détail du problème / Observation :"}
+                </label>
+                <input
+                  type="text"
+                  value={mdfNote}
+                  onChange={(e) => setMdfNote(e.target.value)}
+                  placeholder={
+                    isAr
+                      ? "مثال: RESSORT PORTE، صوت في المحرك، باب الثلاجة..."
+                      : "Ex: RESSORT PORTE, Joint de porte usé..."
+                  }
+                  className="w-full text-xs p-2 rounded-lg border border-slate-300"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{isAr ? "رابط موقع الزبون (GPS Maps):" : "Lien localisation GPS :"}</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleCaptureMdfGps}
+                    disabled={locatingMdfGps}
+                    className="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    {locatingMdfGps ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Compass className="w-3 h-3" />
+                    )}
+                    <span>{isAr ? "التقاط موقعي الحالي" : "Capturer GPS actuel"}</span>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={mdfGpsLink}
+                  onChange={(e) => setMdfGpsLink(e.target.value)}
+                  placeholder="https://maps.app.goo.gl/... ou https://www.google.com/maps?q=..."
+                  className="w-full text-[11px] font-mono p-2 rounded-lg border border-slate-300 bg-slate-50"
+                  dir="ltr"
+                />
+              </div>
+            </div>
+
+            {/* Responsible WhatsApp Dispatch Banner (Strict Office-Configured Number, NEVER Client) */}
+            <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 cursor-pointer">
+              <div className="flex items-center gap-2 min-w-0">
+                <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-emerald-950 truncate">
+                    {isAr
+                      ? "إرسال التقرير إلى واتساب المسؤول (المحدد من نسخة المكتب)"
+                      : "Envoyer au WhatsApp du Responsable (configuré au Bureau)"}
+                  </div>
+                  <div className="text-[10px] text-emerald-800 font-mono truncate">
+                    {mdfBootstrap?.responsablePhone
+                      ? `${mdfBootstrap.responsableNom}: ${mdfBootstrap.responsablePhone}`
+                      : isAr
+                      ? "⚠️ يحدد رقم المسؤول من نسخة المكتب (Outils > Parc Frigos MDF)"
+                      : "⚠️ Configurer le N° dans SALGES Desktop (Outils > Parc Frigos MDF)"}
+                  </div>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={mdfSendWa}
+                onChange={(e) => setMdfSendWa(e.target.checked)}
+                className="w-4 h-4 rounded text-emerald-600 shrink-0"
+              />
+            </label>
 
             <div className="pt-2 flex items-center justify-end gap-2 border-t">
               <button

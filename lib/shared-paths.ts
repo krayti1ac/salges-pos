@@ -174,6 +174,8 @@ const NO_TTL_SHARED_FILES = new Set<string>([
   'shared-clients-data.json',
   'shared-affectations.json',
   'shared-return-policy.json',
+  'shared-frigo-breakdowns.json',
+  'shared-system-settings.json',
 ])
 const BLOB_CACHE_TTL_MS = 2000
 

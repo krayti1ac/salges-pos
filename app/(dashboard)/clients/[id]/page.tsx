@@ -163,6 +163,15 @@ export default function ClientDetailPage({
                   </div>
                 </div>
               )}
+              {client.fridge_number && (
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 text-sm">🧊</span>
+                  <div>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">رقم الثلاجة / N° Frigo</p>
+                    <p className="text-sm font-medium font-mono text-foreground" dir="ltr">{client.fridge_number}</p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

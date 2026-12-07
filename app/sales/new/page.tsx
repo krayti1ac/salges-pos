@@ -2479,7 +2479,7 @@ function VenteClientInner() {
     });
     return {
       invoiceNumber: lastInvoice.invoice_number,
-      header: "SALGES — Distribution & POS",
+      header: "SALGES Mobile — Distribution",
       clientCode: lastInvoice.client.code,
       clientName: lastInvoice.client.name,
       items: lastInvoice.items.map((it) => ({

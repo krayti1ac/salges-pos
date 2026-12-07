@@ -6,6 +6,7 @@ export interface Client {
   address: string | null;
   sector: string | null;
   ice: string | null;
+  fridge_number?: string | null;
   email: string | null;
   type: string | null;
   prix_type: string | null;

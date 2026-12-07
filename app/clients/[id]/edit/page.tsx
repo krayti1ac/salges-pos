@@ -33,6 +33,7 @@ export default function EditClientPage({
     name: "",
     phone: "",
     ice: "",
+    fridge_number: "",
     address: "",
     latitude: "",
     longitude: "",
@@ -55,6 +56,7 @@ export default function EditClientPage({
           name: found.name || "",
           phone: found.phone || "",
           ice: found.ice || "",
+          fridge_number: found.fridge_number || "",
           address: found.address || "",
           latitude: found.latitude ? String(found.latitude) : "",
           longitude: found.longitude ? String(found.longitude) : "",
@@ -108,6 +110,7 @@ export default function EditClientPage({
         name: form.name.trim(),
         phone: form.phone || null,
         ice: form.ice || null,
+        fridge_number: form.fridge_number.trim().toUpperCase() || null,
         address: form.address || null,
         latitude: form.latitude ? parseFloat(form.latitude) : null,
         longitude: form.longitude ? parseFloat(form.longitude) : null,
@@ -267,6 +270,19 @@ export default function EditClientPage({
                 onChange={(e) => handleChange("ice", e.target.value)}
                 placeholder={isAr ? "ICE" : "ICE"}
                 className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-500 mb-1">
+                {isAr ? "رقم الثلاجة" : "N° Frigo"}
+              </label>
+              <input
+                type="text"
+                value={form.fridge_number}
+                onChange={(e) => handleChange("fridge_number", e.target.value)}
+                placeholder="UGUR6850"
+                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 uppercase text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
               />
             </div>
 

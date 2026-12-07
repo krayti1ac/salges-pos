@@ -139,6 +139,7 @@ export async function POST(req: Request) {
             address: c.address || c.adresse || null,
             sector: c.sectorName || c.secteur || c.sector || null,
             ice: c.ice || null,
+            fridge_number: c.fridge_number || null,
             email: c.email || null,
             prix_type: c.prix_type || c.prixType || 'DETAIL',
             qr_code: c.qr_code || c.qrCode || null,

@@ -20,8 +20,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SALGES - المنظومة الذكية للتوزيع والمبيعات",
-  description: "SALGES ERP & Mobile POS — Système intelligent de gestion des ventes et distribution",
+  title: "SALGES Mobile - المنظومة الذكية للتوزيع والمبيعات",
+  description: "SALGES Mobile — Système intelligent de gestion des ventes et distribution",
   manifest: "/manifest.json",
   icons: {
     icon: [

@@ -618,6 +618,7 @@ function mapRawClientToPosClient(raw: any, agencyId: string): Client {
     name: String(raw.nom || raw.name || ''),
     phone: raw.tel || raw.phone || null,
     ice: raw.ice || null,
+    fridge_number: raw.fridge_number || null,
     address: raw.adresse || raw.address || null,
     balance: typeof raw.soldeActuel === 'number' ? raw.soldeActuel : Number(raw.balance || 0),
     prix_type: cleanPrixType,
@@ -896,6 +897,7 @@ export async function addClient(input: {
   code: string
   phone?: string | null
   ice?: string | null
+  fridge_number?: string | null
   address?: string | null
   email?: string | null
   type?: string | null
@@ -925,6 +927,7 @@ export async function addClient(input: {
     name: input.name,
     phone: input.phone || '0000',
     ice: input.ice || null,
+    fridge_number: input.fridge_number || null,
     address: input.address || null,
     balance: 0,
     prix_type: input.prix_type === 'gros' ? 'gros' : 'detail',
@@ -949,6 +952,7 @@ export async function addClient(input: {
       tel: fallbackClient.phone,
       adresse: fallbackClient.address,
       ice: fallbackClient.ice,
+      fridge_number: fallbackClient.fridge_number,
       email: input.email || '',
       prixType: fallbackClient.prix_type === 'gros' ? 'GROS' : 'BOUTIQUE',
       secteur: cleanSectorName,
@@ -1007,6 +1011,7 @@ export async function addClient(input: {
       name: input.name,
       phone: input.phone || null,
       ice: input.ice || null,
+      fridge_number: input.fridge_number || null,
       address: input.address || null,
       email: input.email || null,
       prix_type: input.prix_type,
@@ -1044,6 +1049,7 @@ export async function updateClient(input: {
   name?: string
   phone?: string | null
   ice?: string | null
+  fridge_number?: string | null
   address?: string | null
   latitude?: number | null
   longitude?: number | null
@@ -1062,6 +1068,7 @@ export async function updateClient(input: {
     if (input.name !== undefined) target.name = input.name
     if (input.phone !== undefined) target.phone = input.phone
     if (input.ice !== undefined) target.ice = input.ice
+    if (input.fridge_number !== undefined) target.fridge_number = input.fridge_number
     if (input.address !== undefined) target.address = input.address
     if (input.latitude !== undefined) target.latitude = input.latitude
     if (input.longitude !== undefined) target.longitude = input.longitude
@@ -1084,6 +1091,7 @@ export async function updateClient(input: {
         if (input.name !== undefined) updated.nom = input.name
         if (input.phone !== undefined) updated.tel = input.phone
         if (input.ice !== undefined) updated.ice = input.ice
+        if (input.fridge_number !== undefined) updated.fridge_number = input.fridge_number
         if (input.address !== undefined) updated.adresse = input.address
         if (input.latitude !== undefined) updated.latitude = input.latitude
         if (input.longitude !== undefined) updated.longitude = input.longitude
@@ -1106,6 +1114,7 @@ export async function updateClient(input: {
       name: input.name,
       phone: input.phone,
       ice: input.ice,
+      fridge_number: input.fridge_number,
       address: input.address,
       latitude: input.latitude,
       longitude: input.longitude,

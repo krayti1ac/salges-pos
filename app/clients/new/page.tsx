@@ -53,6 +53,7 @@ export default function NewClientPage() {
     phone: "",
     address: "",
     ice: "",
+    fridge_number: "",
     email: "",
     visit_frequency: "THREE_DAYS_MWF" as VisitFrequencyCode,
     visit_days: [1, 3, 5] as DayOfWeek[],
@@ -173,6 +174,7 @@ export default function NewClientPage() {
         code: form.qr_code.trim() || String(Math.floor(1000 + Math.random() * 9000)),
         phone: form.phone || null,
         ice: form.ice || null,
+        fridge_number: form.fridge_number.trim().toUpperCase() || null,
         address: form.address || null,
         email: form.email || null,
         type: form.type || null,
@@ -405,14 +407,21 @@ export default function NewClientPage() {
               </button>
             </div>
 
-            {/* Row 8: ICE */}
-            <div>
+            {/* Row 8: ICE + N° Frigo */}
+            <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
                 value={form.ice}
                 onChange={(e) => handleChange("ice", e.target.value)}
                 placeholder={isAr ? "التعريف الضريبي الموحد (ICE)" : "ICE"}
                 className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
+              />
+              <input
+                type="text"
+                value={form.fridge_number}
+                onChange={(e) => handleChange("fridge_number", e.target.value)}
+                placeholder={isAr ? "رقم الثلاجة" : "N° Frigo"}
+                className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] uppercase text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
               />
             </div>
 
