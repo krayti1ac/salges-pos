@@ -336,15 +336,15 @@ export default function MobileSettingsPage() {
             </button>
           </div>
 
-          {/* 9. Synchronisation Règles ERP Bureau -> POS */}
+          {/* 9. Synchronisation Règles DESKTOP → Mobile */}
           <div className="mx-1 mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-extrabold text-sky-900">
                 <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0" />
                 <span>
-                  {isAr
-                    ? "قواعد النظام المتزامنة من المكتب"
-                    : "Paramètres ERP synchronisés (Bureau → POS)"}
+{isAr
+                      ? "قواعد النظام المتزامنة من المكتب"
+                      : "Paramètres DESKTOP synchronisés (DESKTOP → Mobile)"}
                 </span>
               </div>
               <button

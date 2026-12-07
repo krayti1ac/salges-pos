@@ -1,8 +1,16 @@
 {
-  "version": "3.0.305",
-  "build": 306,
+  "version": "3.0.306",
+  "build": 307,
   "updatedAt": "2026-12-07",
   "history": [
+    {
+      "version": "3.0.306",
+      "build": 307,
+      "bumpType": "patch",
+      "date": "2026-12-07",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+    },
     {
       "version": "3.0.305",
       "build": 306,
@@ -114,14 +122,6 @@
       "date": "2026-12-06",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
-    },
-    {
-      "version": "3.0.280",
-      "build": 281,
-      "bumpType": "patch",
-      "date": "2026-12-06",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
     }
   ],
   "files": {
@@ -258,7 +258,7 @@
       "lines": 430
     },
     "app/clients/page.tsx": {
-      "hash": "81ad0a92e8e5cb1101d5b2a8ee3cc191afa71f08db3917e501376b04d337e31e",
+      "hash": "b922515be7eec699d3659965f66ed00bad24620a243dfcceda92e78ca2d2e9f0",
       "lines": 2105
     },
     "app/clients/[id]/edit/page.tsx": {
@@ -326,7 +326,7 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "1a8a9618a599ae06d42f369d48ca976d781d6a305121f42f04cae282c2bb3c24",
+      "hash": "7a8f78297fd2ad586bf01d56d0e1fd964efe93e834875415bc0e6c47ee56961e",
       "lines": 358
     },
     "app/returns/history/page.tsx": {
@@ -350,7 +350,7 @@
       "lines": 796
     },
     "app/sales/new/page.tsx": {
-      "hash": "42d015573b7e296925f9799d696cdc257f9d9d256309d4de405eaae17cc462d3",
+      "hash": "82378d8c614272dddf402808f91e5c65a3c32d8f5c757ae2d11cfbf80ff38b5d",
       "lines": 4700
     },
     "app/sales/pre-orders/page.tsx": {
@@ -362,7 +362,7 @@
       "lines": 740
     },
     "app/settings/page.tsx": {
-      "hash": "213f8b5bda770150fbd3b06787be2dee5964b85bdf60123eac89e22bcf966c8b",
+      "hash": "66b59dea2fafe0d2a20bfbfdbe94ad36918656f5e423dc22cc147d56ad7e09eb",
       "lines": 653
     },
     "app/summary/page.tsx": {

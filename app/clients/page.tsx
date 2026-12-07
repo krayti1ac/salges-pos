@@ -2200,7 +2200,7 @@ function ClientsContent() {
                   <div className="text-[11px] font-bold text-emerald-950 truncate">
                     {isAr
                       ? "إرسال التقرير إلى واتساب المسؤول (المحدد من نسخة المكتب)"
-                      : "Envoyer au WhatsApp du Responsable (configuré au Bureau)"}
+                      : "Envoyer au WhatsApp du Responsable (configuré sur Desktop)"}
                   </div>
                   <div className="text-[10px] text-emerald-800 font-mono truncate">
                     {mdfBootstrap?.responsablePhone

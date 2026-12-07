@@ -386,7 +386,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <span className="shrink-0 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2.5 py-1 text-[10px] font-extrabold text-[#0059b3] dark:text-sky-300 font-mono">
-            PDA v{APP_VERSION}
+            Mobile v{APP_VERSION}
           </span>
         </div>
       </main>

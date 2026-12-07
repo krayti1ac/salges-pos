@@ -461,7 +461,7 @@ function QuantityModal({
     const productId = item.product.id;
     const productCode = item.product.code;
 
-    /* Local (offline) history saved on this PDA */
+    /* Local (offline) history saved on this Mobile */
     const localHit = (() => {
       const orders = getClientOrderHistory(clientId, clientCode);
       for (const o of orders) {
