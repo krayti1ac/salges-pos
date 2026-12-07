@@ -22,6 +22,14 @@ import {
   posSyncPaymentToSupabase,
   posSyncVisitToSupabase,
 } from '@/lib/supabase/pos-sync'
+import {
+  readSharedPosOperations,
+  readSharedPosSales,
+} from '@/lib/shared-truck-store'
+import {
+  computeClientWeeklyVisitRates,
+  type RealVisitEvent,
+} from '@/lib/client-visit-rate'
 
 const FALLBACK_AGENCIES = [
   { id: '11111111-0000-0000-0000-000000000027', code: '027', name: 'ABDELAILAH BOUKATCHA' },
@@ -699,6 +707,96 @@ function resolveAgencyAndSeller(agencyIdOrCode?: string, sellerCode?: string) {
   return { agCode, agName, sCode }
 }
 
+async function attachRealWeeklyVisitRates(
+  clients: Client[],
+  sellerCode?: string
+): Promise<Client[]> {
+  if (!clients || clients.length === 0) return clients
+
+  try {
+    const events: RealVisitEvent[] = []
+    const cutoffIso = new Date(Date.now() - 28 * 86400000).toISOString()
+
+    // 1. Local shared POS sales & operations (fast, works offline)
+    const [localSales, localOps] = await Promise.all([
+      readSharedPosSales(sellerCode).catch(() => []),
+      readSharedPosOperations(sellerCode).catch(() => []),
+    ])
+
+    for (const s of localSales) {
+      if (s?.cancelled) continue
+      events.push({
+        clientId: s.clientId ? String(s.clientId) : null,
+        clientCode: s.clientCode ? String(s.clientCode) : s.clientId ? String(s.clientId) : null,
+        date: String(s.createdAt || ''),
+      })
+    }
+
+    for (const op of localOps) {
+      const opType = String(op?.opType || '').toUpperCase()
+      if (opType !== 'VISIT' && opType !== 'NO_SALE' && opType !== 'SALE') continue
+      const payload = (op.payload || {}) as Record<string, unknown>
+      events.push({
+        clientId: payload.clientId ? String(payload.clientId) : null,
+        clientCode: op.clientCode ? String(op.clientCode) : payload.clientCode ? String(payload.clientCode) : null,
+        date: String(op.createdAt || op.date || ''),
+      })
+    }
+
+    // 2. Supabase sales & client_visits (best-effort with 450ms timeout so it never slows down UI)
+    try {
+      const supabase = await createClient()
+      const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 450))
+
+      const remoteResult = await Promise.race([
+        Promise.all([
+          supabase
+            .from('sales')
+            .select('client_id, created_at')
+            .gte('created_at', cutoffIso)
+            .limit(2000),
+          supabase
+            .from('client_visits')
+            .select('client_id, visited_at')
+            .gte('visited_at', cutoffIso)
+            .limit(2000),
+        ]),
+        timeoutPromise,
+      ])
+
+      if (Array.isArray(remoteResult)) {
+        const [salesRes, visitsRes] = remoteResult
+        if (salesRes?.data && Array.isArray(salesRes.data)) {
+          for (const row of salesRes.data as Array<{ client_id?: string; created_at?: string }>) {
+            if (!row?.client_id || !row?.created_at) continue
+            events.push({ clientId: String(row.client_id), date: String(row.created_at) })
+          }
+        }
+        if (visitsRes?.data && Array.isArray(visitsRes.data)) {
+          for (const row of visitsRes.data as Array<{ client_id?: string; visited_at?: string }>) {
+            if (!row?.client_id || !row?.visited_at) continue
+            events.push({ clientId: String(row.client_id), date: String(row.visited_at) })
+          }
+        }
+      }
+    } catch {
+      // Non-blocking: local sales + visits + last_visit_at still populate the weekly rate
+    }
+
+    const ratesMap = computeClientWeeklyVisitRates(clients, events, { windowWeeks: 4 })
+    return clients.map((c) => {
+      const stat = ratesMap.get(c.id)
+      return {
+        ...c,
+        weekly_visit_rate: stat ? stat.weeklyRate : 0,
+        recent_visits_count: stat ? stat.visitDaysCount : 0,
+      }
+    })
+  } catch {
+    return clients
+  }
+}
+
 export async function getClientsByAgency(agencyId?: string, sellerCode?: string): Promise<Client[]> {
   try {
     const { agCode, agName, sCode } = resolveAgencyAndSeller(agencyId, sellerCode)
@@ -710,7 +808,9 @@ export async function getClientsByAgency(agencyId?: string, sellerCode?: string)
         (sCode.toLowerCase() === 'admin' || agCode.toLowerCase() === 'admin') &&
         (!agencyId || agencyId === '(Toutes les agences)')
       ) {
-        return clients.map((c) => mapRawClientToPosClient(c, agCode))
+        return attachRealWeeklyVisitRates(
+          clients.map((c) => mapRawClientToPosClient(c, agCode))
+        )
       }
 
       const candidateKeys = [
@@ -761,13 +861,13 @@ export async function getClientsByAgency(agencyId?: string, sellerCode?: string)
         })
       }
 
-      return result
+      return attachRealWeeklyVisitRates(result, sCode)
     }
   } catch (err) {
     console.error('Error fetching isolated clients by agency/seller:', err)
   }
 
-  return FALLBACK_CLIENTS
+  return attachRealWeeklyVisitRates(FALLBACK_CLIENTS, sellerCode)
 }
 
 export async function searchClients(query: string, agencyId?: string, sellerCode?: string) {
@@ -1047,6 +1147,15 @@ export async function recordClientVisit(input: {
   if (target) {
     target.last_visit_at = nowIso
     target.last_visit_outcome = input.outcome
+    if (input.outcome === 'SALE') {
+      target.shop_status = 'ACTIF'
+      target.is_active = true
+      target.closed_at = null
+      target.closed_reason = null
+    } else if (input.outcome === 'NO_SALE') {
+      target.closed_at = target.closed_at || nowIso
+      if (input.reasonAr) target.closed_reason = input.reasonAr
+    }
     if (input.reasonAr) {
       target.notes = input.reasonAr
     }
@@ -1069,6 +1178,17 @@ export async function recordClientVisit(input: {
           last_visit_at: nowIso,
           last_visit_outcome: input.outcome,
           dernierVisite: nowIso.split('T')[0],
+          ...(input.outcome === 'SALE'
+            ? {
+                shop_status: 'ACTIF',
+                is_active: true,
+                closed_at: null,
+                closed_reason: null,
+              }
+            : {
+                closed_at: cur.closed_at || nowIso,
+                closed_reason: input.reasonAr || cur.closed_reason || null,
+              }),
           notes: input.reasonAr || cur.notes,
           latitude: input.gpsLat && input.gpsLng && !cur.latitude ? input.gpsLat : cur.latitude,
           longitude: input.gpsLat && input.gpsLng && !cur.longitude ? input.gpsLng : cur.longitude,

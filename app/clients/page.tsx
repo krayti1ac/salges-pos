@@ -63,6 +63,7 @@ import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 import {
   computeClientListCounters,
   filterClientsForTab,
+  formatClosedSince,
   groupOverdueClientsByDuration,
   isClientClosedOrNoSale,
   type ClientListTab,
@@ -74,6 +75,7 @@ import {
   normalizeSectorKey,
   type SectorScheduleLike,
 } from "@/lib/route-history-map";
+import { formatWeeklyVisitRate } from "@/lib/client-visit-rate";
 
 type VisitFilterType = ClientListTab;
 
@@ -1069,6 +1071,12 @@ function ClientsContent() {
                 <tbody className="divide-y divide-zinc-100">
                   {filteredList.map(({ client, eval: ev }) => {
                     const closed = isClosedClient(client);
+                    const hasGps =
+                      typeof client.latitude === "number" &&
+                      typeof client.longitude === "number" &&
+                      Number.isFinite(client.latitude) &&
+                      Number.isFinite(client.longitude) &&
+                      (client.latitude !== 0 || client.longitude !== 0);
                     return (
                       <tr
                         key={client.id}
@@ -1079,9 +1087,17 @@ function ClientsContent() {
                           <p className="font-bold text-zinc-900 truncate">
                             <span className="font-mono text-[#0059b3]">#{client.code}</span> {client.name}
                           </p>
-                          <p className="text-[10px] text-zinc-500 truncate">
-                            {client.sector?.name || "-"}
-                          </p>
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <span className="text-[10px] text-zinc-500 truncate">
+                              {client.sector?.name || "-"}
+                            </span>
+                            {!hasGps && (
+                              <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 border border-amber-300 px-1 py-0 text-[9px] font-extrabold text-amber-900">
+                                <AlertTriangle className="h-2.5 w-2.5 text-amber-600" />
+                                {isAr ? "بدون GPS" : "Sans GPS"}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-1.5 py-2 text-center whitespace-nowrap">
                           {closed ? (
@@ -1331,13 +1347,61 @@ function ClientsContent() {
                                     </span>
                                   </div>
 
-                                  {client.last_visit_at && (
-                                    <p className="text-[11px] text-zinc-500 px-0.5">
-                                      {isAr ? "زرت منذ" : "Visité il y a"}{" "}
-                                      {Math.max(0, Math.floor((Date.now() - new Date(client.last_visit_at).getTime()) / 86400000))}{" "}
-                                      {isAr ? "يوم" : "jours"}
-                                    </p>
-                                  )}
+                                  <div className="flex items-center justify-between gap-2 flex-wrap px-0.5">
+                                    {clientIsClosed ? (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 border border-rose-300 px-2 py-0.5 text-[10px] font-extrabold text-rose-800">
+                                        <Lock className="w-2.5 h-2.5 shrink-0" />
+                                        <span>{formatClosedSince(client, isAr, todayDate)}</span>
+                                      </span>
+                                    ) : client.last_visit_at ? (
+                                      <p className="text-[11px] text-zinc-500">
+                                        {isAr ? "زرت منذ" : "Visité il y a"}{" "}
+                                        {Math.max(0, Math.floor((Date.now() - new Date(client.last_visit_at).getTime()) / 86400000))}{" "}
+                                        {isAr ? "يوم" : "jours"}
+                                      </p>
+                                    ) : (
+                                      <span />
+                                    )}
+                                    <div className="flex items-center gap-1 flex-wrap">
+                                      {!(
+                                        typeof client.latitude === "number" &&
+                                        typeof client.longitude === "number" &&
+                                        Number.isFinite(client.latitude) &&
+                                        Number.isFinite(client.longitude) &&
+                                        (client.latitude !== 0 || client.longitude !== 0)
+                                      ) && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => handleCalibrateClientGps(e, client)}
+                                          disabled={calibratingClientId === client.id}
+                                          className="inline-flex items-center gap-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 shadow-2xs cursor-pointer transition"
+                                          title={
+                                            isAr
+                                              ? "تنبيه: هذا الزبون بدون موقع GPS — اضغط لتثبيت موقعه الآن"
+                                              : "Alerte : client sans GPS — cliquez pour enregistrer sa position"
+                                          }
+                                        >
+                                          {calibratingClientId === client.id ? (
+                                            <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-700 shrink-0" />
+                                          ) : (
+                                            <AlertTriangle className="w-2.5 h-2.5 text-amber-700 shrink-0" />
+                                          )}
+                                          <span>{isAr ? "بدون GPS" : "Sans GPS"}</span>
+                                        </button>
+                                      )}
+                                      <span
+                                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700"
+                                        title={
+                                          isAr
+                                            ? "معدل الزيارات الحقيقية أسبوعياً (من الفواتير والزيارات)"
+                                            : "Fréquence réelle hebdomadaire (factures & visites)"
+                                        }
+                                      >
+                                        <Calendar className="w-2.5 h-2.5 shrink-0" />
+                                        <span>{formatWeeklyVisitRate(client.weekly_visit_rate, isAr)}</span>
+                                      </span>
+                                    </div>
+                                  </div>
 
                                   {/* Note Line (Address hidden on mobile cards - visible on desktop/office only) */}
                                   {clientIsClosed ? (

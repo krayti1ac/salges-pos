@@ -1,8 +1,16 @@
 {
-  "version": "3.0.302",
-  "build": 303,
+  "version": "3.0.304",
+  "build": 305,
   "updatedAt": "2026-12-07",
   "history": [
+    {
+      "version": "3.0.304",
+      "build": 305,
+      "bumpType": "patch",
+      "date": "2026-12-07",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (9 ملف)"
+    },
     {
       "version": "3.0.302",
       "build": 303,
@@ -114,14 +122,6 @@
       "date": "2026-12-06",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (15 ملف)"
-    },
-    {
-      "version": "3.0.276",
-      "build": 277,
-      "bumpType": "patch",
-      "date": "2026-12-06",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (5 ملف)"
     }
   ],
   "files": {
@@ -246,16 +246,16 @@
       "lines": 1239
     },
     "app/clients/map/page.tsx": {
-      "hash": "907c9841ed40d2047abe7cb52af6ff70e08fe4fab2507b6cd4a37775c85afcf1",
-      "lines": 867
+      "hash": "6082e0af84a8e57dcc53aae00b4566065acb31d50c54366e3d49ba90cd37d3f5",
+      "lines": 876
     },
     "app/clients/new/page.tsx": {
       "hash": "db652628ca47cbff7acd781b7e456f30a8a54ae78bba4ad85559b47a26e64d1b",
       "lines": 421
     },
     "app/clients/page.tsx": {
-      "hash": "aee794fb3f2d98d92e3d23f3463bcf06d03f4d3c05127e2c03053673ab2d6746",
-      "lines": 1713
+      "hash": "4a86815b718613133c9aa15cf787108c0b9a6c9454d8f93321c53e8279679786",
+      "lines": 1777
     },
     "app/clients/[id]/edit/page.tsx": {
       "hash": "dd61818b5279c61618469d2b57246274ccc422cd7adb47e3ccdca4a510b30fcf",
@@ -346,8 +346,8 @@
       "lines": 796
     },
     "app/sales/new/page.tsx": {
-      "hash": "5acdb50ef299637d6b5be918352d08d64c0d023707d0195673703ee72b6ddad0",
-      "lines": 4689
+      "hash": "8121eaef994102082f7da80529be80962364f2822479e133433cb024a6e0474a",
+      "lines": 4700
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "83b95c3f8418136b156857a3590fabbe307d386d50d00c89f07f16530314bb4a",
@@ -530,8 +530,8 @@
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "5ed1edb3ee5b0ecb4ac7da5201f579ae7bdaf0725b2320360070716e4dea862c",
-      "lines": 1968
+      "hash": "2cfc5b5fea77a0f04a74941fb91db9c545d2e8e6df5dc7c19b19c670de101acf",
+      "lines": 2076
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",
@@ -562,8 +562,8 @@
       "lines": 108
     },
     "lib/actions/sales.ts": {
-      "hash": "dce27390e619944b107865046bfb5201446d919790628ebda23915bff00b76d1",
-      "lines": 1201
+      "hash": "d3772c4b4054b7a48e1d2566b00717825738ee475bdc42614d50ff62e30fb440",
+      "lines": 1218
     },
     "lib/auth/require-seller-session.ts": {
       "hash": "ccd6ccad395313ef06072f1a0c35dc228d0e4475247ecf2835253a22b104b910",
@@ -582,8 +582,12 @@
       "lines": 103
     },
     "lib/client-list-filters.ts": {
-      "hash": "15a880cc5885d0bdeeca90c6f6b047d4c230f83a326c7009cdbbb5db5afad76b",
-      "lines": 224
+      "hash": "d895c1aefa509f04df6a52eaa45e751b4a7abc0888607faf602af8e71a8cf3d3",
+      "lines": 261
+    },
+    "lib/client-visit-rate.ts": {
+      "hash": "9d4f3f37b15b92ef77786a1cd59874912dbcabaab59de84a0d13f7db577cc355",
+      "lines": 112
     },
     "lib/context/LanguageContext.tsx": {
       "hash": "82859b4d1a13e133b8702605ce0bca75bf9dc527184385ff64f565d409176b17",
@@ -666,8 +670,8 @@
       "lines": 397
     },
     "lib/shared-truck-store.ts": {
-      "hash": "9f1e3e0464ec556b8431295f3a5d72a56c2545a14ad63ced896bd745b0fb55c4",
-      "lines": 902
+      "hash": "12c54ee2461a554e703b2f4dfd3c08fa20acf3333c98e020b3d234a53c7959fa",
+      "lines": 906
     },
     "lib/smart-alerts.ts": {
       "hash": "429878af1cd45a0488926ea38c4502a6499e5edc08177167b70795c319429cfc",
@@ -702,8 +706,8 @@
       "lines": 66
     },
     "lib/types/sales.ts": {
-      "hash": "e295cc47f303e71a5a089ecb89e859d2af6335a6469c9ef06102d5aa6124008d",
-      "lines": 234
+      "hash": "89f6d673b3c3292a9da28e611ae7ec10f6b294369bc1dcdc436f9281741d1509",
+      "lines": 236
     },
     "lib/user-agencies.ts": {
       "hash": "d72b0a5f30cf9ddd961126f543eb43b4cacde35b821e1d121efa6c81147c9e5c",

@@ -36,6 +36,7 @@ import {
   type PinColorKey,
   type SectorScheduleLike,
 } from "@/lib/route-history-map";
+import { formatWeeklyVisitRate } from "@/lib/client-visit-rate";
 import type { Client } from "@/lib/types/sales";
 
 const BADGE_CLASSES: Record<PinColorKey, string> = {
@@ -858,7 +859,7 @@ export default function RouteHistoryMapPage() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-[11px] bg-zinc-50 dark:bg-zinc-800/70 rounded-xl p-2">
+              <div className="grid grid-cols-3 gap-2 text-[11px] bg-zinc-50 dark:bg-zinc-800/70 rounded-xl p-2">
                 <div>
                   <span className="text-zinc-400 block">
                     {isAr ? "الرصيد" : "Solde"}
@@ -877,6 +878,14 @@ export default function RouteHistoryMapPage() {
                       : isAr
                       ? "لم يُزر بعد"
                       : "Jamais visité"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-zinc-400 block">
+                    {isAr ? "معدل الزيارات" : "Fréq. réelle"}
+                  </span>
+                  <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                    {formatWeeklyVisitRate(selectedEntry.client.weekly_visit_rate, isAr)}
                   </span>
                 </div>
               </div>

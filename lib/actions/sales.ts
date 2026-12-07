@@ -441,8 +441,28 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
           createdAt: invoice.created_at,
         })
 
+        // Auto-reactivate a closed client whenever a new invoice is recorded for them
+        if (mappedClient.id && mappedClient.id !== 'divers') {
+          try {
+            await supabase
+              .from('clients')
+              .update({
+                shop_status: 'ACTIF',
+                is_active: true,
+                closed_at: null,
+                closed_reason: null,
+                last_visit_at: invoice.created_at,
+                last_visit_outcome: 'SALE',
+              })
+              .eq('id', mappedClient.id)
+          } catch {
+            // Non-blocking: shared-clients-data.json already reactivated above
+          }
+        }
+
         revalidatePath('/sales')
         revalidatePath('/sales/new')
+        revalidatePath('/clients')
         revalidatePath('/invoices')
         revalidatePath('/inventory/change')
 

@@ -89,6 +89,7 @@ import {
   normalizeSectorKey,
   type SectorScheduleLike,
 } from "@/lib/route-history-map";
+import { formatWeeklyVisitRate } from "@/lib/client-visit-rate";
 import {
   evaluateClientVisitStatus,
   VISIT_FREQUENCY_OPTIONS,
@@ -2990,8 +2991,18 @@ function VenteClientInner() {
                                     {c.notes || c.address || c.code}
                                   </p>
 
-                                  {/* Credit Status, Visit Delay & Debt Badges */}
+                                  {/* Credit Status, Visit Delay & Real Weekly Visit Rate Badges */}
                                   <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                    <span
+                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                      title={
+                                        isAr
+                                          ? "معدل الزيارات الحقيقية أسبوعياً (من الفواتير والزيارات)"
+                                          : "Fréquence réelle hebdomadaire (factures & visites)"
+                                      }
+                                    >
+                                      {formatWeeklyVisitRate(c.weekly_visit_rate, isAr)}
+                                    </span>
                                     <VisitDelayBadge client={c} isAr={isAr} compact />
                                     {c.is_cash_only && (
                                       <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">

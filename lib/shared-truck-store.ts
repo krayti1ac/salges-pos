@@ -774,7 +774,7 @@ export async function recordSharedPosSaleAndClientBalance(input: {
       return [ticket, ...filtered].slice(0, 1000)
     })
 
-    if (input.clientId && input.clientId !== 'divers' && (input.balanceDue !== 0 || input.casiersDelivered || input.casiersReturned)) {
+    if (input.clientId && input.clientId !== 'divers') {
       const sharedClientPath = getSharedFilePath(CLIENTS_DATA_FILE)
       const seedCandidates = getCandidateFilePaths(CLIENTS_DATA_FILE, 'lib/data/ms_access_clients.json')
       await updateJsonAtomically<Array<Record<string, any>>>(sharedClientPath, [], async (current) => {
@@ -802,6 +802,10 @@ export async function recordSharedPosSaleAndClientBalance(input: {
             balance: nextBal,
             soldeCasiers: nextCasiers,
             casiers_balance: nextCasiers,
+            shop_status: 'ACTIF',
+            is_active: true,
+            closed_at: null,
+            closed_reason: null,
             dernierVisite: input.createdAt.split('T')[0],
             last_visit_at: input.createdAt,
             last_visit_outcome: 'SALE',

@@ -244,3 +244,43 @@ export function groupOverdueClientsByDuration<T extends FilterableClientItem>(
 
   return groups;
 }
+
+/**
+ * Formats how long a closed/no-sale client has been closed ("مغلق منذ X يوم").
+ * Uses `closed_at` first, falling back to `last_visit_at` / `dernierVisite`.
+ */
+export function formatClosedSince(
+  client: {
+    closed_at?: string | null;
+    last_visit_at?: string | null;
+    dernierVisite?: string | null;
+  },
+  isAr: boolean,
+  todayDate?: string
+): string {
+  const refIso = client.closed_at || client.last_visit_at || client.dernierVisite || null;
+  if (!refIso) {
+    return isAr ? "مغلق" : "Fermé";
+  }
+
+  const { daysSinceVisit } = classifyClientPinColor(
+    { last_visit_at: refIso },
+    todayDate || getTodayLocalDate()
+  );
+
+  if (daysSinceVisit === null) {
+    return isAr ? "مغلق" : "Fermé";
+  }
+  if (daysSinceVisit <= 0) {
+    return isAr ? "مغلق منذ اليوم" : "Fermé depuis aujourd'hui";
+  }
+  if (daysSinceVisit === 1) {
+    return isAr ? "مغلق منذ يوم واحد" : "Fermé depuis 1 jour";
+  }
+  if (daysSinceVisit === 2) {
+    return isAr ? "مغلق منذ يومين" : "Fermé depuis 2 jours";
+  }
+  return isAr
+    ? `مغلق منذ ${daysSinceVisit} يوم`
+    : `Fermé depuis ${daysSinceVisit} jours`;
+}

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   computeClientListCounters,
   filterClientsForTab,
+  formatClosedSince,
   groupOverdueClientsByDuration,
   isClientClosedOrNoSale,
 } from '../lib/client-list-filters.ts'
@@ -128,4 +129,13 @@ test('groupOverdueClientsByDuration groups in progressive order: >3d, >1w, >2w, 
       { key: 'never', ids: ['c-never'] },
     ]
   )
+})
+
+test('formatClosedSince formats closed duration accurately in Arabic and French', () => {
+  assert.equal(formatClosedSince({ closed_at: `${TODAY}T08:00:00` }, true, TODAY), 'مغلق منذ اليوم')
+  assert.equal(formatClosedSince({ closed_at: '2026-12-06T08:00:00' }, true, TODAY), 'مغلق منذ يوم واحد')
+  assert.equal(formatClosedSince({ closed_at: '2026-12-05T08:00:00' }, true, TODAY), 'مغلق منذ يومين')
+  assert.equal(formatClosedSince({ last_visit_at: '2026-12-02T08:00:00' }, true, TODAY), 'مغلق منذ 5 يوم')
+  assert.equal(formatClosedSince({ last_visit_at: '2026-12-02T08:00:00' }, false, TODAY), 'Fermé depuis 5 jours')
+  assert.equal(formatClosedSince({}, true, TODAY), 'مغلق')
 })

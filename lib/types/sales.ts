@@ -24,6 +24,8 @@ export interface Client {
   visit_days?: number[] | null
   last_visit_at?: string | null
   last_visit_outcome?: 'SALE' | 'NO_SALE' | string | null
+  weekly_visit_rate?: number | null
+  recent_visits_count?: number | null
   latitude?: number | null
   longitude?: number | null
   credit_limit?: number | null
