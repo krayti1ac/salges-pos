@@ -140,7 +140,7 @@ export default function ClientDetailPage({
                 <div className="flex items-start gap-3">
                   <Building2 className="mt-0.5 h-4 w-4 text-zinc-500" />
                   <div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">القطاع</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">السكتور</p>
                     <p className="text-sm font-medium text-foreground">{client.sector}</p>
                   </div>
                 </div>

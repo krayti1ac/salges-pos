@@ -1,8 +1,16 @@
 {
-  "version": "3.0.294",
-  "build": 295,
+  "version": "3.0.296",
+  "build": 297,
   "updatedAt": "2026-12-07",
   "history": [
+    {
+      "version": "3.0.296",
+      "build": 297,
+      "bumpType": "patch",
+      "date": "2026-12-07",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (7 ملف)"
+    },
     {
       "version": "3.0.294",
       "build": 295,
@@ -114,19 +122,11 @@
       "date": "2026-12-06",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
-    },
-    {
-      "version": "3.0.268",
-      "build": 269,
-      "bumpType": "patch",
-      "date": "2026-12-06",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
     }
   ],
   "files": {
     "app/(dashboard)/clients/[id]/page.tsx": {
-      "hash": "605350fe61ca0b779008e06bfff7203c47a2f2298e5e9004612b0972ffd9bfb2",
+      "hash": "7fe483693b41ec1e121e7ad808272e3fa94f26bd92b27f55dce4f4207499638b",
       "lines": 236
     },
     "app/(dashboard)/layout.tsx": {
@@ -250,11 +250,11 @@
       "lines": 867
     },
     "app/clients/new/page.tsx": {
-      "hash": "fac5d2867d84ed4a8921fcdf90965b8a5d9c96c7d2d2bce43b045050cc9b8b1e",
+      "hash": "db652628ca47cbff7acd781b7e456f30a8a54ae78bba4ad85559b47a26e64d1b",
       "lines": 421
     },
     "app/clients/page.tsx": {
-      "hash": "afebb90098a18f5890cb179c29349fb264872949681335e04250bc1031633d24",
+      "hash": "dc20dcf3e9eb51d3a4169704e7aeaecd9835c9ef9c3dac359ebc97bb1c587a67",
       "lines": 1674
     },
     "app/clients/[id]/edit/page.tsx": {
@@ -322,8 +322,8 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "5bc469e00eb10c726bd2f048470e926375945d0e3397df39daef9dcea836a8f0",
-      "lines": 359
+      "hash": "1a8a9618a599ae06d42f369d48ca976d781d6a305121f42f04cae282c2bb3c24",
+      "lines": 358
     },
     "app/returns/history/page.tsx": {
       "hash": "77e0601e95c7cc76a7593750f7ac00c44d39ba11c5695b9c95c12af7416568c7",
@@ -346,8 +346,8 @@
       "lines": 795
     },
     "app/sales/new/page.tsx": {
-      "hash": "132e13941f7516ec44c0957c949b7a4596693a8f591ced10bec0a6699985a395",
-      "lines": 4591
+      "hash": "b15e9ba261153215687b4bd5b63f195b1da5bd05d84bc4df712705af58d7b004",
+      "lines": 4688
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "83b95c3f8418136b156857a3590fabbe307d386d50d00c89f07f16530314bb4a",
@@ -366,7 +366,7 @@
       "lines": 843
     },
     "app/transfers/new/page.tsx": {
-      "hash": "f9aff886d93f8fd75bf930d0132c69680931baf8a85a0609d7eaee8e48f67bdc",
+      "hash": "b75e4ad936412d36b2b23191d96df0c987f75ae602113f545dc087100f0ea19e",
       "lines": 449
     },
     "app/transfers/page.tsx": {
@@ -606,7 +606,7 @@
       "lines": 46
     },
     "lib/i18n/fr-ar-dictionary.ts": {
-      "hash": "50d8494443c27866dfd635d44b844b1e7b8693f376964555d5b04968238239c5",
+      "hash": "e959f3c37d9a6eeefa81ce57908a458ae6e286794834d688defeda3049e1ace3",
       "lines": 2673
     },
     "lib/i18n/translations.ts": {

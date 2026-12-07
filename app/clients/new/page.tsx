@@ -323,7 +323,7 @@ export default function NewClientPage() {
                 onChange={(e) => handleChange("sector_id", e.target.value)}
                 className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-700 outline-none appearance-none focus:border-[#2a9df4] cursor-pointer"
               >
-                <option value="">{isAr ? "القطاع / الجولة" : "Secteur"}</option>
+                <option value="">{isAr ? "السكتور / الجولة" : "Secteur"}</option>
                 {sectors.map((sector) => (
                   <option key={sector.id} value={sector.name || sector.id}>
                     {sector.name}

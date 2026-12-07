@@ -81,7 +81,14 @@ import {
   updateClientVisitSchedule,
   findClientByScanCode,
   getNearbyClients,
+  getSellerSectorSchedule,
 } from "@/lib/actions/clients";
+import { getTodayLocalDate } from "@/lib/date-range";
+import {
+  getScheduledSectorsForDate,
+  normalizeSectorKey,
+  type SectorScheduleLike,
+} from "@/lib/route-history-map";
 import {
   evaluateClientVisitStatus,
   VISIT_FREQUENCY_OPTIONS,
@@ -1092,6 +1099,9 @@ function VenteClientInner() {
   const [showClientEyeModal, setShowClientEyeModal] = useState(false);
   const [openSectors, setOpenSectors] = useState<string[]>([]);
   const [sortingByGps, setSortingByGps] = useState(false);
+  const [todayScheduledSectorKeys, setTodayScheduledSectorKeys] = useState<Set<string>>(
+    () => new Set()
+  );
 
   /* Visit Modal States (زر العين الأحمر لتحديد الزيارة) */
   const [visitTab, setVisitTab] = useState<"record" | "schedule">("record");
@@ -1478,15 +1488,68 @@ function VenteClientInner() {
     };
   }, [client.id, client.code, seller?.seller_code, seller?.id]);
 
-  /* Load clients for Client Picker view (Photo 4) */
+  /* Load clients & today's scheduled sectors for Client Picker view (Photo 4) */
   useEffect(() => {
+    let cancelled = false;
     const agId = agency?.id || "11111111-0000-0000-0000-000000000105";
+    const agKey = agency?.code || agency?.name || agId;
+    const ownerCode = seller?.seller_code || "";
     setLoadingClients(true);
-    getClientsByAgency(agency?.code || agency?.name || agId, seller?.seller_code)
-      .then((list) =>
-        setClientsList(list.filter((c) => c.shop_status !== "FERME" && c.is_active !== false))
-      )
-      .finally(() => setLoadingClients(false));
+
+    Promise.all([
+      getClientsByAgency(agKey, seller?.seller_code).catch(() => []),
+      ownerCode
+        ? fetch(`/api/sync-sectors?ownerCode=${encodeURIComponent(ownerCode)}`, {
+            cache: "no-store",
+          })
+            .then((r) => r.json())
+            .catch(() => null)
+        : Promise.resolve(null),
+      getSellerSectorSchedule(seller?.seller_code, agKey).catch(() => ({})),
+    ])
+      .then(([list, secJson, serverScheduleMap]) => {
+        if (cancelled) return;
+        setClientsList(list.filter((c) => c.shop_status !== "FERME" && c.is_active !== false));
+
+        const mergedSchedules: SectorScheduleLike[] = [];
+        const seen = new Set<string>();
+        if (Array.isArray(secJson?.customAffectations)) {
+          for (const row of secJson.customAffectations) {
+            if (!row?.secteur) continue;
+            const k = normalizeSectorKey(row.secteur);
+            if (!k || seen.has(k)) continue;
+            seen.add(k);
+            mergedSchedules.push(row);
+          }
+        }
+        if (serverScheduleMap && typeof serverScheduleMap === "object") {
+          for (const info of Object.values(serverScheduleMap)) {
+            if (!info?.secteur) continue;
+            const k = normalizeSectorKey(info.secteur);
+            if (!k || seen.has(k)) continue;
+            seen.add(k);
+            mergedSchedules.push({
+              secteur: info.secteur,
+              lundi: info.lundi,
+              mardi: info.mardi,
+              mercredi: info.mercredi,
+              jeudi: info.jeudi,
+              vendredi: info.vendredi,
+              samedi: info.samedi,
+              dimanche: info.dimanche,
+            });
+          }
+        }
+        const todayNames = getScheduledSectorsForDate(getTodayLocalDate(), mergedSchedules);
+        setTodayScheduledSectorKeys(new Set(todayNames.map((n) => normalizeSectorKey(n))));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingClients(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [agency?.id, agency?.code, agency?.name, seller?.seller_code, view]);
 
   useEffect(() => {
@@ -1593,14 +1656,19 @@ function VenteClientInner() {
       .slice(0, 50);
   }, [exchangeCatalogProducts, products, exchangePickerSearch]);
 
-  /* Available sectors from clientsList */
+  /* Available sectors from clientsList (today's scheduled sectors first) */
   const availableSectors = useMemo(() => {
     const s = new Set<string>();
     clientsList.forEach((c) => {
       if (c.sector?.name) s.add(c.sector.name);
     });
-    return Array.from(s);
-  }, [clientsList]);
+    return Array.from(s).sort((a, b) => {
+      const aToday = todayScheduledSectorKeys.has(normalizeSectorKey(a)) ? 0 : 1;
+      const bToday = todayScheduledSectorKeys.has(normalizeSectorKey(b)) ? 0 : 1;
+      if (aToday !== bToday) return aToday - bToday;
+      return a.localeCompare(b);
+    });
+  }, [clientsList, todayScheduledSectorKeys]);
 
   /* Filtered clients for Photo 4 view */
   const filteredClients = useMemo(() => {
@@ -1787,7 +1855,7 @@ function VenteClientInner() {
 
       toast.success(
         isAr
-          ? `تم تحديد أقرب ${results.length} زبائن وفتح ${sectors.length} قطاع`
+          ? `تم تحديد أقرب ${results.length} زبائن وفتح ${sectors.length} سكتور`
           : `${results.length} clients les plus proches — ${sectors.length} secteurs deplies`
       );
     } catch (err) {
@@ -2739,7 +2807,7 @@ function VenteClientInner() {
                   type="text"
                   value={clientSearchText}
                   onChange={(e) => setClientSearchText(e.target.value)}
-                  placeholder={isAr ? "الاسم، العنوان، القطاع..." : "Nom, Adr, Sect"}
+                  placeholder={isAr ? "الاسم، العنوان، السكتور..." : "Nom, Adr, Sect"}
                   className="w-full text-sm text-zinc-800 placeholder:text-zinc-600 outline-none bg-transparent"
                 />
               </div>
@@ -2760,12 +2828,17 @@ function VenteClientInner() {
                   onChange={(e) => setSelectedSectorFilter(e.target.value)}
                   className="w-full border-b border-zinc-600 pb-1 text-sm text-zinc-700 bg-transparent outline-none appearance-none cursor-pointer"
                 >
-                  <option value="all">{isAr ? "جميع القطاعات" : "Secteurs"}</option>
-                  {availableSectors.map((sec) => (
-                    <option key={sec} value={sec}>
-                      {sec}
-                    </option>
-                  ))}
+                  <option value="all">{isAr ? "جميع السكتورات" : "Secteurs"}</option>
+                  {availableSectors.map((sec) => {
+                    const isScheduledToday = todayScheduledSectorKeys.has(normalizeSectorKey(sec));
+                    return (
+                      <option key={sec} value={sec}>
+                        {isScheduledToday
+                          ? `⭐ ${sec} (${isAr ? "اليوم" : "Aujourd'hui"})`
+                          : sec}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
             </div>
@@ -2820,13 +2893,23 @@ function VenteClientInner() {
                 {(() => {
                   const bySector = new Map<string, Client[]>();
                   filteredClients.forEach((c) => {
-                    const sectorName = c.sector?.name || (isAr ? "بدون قطاع" : "Sans secteur");
+                    const sectorName = c.sector?.name || (isAr ? "بدون سكتور" : "Sans secteur");
                     const bucket = bySector.get(sectorName) || [];
                     bucket.push(c);
                     bySector.set(sectorName, bucket);
                   });
-                  return Array.from(bySector.entries()).map(([sectorName, items]) => {
+                  return Array.from(bySector.entries())
+                    .sort(([secA], [secB]) => {
+                      const aToday = todayScheduledSectorKeys.has(normalizeSectorKey(secA)) ? 0 : 1;
+                      const bToday = todayScheduledSectorKeys.has(normalizeSectorKey(secB)) ? 0 : 1;
+                      if (aToday !== bToday) return aToday - bToday;
+                      return secA.localeCompare(secB);
+                    })
+                    .map(([sectorName, items]) => {
                     const isOpen = openSectors.includes(sectorName);
+                    const isScheduledToday = todayScheduledSectorKeys.has(
+                      normalizeSectorKey(sectorName)
+                    );
                     return (
                       <section key={sectorName} className="space-y-1">
                         {/* Sector Header Card - Clickable to expand/collapse */}
@@ -2838,16 +2921,33 @@ function VenteClientInner() {
                                 : [...prev, sectorName]
                             )
                           }
-                          className="px-2.5 py-1.5 rounded-lg border border-zinc-200/80 bg-gradient-to-r from-zinc-50 via-slate-50/50 to-zinc-100 shadow-sm flex items-center justify-between gap-2 cursor-pointer transition hover:bg-zinc-100/50"
+                          className={`px-2.5 py-1.5 rounded-lg border shadow-sm flex items-center justify-between gap-2 cursor-pointer transition ${
+                            isScheduledToday
+                              ? "border-emerald-300 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-emerald-50 hover:bg-emerald-100/60"
+                              : "border-zinc-200/80 bg-gradient-to-r from-zinc-50 via-slate-50/50 to-zinc-100 hover:bg-zinc-100/50"
+                          }`}
                         >
-                          <div className="flex items-center gap-2">
-                            <Landmark className="w-4 h-4 text-[#e66712] shrink-0" />
-                            <span className="text-xs font-bold text-[#5b4a3b] truncate">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Landmark
+                              className={`w-4 h-4 shrink-0 ${
+                                isScheduledToday ? "text-emerald-600" : "text-[#e66712]"
+                              }`}
+                            />
+                            <span
+                              className={`text-xs font-bold truncate ${
+                                isScheduledToday ? "text-emerald-950" : "text-[#5b4a3b]"
+                              }`}
+                            >
                               {sectorName}
                             </span>
-                            <span className="text-[10px] font-mono text-zinc-500 bg-white px-1.5 py-0.5 rounded border border-zinc-200">
+                            <span className="text-[10px] font-mono text-zinc-500 bg-white px-1.5 py-0.5 rounded border border-zinc-200 shrink-0">
                               {items.length}
                             </span>
+                            {isScheduledToday && (
+                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                                {isAr ? "مبرمج اليوم" : "Aujourd'hui"}
+                              </span>
+                            )}
                           </div>
                           <span
                             className={`text-[10px] font-medium bg-orange-50/50 px-1.5 py-0.5 rounded border border-orange-200 transition-transform ${
@@ -4567,7 +4667,7 @@ function VenteClientInner() {
                               {visitEvaluation?.statusLabelAr || (isAr ? "مبرمج للزيارة" : "Programmé")}
                             </span>
                             <span className="text-[10px] text-blue-700">
-                              {client.sector?.name || (isAr ? "قطاع الزبون" : "Secteur")}
+                              {client.sector?.name || (isAr ? "سكتور الزبون" : "Secteur")}
                             </span>
                           </div>
                         </div>

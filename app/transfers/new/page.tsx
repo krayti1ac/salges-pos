@@ -446,7 +446,7 @@ export default function NewTransferPage() {
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder={
                     isAr
-                      ? "مثال: إمداد سريع بقطاع شارع الحسن الثاني..."
+                      ? "مثال: إمداد سريع بسكتور شارع الحسن الثاني..."
                       : "Ex: Dépannage secteur..."
                   }
                   className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs"

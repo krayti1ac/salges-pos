@@ -1133,7 +1133,7 @@ function ClientsContent() {
                           filteredList.forEach((item) => {
                             const sectorName =
                               item.client.sector?.name ||
-                              (isAr ? "بدون قطاع" : "Sans secteur");
+                              (isAr ? "بدون سكتور" : "Sans secteur");
                             const bucket = bySector.get(sectorName) || [];
                             bucket.push(item);
                             bySector.set(sectorName, bucket);
