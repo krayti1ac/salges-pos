@@ -1547,25 +1547,42 @@ function ClientsContent() {
                                       <p className="truncate text-[15px] font-semibold leading-tight">
                                         {client.name}
                                       </p>
-                                      {client.fridge_number && (
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-50 text-sky-800 border border-sky-200 shrink-0" dir="ltr">
-                                          🧊 {client.fridge_number}
-                                        </span>
-                                      )}
-                                      {(frigoBreakdownCodes.has(String(client.code)) ||
-                                        (client.notes && (client.notes.includes("ثلاجة") || client.notes.toLowerCase().includes("frigo")))) && (
-                                        <span
-                                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-100 text-cyan-900 border border-cyan-300 shrink-0 shadow-2xs"
-                                          title={isAr ? "ثلاجة دانون معطلة في هذا المحل" : "Panne frigo Danone signalée"}
-                                        >
-                                          <Snowflake className="w-2.5 h-2.5 text-cyan-600 animate-pulse" />
-                                          <span>{isAr ? "ثلاجة عاطلة" : "Frigo HS"}</span>
-                                        </span>
-                                      )}
                                     </div>
                                     <span className="text-[10px] font-mono shrink-0 opacity-90">
                                       #{client.code}
                                     </span>
+                                  </div>
+
+                                  {/* Tags below customer name */}
+                                  <div className="flex items-center gap-1 flex-wrap min-w-0">
+                                    {client.fridge_number && (
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-50 text-sky-800 border border-sky-200 shrink-0" dir="ltr">
+                                        🧊 {client.fridge_number}
+                                      </span>
+                                    )}
+                                    {(frigoBreakdownCodes.has(String(client.code)) ||
+                                      (client.notes && (client.notes.includes("ثلاجة") || client.notes.toLowerCase().includes("frigo")))) && (
+                                      <span
+                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-100 text-cyan-900 border border-cyan-300 shrink-0 shadow-2xs"
+                                        title={isAr ? "ثلاجة دانون معطلة في هذا المحل" : "Panne frigo Danone signalée"}
+                                      >
+                                        <Snowflake className="w-2.5 h-2.5 text-cyan-600 animate-pulse" />
+                                        <span>{isAr ? "ثلاجة عاطلة" : "Frigo HS"}</span>
+                                      </span>
+                                    )}
+                                    {client.weekly_visit_rate != null && client.weekly_visit_rate > 0 && (
+                                      <span
+                                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700"
+                                        title={
+                                          isAr
+                                            ? "معدل الزيارات الحقيقية أسبوعياً (من الفواتير والزيارات)"
+                                            : "Fréquence réelle hebdomadaire (factures & visites)"
+                                        }
+                                      >
+                                        <Calendar className="w-2.5 h-2.5 shrink-0" />
+                                        <span>{formatWeeklyVisitRate(client.weekly_visit_rate, isAr)}</span>
+                                      </span>
+                                    )}
                                   </div>
 
                                   <div className="flex items-center justify-between gap-2 flex-wrap px-0.5">
@@ -1610,17 +1627,6 @@ function ClientsContent() {
                                           <span>{isAr ? "بدون GPS" : "Sans GPS"}</span>
                                         </button>
                                       )}
-                                      <span
-                                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700"
-                                        title={
-                                          isAr
-                                            ? "معدل الزيارات الحقيقية أسبوعياً (من الفواتير والزيارات)"
-                                            : "Fréquence réelle hebdomadaire (factures & visites)"
-                                        }
-                                      >
-                                        <Calendar className="w-2.5 h-2.5 shrink-0" />
-                                        <span>{formatWeeklyVisitRate(client.weekly_visit_rate, isAr)}</span>
-                                      </span>
                                     </div>
                                   </div>
 
