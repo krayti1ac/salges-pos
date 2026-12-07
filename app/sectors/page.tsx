@@ -8,7 +8,7 @@ import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle"
 import VisitDelayBadge from "@/components/common/VisitDelayBadge";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import { getClientsByAgency } from "@/lib/actions/clients";
+import { getClientsByAgency, updateClient } from "@/lib/actions/clients";
 import type { Client } from "@/lib/types/sales";
 
 type DayKey = "lundi" | "mardi" | "mercredi" | "jeudi" | "vendredi" | "samedi" | "dimanche";
@@ -62,6 +62,9 @@ export default function SectorsPage() {
   const [mapSectorName, setMapSectorName] = useState<string | null>(null);
   const [focusedClientId, setFocusedClientId] = useState<string | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [filteredDay, setFilteredDay] = useState<DayKey | null>(null);
+  const [clientListSector, setClientListSector] = useState<string | null>(null);
+  const [movingClientId, setMovingClientId] = useState<string | null>(null);
 
   const ownerCode = seller?.seller_code || "";
 
@@ -283,6 +286,28 @@ export default function SectorsPage() {
     return byDay;
   }, [rows, clientCounts]);
 
+  const sectorOptions = useMemo(() => {
+    const s = new Set<string>();
+    for (const r of rows) if (r.secteur.trim()) s.add(r.secteur.trim());
+    return Array.from(s);
+  }, [rows]);
+
+  const activeSectorKeys = useMemo(() => {
+    if (!filteredDay) return null;
+    return new Set(rows.filter((r) => r[filteredDay]).map((r) => norm(r.secteur || "")));
+  }, [rows, filteredDay]);
+
+  const visibleRows = useMemo(() => {
+    if (!activeSectorKeys) return rows;
+    return rows.filter((r) => activeSectorKeys.has(norm(r.secteur || "")));
+  }, [rows, activeSectorKeys]);
+
+  const clientListClients = useMemo(() => {
+    if (!clientListSector) return [];
+    const target = norm(clientListSector);
+    return sellerClients.filter((c) => norm(c.sector?.name || "") === target);
+  }, [clientListSector, sellerClients]);
+
   useEffect(() => {
     if (isAuthenticated) void load();
   }, [isAuthenticated, load]);
@@ -397,10 +422,14 @@ export default function SectorsPage() {
                   const isToday = d.key === todayDayKey;
                   const hasVisits = stat.clients > 0;
                   return (
-                    <div
+                    <button
                       key={d.key}
+                      type="button"
+                      onClick={() => setFilteredDay(d.key === filteredDay ? null : d.key)}
                       className={`rounded-xl border px-2 py-1.5 text-center transition ${
-                        isToday
+                        filteredDay === d.key
+                          ? "border-teal-600 bg-teal-600/20 dark:bg-teal-900/30 ring-2 ring-teal-500/50"
+                          : isToday
                           ? "border-teal-500 bg-teal-50/90 dark:bg-teal-950/50 ring-1 ring-teal-500/40"
                           : hasVisits
                           ? "border-zinc-200 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-800/60"
@@ -430,11 +459,27 @@ export default function SectorsPage() {
                       <p className="text-[9px] text-zinc-400 dark:text-zinc-500 font-medium leading-none mt-0.5">
                         {isAr ? `${stat.sectors} سكتور` : `${stat.sectors} sec.`}
                       </p>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             </div>
+
+            {filteredDay && (
+              <div className="flex items-center justify-between gap-2 px-1 mb-1">
+                <span className="text-[10px] font-bold text-teal-700 dark:text-teal-400 flex items-center gap-1">
+                  {isAr ? "مُصَفَّى حسب " : "Filtré par "}
+                  {WEEK_DAYS.find((d) => d.key === filteredDay)?.[isAr ? "ar" : "fr"]}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFilteredDay(null)}
+                  className="text-[10px] underline text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                >
+                  {isAr ? "إزالة التصفية" : "Effacer"}
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -466,7 +511,7 @@ export default function SectorsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {rows.map((r, index) => {
+                    {visibleRows.map((r, index) => {
                       const count = clientCounts[norm(r.secteur)] || 0;
                       return (
                         <tr key={index}>
@@ -511,7 +556,7 @@ export default function SectorsPage() {
                 </table>
               </div>
             ) : (
-              rows.map((r, index) => {
+              visibleRows.map((r, index) => {
                 const count = clientCounts[norm(r.secteur)] || 0;
                 const isActionOpen = longPressedIndex === index;
                 return (
@@ -593,15 +638,28 @@ export default function SectorsPage() {
                         </button>
                         <button
                           type="button"
+                          onClick={() => {
+                            setClientListSector(r.secteur.trim());
+                            setLongPressedIndex(null);
+                          }}
+                          className="flex-1 rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white font-bold py-2 px-2 text-[10px] flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
+                        >
+                          <Users className="h-3.5 w-3.5 shrink-0" />
+                          <span title={isAr ? "عرض زبناء السكتور ونقلهم إلى سكتور آخر" : "Voir et déplacer les clients vers un autre secteur"}>
+                            {isAr ? "زبناء السكتور" : "Clients secteur"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={async () => {
                             setLongPressedIndex(null);
-                            await load();
-                            toast.success(isAr ? "تم تحديث البيانات" : "Données actualisées");
+                            await save();
+                            toast.success(isAr ? "تم تغيير بيانات السكتور" : "Données du secteur modifiées");
                           }}
-                          className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
+                          className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-2 text-[10px] flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
                         >
-                          <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-                          <span>{isAr ? "تحديث البيانات" : "Actualiser"}</span>
+                          <Save className="h-3.5 w-3.5 shrink-0" />
+                          <span>{isAr ? "تغيير" : "Modifier"}</span>
                         </button>
                         <button
                           type="button"
@@ -768,6 +826,73 @@ export default function SectorsPage() {
                     </div>
                   );
                 })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {clientListSector && (
+        <div dir={isAr ? "rtl" : "ltr"} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-2xl overflow-hidden">
+            <div className="px-3.5 py-2.5 bg-gradient-to-r from-[#003d82] via-[#0052ab] to-[#0066cc] text-white flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold truncate flex items-center gap-1.5">
+                  <Users className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{clientListSector}</span>
+                </h3>
+                <p className="text-[11px] text-sky-100">
+                  {isAr
+                    ? "نقّل زبناء هذا السكتور إلى سكتور آخر من القائمة أدناه"
+                    : "Déplacez les clients de ce secteur vers un autre depuis la liste ci-dessous"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClientListSector(null)}
+                className="h-8 w-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+              {clientListClients.length === 0 ? (
+                <p className="py-6 text-center text-xs text-zinc-500">
+                  {isAr ? "لا يوجد زبناء مرتبطون بهذا السكتور" : "Aucun client lié à ce secteur"}
+                </p>
+              ) : (
+                clientListClients.map((c) => (
+                  <div key={c.id} className="rounded-xl border p-2 flex items-center justify-between gap-2 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                        {c.name}
+                      </p>
+                      <p className="text-[10px] text-zinc-500 mt-0.5">
+                        #{c.code}{c.phone ? " · " + c.phone : ""}
+                      </p>
+                    </div>
+                    <select
+                      value={c.sector?.name || ""}
+                      onChange={(e) => {
+                        const target = e.target.value || null;
+                        setMovingClientId(c.id);
+                        updateClient({ clientId: c.id, sector_id: target }).then(() => {
+                          setMovingClientId(null);
+                          void load();
+                          toast.success(
+                            isAr ? "تم نقل الزبون إلى سكتور جديد" : "Client déplacé vers un nouveau secteur"
+                          );
+                        });
+                      }}
+                      disabled={movingClientId === c.id}
+                      className="rounded border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-800 outline-none focus:border-[#0059b3] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-[#0059b3]"
+                    >
+                      <option value="">{isAr ? "بدون سكتور" : "Sans secteur"}</option>
+                      {sectorOptions.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))
               )}
             </div>
           </div>
