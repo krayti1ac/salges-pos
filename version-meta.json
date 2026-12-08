@@ -1,8 +1,24 @@
 {
-  "version": "3.0.335",
-  "build": 336,
+  "version": "3.0.338",
+  "build": 339,
   "updatedAt": "2026-12-08",
   "history": [
+    {
+      "version": "3.0.338",
+      "build": 339,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
+    },
+    {
+      "version": "3.0.337",
+      "build": 338,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.337"
+    },
     {
       "version": "3.0.335",
       "build": 336,
@@ -106,22 +122,6 @@
       "date": "2026-12-08",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.319"
-    },
-    {
-      "version": "3.0.317",
-      "build": 318,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.317"
-    },
-    {
-      "version": "3.0.314",
-      "build": 315,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -176,6 +176,14 @@
     "app/api/sales/sync/route.ts": {
       "hash": "38fed882df9ae5ba1c8aef682f6ea3162f9a37cc79fa2cfb00b14f1af67eb5c9",
       "lines": 170
+    },
+    "app/api/sector-polygons/assign/route.ts": {
+      "hash": "6e3ff0b95eaea21d74f09631ab1f270f6bf716aab1c88011be5b130a87729c6d",
+      "lines": 86
+    },
+    "app/api/sector-polygons/route.ts": {
+      "hash": "52320082f178d471faa015e716cd35370dd922ac0d500f3b11efaf00c2c02770",
+      "lines": 92
     },
     "app/api/sync-affectations/route.ts": {
       "hash": "28f6d7efb911c5f671f80905113613341563d786d01229ac453d6442b52ffe8d",
@@ -254,8 +262,8 @@
       "lines": 1239
     },
     "app/clients/map/page.tsx": {
-      "hash": "d3d88ae0c534b5e15929dde1d207b70f2d861d5d1b7b3d0b63e2eadfb2a3f8a6",
-      "lines": 876
+      "hash": "ec76c37ec237a5e9b531e7ac7ab4f9c1cbb067c930a2c4c0896364c586550148",
+      "lines": 886
     },
     "app/clients/new/page.tsx": {
       "hash": "980be90fcd09b3ff5d020898a8fff69de51a5dcb67383fbf0c68244fc1db4bc9",
@@ -337,6 +345,10 @@
       "hash": "74727eb8b421c807e6a8277deb8c0a62e36053ebb8ed4d44f8f8528c51b6a722",
       "lines": 196
     },
+    "app/pos-map/page.tsx": {
+      "hash": "c0bfdda3a32c283b7090d1bbe0c28cc29469eec72767cae9c049788538a494cc",
+      "lines": 273
+    },
     "app/returns/history/page.tsx": {
       "hash": "77e0601e95c7cc76a7593750f7ac00c44d39ba11c5695b9c95c12af7416568c7",
       "lines": 240
@@ -365,9 +377,17 @@
       "hash": "83b95c3f8418136b156857a3590fabbe307d386d50d00c89f07f16530314bb4a",
       "lines": 695
     },
+    "app/sectors/map/page.tsx": {
+      "hash": "22c397b5fb084d1049bfd7dcf6bcb1b12f6aa7cea271ddd787a1a98747bc1c1d",
+      "lines": 211
+    },
     "app/sectors/page.tsx": {
-      "hash": "d0f331dd32305039feab23e5b4fab76c6af07df98f85360e9ac4695d52d0715f",
-      "lines": 860
+      "hash": "8ca0dcbe1a275eb4f3b0ddef6868d8830d2de926eebda32a5bf39850d860ffe0",
+      "lines": 867
+    },
+    "app/sectors/polygons/page.tsx": {
+      "hash": "700900eb12560775942d86ff2e56d7c1b8a20eccf83fefb5e9d57e6776775bbd",
+      "lines": 1121
     },
     "app/settings/page.tsx": {
       "hash": "66b59dea2fafe0d2a20bfbfdbe94ad36918656f5e423dc22cc147d56ad7e09eb",
@@ -684,6 +704,10 @@
     "lib/sales/suggestedOrderEngine.ts": {
       "hash": "ea11a80f100e1598d8c30f4dc402a7cbbfe6bcb3c9e0441fbeb10466774f3a83",
       "lines": 207
+    },
+    "lib/sector-polygons.ts": {
+      "hash": "effdd94e16263c4b8fdf985f61f1bc4a0e0cd0a05d7ae6da676bd8418eaf2663",
+      "lines": 108
     },
     "lib/shared-paths.ts": {
       "hash": "a48daec748d5de86d31883dd11c06d63d37c2fff452e19ede3eb19667c9500ad",

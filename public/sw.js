@@ -1,5 +1,7 @@
 // SALGES Mobile POS - Production Offline Service Worker v4.0
-const CACHE_NAME = 'salges-pos-v3.0.335-b336';
+const CACHE_NAME = 'salges-pos-v3.0.338-b339';
+const TILE_CACHE = 'salges-tiles-v1';
+const TILE_HOSTS = ['tile.openstreetmap.org'];
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -93,7 +95,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for everything else
+  // Cache map tiles (OSM)
+  if (TILE_HOSTS.some((h) => url.hostname.includes(h)) && url.pathname.match(/\/\d+\/\d+\/\d+\.png$/)) {
+    event.respondWith(
+      caches.open(TILE_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const res = await fetch(req);
+          if (res && res.status === 200) cache.put(req, res.clone());
+          return res;
+        } catch {
+          return new Response('', { status: 504 });
+        }
+      })
+    );
+    return;
+  }
   event.respondWith(
     fetch(req).catch(async () => {
       const cached = await caches.match(req);

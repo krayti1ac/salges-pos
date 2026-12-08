@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { toast } from "sonner";
-import { MapPin, RefreshCw, Save, Calendar, Plus, Users, Map as MapIcon, Navigation, X, Phone } from "lucide-react";
+import { MapPin, RefreshCw, Save, Calendar, Plus, Users, Map as MapIcon, Navigation, X, Phone, Settings } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import VisitDelayBadge from "@/components/common/VisitDelayBadge";
@@ -375,6 +375,13 @@ export default function SectorsPage() {
         actions={
           <>
             <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+            <a
+              href="/sectors/polygons"
+              className={POS_HEADER_ICON_BTN_CLASS}
+              title={isAr ? "مضلعات السكتورات" : "Polygones des secteurs"}
+            >
+              <Settings className="h-4 w-4" />
+            </a>
             <button
               type="button"
               onClick={() => void load()}
