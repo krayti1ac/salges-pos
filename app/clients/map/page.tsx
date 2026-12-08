@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Route,
-  Settings,
 } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import VisitDelayBadge from "@/components/common/VisitDelayBadge";
@@ -655,13 +654,6 @@ export default function RouteHistoryMapPage() {
         maxWidthClass="max-w-md"
         actions={
           <>
-            <a
-              href="/sectors/polygons"
-              className={POS_HEADER_ICON_BTN_CLASS}
-              title={isAr ? "مضلعات السكتورات" : "Polygones des secteurs"}
-            >
-              <Settings className="h-4 w-4" />
-            </a>
             <button
               type="button"
               onClick={() => void load()}

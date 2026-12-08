@@ -375,13 +375,7 @@ export default function SectorsPage() {
         actions={
           <>
             <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
-            <a
-              href="/sectors/polygons"
-              className={POS_HEADER_ICON_BTN_CLASS}
-              title={isAr ? "مضلعات السكتورات" : "Polygones des secteurs"}
-            >
-              <Settings className="h-4 w-4" />
-            </a>
+            
             <button
               type="button"
               onClick={() => void load()}

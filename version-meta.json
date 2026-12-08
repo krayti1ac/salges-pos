@@ -1,8 +1,32 @@
 {
-  "version": "3.0.343",
-  "build": 344,
+  "version": "3.0.347",
+  "build": 348,
   "updatedAt": "2026-12-08",
   "history": [
+    {
+      "version": "3.0.347",
+      "build": 348,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+    },
+    {
+      "version": "3.0.346",
+      "build": 347,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.346"
+    },
+    {
+      "version": "3.0.345",
+      "build": 346,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.343",
       "build": 344,
@@ -98,30 +122,6 @@
       "date": "2026-12-08",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.326"
-    },
-    {
-      "version": "3.0.325",
-      "build": 326,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.323",
-      "build": 324,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
-    },
-    {
-      "version": "3.0.322",
-      "build": 323,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.322"
     }
   ],
   "files": {
@@ -262,8 +262,8 @@
       "lines": 1239
     },
     "app/clients/map/page.tsx": {
-      "hash": "ec76c37ec237a5e9b531e7ac7ab4f9c1cbb067c930a2c4c0896364c586550148",
-      "lines": 886
+      "hash": "dbd937a41005a4bb33800aa8e1f82ffaef70b2426d18f6be72b84b6c4854305a",
+      "lines": 878
     },
     "app/clients/new/page.tsx": {
       "hash": "980be90fcd09b3ff5d020898a8fff69de51a5dcb67383fbf0c68244fc1db4bc9",
@@ -346,8 +346,8 @@
       "lines": 196
     },
     "app/pos-map/page.tsx": {
-      "hash": "c0bfdda3a32c283b7090d1bbe0c28cc29469eec72767cae9c049788538a494cc",
-      "lines": 273
+      "hash": "2f57a61689e6551b72662e98c8f8626395a916c335006a6a9b3bf928c0a1cc66",
+      "lines": 401
     },
     "app/returns/history/page.tsx": {
       "hash": "77e0601e95c7cc76a7593750f7ac00c44d39ba11c5695b9c95c12af7416568c7",
@@ -382,12 +382,8 @@
       "lines": 211
     },
     "app/sectors/page.tsx": {
-      "hash": "8ca0dcbe1a275eb4f3b0ddef6868d8830d2de926eebda32a5bf39850d860ffe0",
-      "lines": 867
-    },
-    "app/sectors/polygons/page.tsx": {
-      "hash": "2b42c59a70593b9614581f54493a901e7f7a0e25919c33f697ffebf84abd22e9",
-      "lines": 1153
+      "hash": "383b38339c3fb480cc063daad801a337be7775f424952a9043dacd9965dc1990",
+      "lines": 860
     },
     "app/settings/page.tsx": {
       "hash": "66b59dea2fafe0d2a20bfbfdbe94ad36918656f5e423dc22cc147d56ad7e09eb",

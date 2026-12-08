@@ -14,14 +14,19 @@ import {
   Search,
   List,
   MapPinned,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  Map as MapFilter,
 } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import { getClientsByAgency, updateClient } from "@/lib/actions/clients";
+import { getClientsByAgency, updateClient, getSellerSectorSchedule } from "@/lib/actions/clients";
 import { formatAmount } from "@/lib/utils";
 import { getTodayLocalDate } from "@/lib/date-range";
 import type { Client } from "@/lib/types/sales";
+import type { SectorScheduleInfo } from "@/lib/actions/clients";
 
 type PinColor = "green" | "gray" | "red" | "blue";
 
@@ -49,6 +54,8 @@ function shopIcon(c: Client): string {
   return "🏪";
 }
 
+const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+
 export default function PosMapPage() {
   const router = useRouter();
   const { seller, agency } = useSeller();
@@ -61,7 +68,26 @@ export default function PosMapPage() {
   const [view, setView] = useState<"map" | "list">("map");
   const [selected, setSelected] = useState<Client | null>(null);
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null);
+  const [sectorSchedule, setSectorSchedule] = useState<Record<string, SectorScheduleInfo>>({});
+  const [selectedSectorNames, setSelectedSectorNames] = useState<Set<string>>(new Set());
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const loadSectors = useCallback(async () => {
+    if (!seller?.seller_code) return;
+    try {
+      const schedule = await getSellerSectorSchedule(seller.seller_code, agency?.code || agency?.name || agency?.id || "");
+      setSectorSchedule(schedule);
+      const todayActive = Object.entries(schedule)
+        .filter(([, info]) => info.isTodayActive)
+        .map(([name]) => name);
+      setSelectedSectorNames(new Set(todayActive));
+    } catch {}
+  }, [seller?.seller_code, agency?.code, agency?.name, agency?.id]);
+
+  useEffect(() => {
+    loadSectors();
+  }, [loadSectors]);
 
   const gpsClients = useMemo(
     () =>
@@ -76,16 +102,24 @@ export default function PosMapPage() {
     [clients]
   );
 
+  const sectorFiltered = useMemo(() => {
+    if (selectedSectorNames.size === 0) return gpsClients;
+    return gpsClients.filter((c) => {
+      const secName = c.sector?.name || "";
+      return selectedSectorNames.has(norm(secName));
+    });
+  }, [gpsClients, selectedSectorNames]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return gpsClients;
-    return gpsClients.filter(
+    if (!q) return sectorFiltered;
+    return sectorFiltered.filter(
       (c) =>
         (c.name || "").toLowerCase().includes(q) ||
         (c.phone || "").toLowerCase().includes(q) ||
         (c.address || "").toLowerCase().includes(q)
     );
-  }, [gpsClients, search]);
+  }, [sectorFiltered, search]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -111,6 +145,12 @@ export default function PosMapPage() {
       );
     }
   }, []);
+
+  const todayActiveSectors = useMemo(() => {
+    return Object.entries(sectorSchedule)
+      .filter(([, info]) => info.isTodayActive)
+      .sort((a, b) => a[0].localeCompare(b[0]));
+  }, [sectorSchedule]);
 
   const mapSrcDoc = useMemo(() => {
     if (filtered.length === 0) return null;
@@ -195,10 +235,35 @@ ${userLoc ? `L.marker([${userLoc.lat},${userLoc.lng}], { icon: L.divIcon({ class
     }
   };
 
+  const toggleSector = (sectorName: string) => {
+    setSelectedSectorNames((prev) => {
+      const next = new Set(prev);
+      const normalized = norm(sectorName);
+      if (next.has(normalized)) next.delete(normalized);
+      else next.add(normalized);
+      return next;
+    });
+  };
+
+  const toggleAllSectors = (checked: boolean) => {
+    if (checked) {
+      setSelectedSectorNames(new Set(todayActiveSectors.map(([name]) => norm(name))));
+    } else {
+      setSelectedSectorNames(new Set());
+    }
+  };
+
   return (
     <div className="flex flex-col h-[100dvh] bg-background">
-      <PdaHeader title={isAr ? "خريطة نقاط البيع" : "Carte POS"} />
+      <PdaHeader title={isAr ? "سجل الجولات" : "Journal des tournées"} />
       <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-card">
+        <button
+          onClick={() => setSidebarOpen((prev) => !prev)}
+          className="p-2 rounded-lg border border-border bg-background"
+          title={isAr ? "إظهار/إخفاء السكتورات" : "Afficher/Masquer les secteurs"}
+        >
+          <MapFilter className="h-5 w-5" />
+        </button>
         <div className="relative flex-1">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
@@ -220,74 +285,147 @@ ${userLoc ? `L.marker([${userLoc.lat},${userLoc.lng}], { icon: L.divIcon({ class
         </button>
       </div>
 
-      {view === "map" ? (
-        <div className="flex-1 relative">
-          {mapSrcDoc ? (
-            <iframe ref={iframeRef} srcDoc={mapSrcDoc} className="w-full h-full border-0" title="posmap" />
-          ) : (
-            <div className="flex items-center justify-center h-full text-muted-foreground">
-              {loading ? (isAr ? "جاري التحميل..." : "Chargement...") : (isAr ? "لا توجد نقاط بـ GPS" : "Aucun point GPS")}
-            </div>
-          )}
-          {selected && (
-            <div className="absolute bottom-0 left-0 right-0 bg-card border-t border-border rounded-t-2xl shadow-2xl p-4 z-20">
-              <div className="flex items-start justify-between mb-2">
-                <div>
-                  <div className="font-bold text-base">{selected.name}</div>
-                  <div className="text-xs text-muted-foreground">{selected.phone || "-"}</div>
-                  <div className="text-xs text-muted-foreground">{selected.address || "-"}</div>
-                </div>
-                <button onClick={() => setSelected(null)} className="p-1">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="flex items-center gap-3 mb-3 text-sm">
-                <span className="font-semibold">{isAr ? "الرصيد:" : "Solde:"} {formatAmount(selected.balance || 0)}</span>
-                <span className="text-xs text-muted-foreground">
-                  {isAr ? "آخر زيارة:" : "Dernière visite:"} {selected.last_visit_at ? selected.last_visit_at.slice(0, 10) : "-"}
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                <button onClick={() => handleCall(selected)} className="flex flex-col items-center gap-1 py-2 rounded-lg bg-muted text-xs">
-                  <Phone className="h-4 w-4" /> {isAr ? "اتصال" : "Appel"}
-                </button>
-                <button onClick={() => handleNavigate(selected)} className="flex flex-col items-center gap-1 py-2 rounded-lg bg-muted text-xs">
-                  <Navigation className="h-4 w-4" /> {isAr ? "توجيه" : "Itinéraire"}
-                </button>
-                <button onClick={() => handleRecordVisit(selected)} className="flex flex-col items-center gap-1 py-2 rounded-lg bg-primary text-primary-foreground text-xs">
-                  <ShoppingCart className="h-4 w-4" /> {isAr ? "زيارة" : "Visite"}
-                </button>
-                <button onClick={() => handleEditLocation(selected)} className="flex flex-col items-center gap-1 py-2 rounded-lg bg-muted text-xs">
-                  <MapPinned className="h-4 w-4" /> {isAr ? "تعديل" : "Modifier"}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="flex-1 overflow-y-auto">
-          {filtered
-            .slice()
-            .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
-            .map((c) => (
+      <div className="flex-1 relative flex">
+        {sidebarOpen && todayActiveSectors.length > 0 && (
+          <div className="absolute left-0 top-0 bottom-0 z-30 w-64 bg-card border-r border-border shadow-xl flex flex-col transition-all duration-300" style={{ transform: "translateX(0)" }}>
+            <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-background">
+              <h3 className="text-sm font-bold flex items-center gap-1">
+                <MapFilter className="h-4 w-4" />
+                {isAr ? "سكتورات اليوم" : "Secteurs du jour"}
+              </h3>
               <button
-                key={c.id}
-                onClick={() => setSelected(c)}
-                className="w-full text-left px-4 py-3 border-b border-border flex items-center gap-3"
+                onClick={() => setSidebarOpen(false)}
+                className="p-1 rounded hover:bg-muted"
               >
-                <span
-                  className="w-3 h-3 rounded-full shrink-0"
-                  style={{ background: PIN_HEX[pinColor(c)] }}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-sm truncate">{c.name}</div>
-                  <div className="text-xs text-muted-foreground truncate">{c.phone || "-"} · {c.address || "-"}</div>
-                </div>
-                <div className="text-xs font-semibold">{formatAmount(c.balance || 0)}</div>
+                <ChevronLeft className="h-4 w-4" />
               </button>
-            ))}
+            </div>
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              <label className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={todayActiveSectors.length > 0 && todayActiveSectors.every(([name]) => selectedSectorNames.has(norm(name)))}
+                  onChange={(e) => toggleAllSectors(e.target.checked)}
+                  className="h-4 w-4 rounded border-zinc-300 text-primary focus:ring-primary"
+                />
+                <span className="text-xs font-medium">{isAr ? "الكل" : "Tous"}</span>
+              </label>
+              {todayActiveSectors.map(([name, info]) => (
+                <label key={name} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedSectorNames.has(norm(name))}
+                    onChange={() => toggleSector(name)}
+                    className="h-4 w-4 rounded border-zinc-300 text-primary focus:ring-primary"
+                  />
+                  <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: "#1a73e8" }} />
+                  <span className="text-xs font-medium truncate">{name}</span>
+                  {info.activeDays.length > 0 && (
+                    <span className="text-[10px] text-muted-foreground ml-auto">
+                      {info.activeDays.map((d) => ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"][d]).join(" ")}
+                    </span>
+                  )}
+                </label>
+              ))}
+            </div>
+            <div className="px-3 py-2 border-t border-border bg-background">
+              <p className="text-[10px] text-muted-foreground text-center">
+                {isAr
+                  ? `${filtered.length} نقطة معروضة من ${sectorFiltered.length}`
+                  : `${filtered.length} points affichés sur ${sectorFiltered.length}`}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {sidebarOpen && todayActiveSectors.length > 0 && (
+          <div
+            className="absolute left-64 top-0 bottom-0 z-20 w-1 bg-gradient-to-r from-zinc-300 to-transparent"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
+        {!sidebarOpen && todayActiveSectors.length > 0 && (
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="absolute left-1 top-4 z-20 p-2 rounded-r-lg border border-border bg-card shadow-lg flex items-center justify-center"
+            title={isAr ? "إظهار السكتورات" : "Afficher les secteurs"}
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        )}
+
+        <div className={`flex-1 relative ${sidebarOpen && todayActiveSectors.length > 0 ? "lg:pl-64" : ""}`}>
+          {view === "map" ? (
+            <div className="flex-1 relative">
+              {mapSrcDoc ? (
+                <iframe ref={iframeRef} srcDoc={mapSrcDoc} className="w-full h-full border-0" title="posmap" />
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  {loading ? (isAr ? "جاري التحميل..." : "Chargement...") : (isAr ? "لا توجد نقاط بـ GPS" : "Aucun point GPS")}
+                </div>
+              )}
+              {selected && (
+                <div className="absolute bottom-0 left-0 right-0 bg-card border-t border-border rounded-t-2xl shadow-2xl p-4 z-20">
+                  <div className="flex items-start justify-between mb-2">
+                    <div>
+                      <div className="font-bold text-base">{selected.name}</div>
+                      <div className="text-xs text-muted-foreground">{selected.phone || "-"}</div>
+                      <div className="text-xs text-muted-foreground">{selected.address || "-"}</div>
+                    </div>
+                    <button onClick={() => setSelected(null)} className="p-1">
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-3 mb-3 text-sm">
+                    <span className="font-semibold">{isAr ? "الرصيد:" : "Solde:"} {formatAmount(selected.balance || 0)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {isAr ? "آخر زيارة:" : "Dernière visite:"} {selected.last_visit_at ? selected.last_visit_at.slice(0, 10) : "-"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    <button onClick={() => handleCall(selected)} className="flex flex-col items-center gap-1 py-2 rounded-lg bg-muted text-xs">
+                      <Phone className="h-4 w-4" /> {isAr ? "اتصال" : "Appel"}
+                    </button>
+                    <button onClick={() => handleNavigate(selected)} className="flex flex-col items-center gap-1 py-2 rounded-lg bg-muted text-xs">
+                      <Navigation className="h-4 w-4" /> {isAr ? "توجيه" : "Itinéraire"}
+                    </button>
+                    <button onClick={() => handleRecordVisit(selected)} className="flex flex-col items-center gap-1 py-2 rounded-lg bg-primary text-primary-foreground text-xs">
+                      <ShoppingCart className="h-4 w-4" /> {isAr ? "زيارة" : "Visite"}
+                    </button>
+                    <button onClick={() => handleEditLocation(selected)} className="flex flex-col items-center gap-1 py-2 rounded-lg bg-muted text-xs">
+                      <MapPinned className="h-4 w-4" /> {isAr ? "تعديل" : "Modifier"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex-1 overflow-y-auto">
+              {filtered
+                .slice()
+                .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+                .map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setSelected(c)}
+                    className="w-full text-left px-4 py-3 border-b border-border flex items-center gap-3"
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full shrink-0"
+                      style={{ background: PIN_HEX[pinColor(c)] }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm truncate">{c.name}</div>
+                      <div className="text-xs text-muted-foreground truncate">{c.phone || "-"} · {c.address || "-"}</div>
+                    </div>
+                    <div className="text-xs font-semibold">{formatAmount(c.balance || 0)}</div>
+                  </button>
+                ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
