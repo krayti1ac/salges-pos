@@ -267,13 +267,12 @@ export default function DashboardPage() {
                 className={`px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800/60 ${sec.headerClass} cursor-pointer select-none`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <sec.icon className="w-4 h-4 shrink-0" />
-                  <h3 className="text-xs font-extrabold leading-none truncate">
-                    {isAr ? sec.titleAr : sec.titleFr}
+                  <sec.icon className="w-5 h-5 shrink-0" />
+                  <h3 className="text-sm font-extrabold leading-none truncate">                    {isAr ? sec.titleAr : sec.titleFr}
                   </h3>
                 </div>
                 <ChevronDown
-                  className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                  className={`w-5 h-5 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
                 />
               </div>
               {isOpen && (
@@ -287,9 +286,9 @@ export default function DashboardPage() {
                         key={item.labelKey ?? item.href}
                         href={item.href}
                         prefetch={true}
-                        className={`flex items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 font-bold text-[13px] leading-snug text-center transition-all duration-100 select-none ${colSpan} ${variantStyles[item.variant]}`}
+                        className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 font-bold text-sm leading-snug text-center transition-all duration-100 select-none ${colSpan} ${variantStyles[item.variant]}`}
                       >
-                        <Icon className="h-3.5 w-3.5 shrink-0 opacity-95" />
+                        <Icon className="h-4 w-4 shrink-0 opacity-95" />
                         <span className="truncate">{label}</span>
                       </Link>
                     );
@@ -375,12 +374,6 @@ export default function DashboardPage() {
 
         <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#0059b3] dark:text-sky-400 shrink-0" />
-              <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                {seller?.full_name || "Vendeur Centrale Danone"}
-              </p>
-            </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {agency?.name || "Depositaire Centrale Danone"} • Code #{seller?.seller_code}
             </p>

@@ -1,8 +1,32 @@
 {
-  "version": "3.0.327",
-  "build": 328,
+  "version": "3.0.331",
+  "build": 332,
   "updatedAt": "2026-12-08",
   "history": [
+    {
+      "version": "3.0.331",
+      "build": 332,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.330",
+      "build": 331,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.330"
+    },
+    {
+      "version": "3.0.329",
+      "build": 330,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.327",
       "build": 328,
@@ -98,30 +122,6 @@
       "date": "2026-12-07",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.309"
-    },
-    {
-      "version": "3.0.308",
-      "build": 309,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.308"
-    },
-    {
-      "version": "3.0.306",
-      "build": 307,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
-    },
-    {
-      "version": "3.0.305",
-      "build": 306,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (17 ملف)"
     }
   ],
   "files": {
@@ -334,8 +334,8 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "81c90e49993510ea7450bc0ef22e6d21b6b5d72f3d783b6e7273d3c17444de60",
-      "lines": 358
+      "hash": "db142a601fb9e2e0b5072d1d5cbf4387975f2f69397a61ff0d6259aa8dfaf9d1",
+      "lines": 351
     },
     "app/returns/history/page.tsx": {
       "hash": "77e0601e95c7cc76a7593750f7ac00c44d39ba11c5695b9c95c12af7416568c7",
@@ -450,8 +450,8 @@
       "lines": 80
     },
     "components/layout/PdaHeader.tsx": {
-      "hash": "8b82e685109750df7c181026f1506de1c87e677eb4242f7e29b151cdbb084fc8",
-      "lines": 632
+      "hash": "fa905f09c48f22e010db545beef004d4a7296bfa94865d391edb558cee70eee6",
+      "lines": 668
     },
     "components/Navbar.tsx": {
       "hash": "3a14a3b7be6e69ddce6c5bdd5d3dcba1f5057374d624f6fd3e9e96e4d2530f59",

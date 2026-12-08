@@ -16,7 +16,7 @@ import {
   Home,
   ArrowLeft,
   MapPin,
-  UserPlus,
+  CloudUpload,
 } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -358,28 +358,28 @@ export default function PdaHeader({
                     ? "Mode Jour"
                     : "Mode Nuit"}
                 </button>
-                   <button
-                     type="button"
-                     onClick={() => {
-                       void handleSync();
-                       setShowSellerMenu(false);
-                     }}
-                     disabled={syncing || !syncStatus.isOnline || !syncStatus.supabaseConnected}
-                     className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 disabled:opacity-50 cursor-pointer"
-                   >
-                     {syncing ? (
-                       <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
-                     ) : !syncStatus.isOnline ? (
-                       <WifiOff className="h-4 w-4 text-red-500" />
-                     ) : !syncStatus.supabaseConnected ? (
-                       <AlertTriangle className="h-4 w-4 text-red-500" />
-                     ) : syncStatus.pendingCount > 0 ? (
-                       <AlertTriangle className="h-4 w-4 text-amber-500" />
-                     ) : (
-                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                     )}
-                     <span>{isAr ? "مزامنة البيانات" : "Synchroniser"}</span>
-                   </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleSync();
+                    setShowSellerMenu(false);
+                  }}
+                  disabled={syncing || !syncStatus.isOnline || !syncStatus.supabaseConnected}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 disabled:opacity-50 cursor-pointer"
+                >
+                  {syncing ? (
+                    <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
+                  ) : !syncStatus.isOnline ? (
+                    <WifiOff className="h-4 w-4 text-red-500" />
+                  ) : !syncStatus.supabaseConnected ? (
+                    <AlertTriangle className="h-4 w-4 text-red-500" />
+                  ) : syncStatus.pendingCount > 0 ? (
+                    <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  )}
+                  <span>{isAr ? "مزامنة البيانات" : "Synchroniser"}</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -391,6 +391,51 @@ export default function PdaHeader({
               </div>
             )}
           </div>
+
+          {/* Sync Cloud Icon - Only on home screen, next to seller badge */}
+          <button
+            type="button"
+            onClick={() => void handleSync()}
+            disabled={syncing || !isOnline || !syncStatus.supabaseConnected}
+            className={`flex h-8 w-8 items-center justify-center rounded-xl transition active:scale-95 disabled:opacity-50 cursor-pointer ${
+              syncing
+                ? "bg-sky-500/80 animate-pulse"
+                : !isOnline
+                ? "bg-amber-500/80"
+                : !syncStatus.supabaseConnected
+                ? "bg-red-500/80"
+                : syncStatus.pendingCount > 0
+                ? "bg-amber-500/80"
+                : "bg-emerald-500/80"
+            }`}
+            title={
+              syncing
+                ? isAr
+                  ? "جاري المزامنة..."
+                  : "Synchronisation en cours..."
+                : !isOnline
+                ? isAr
+                  ? "غير متصل"
+                  : "Hors ligne"
+                : !syncStatus.supabaseConnected
+                ? isAr
+                  ? "Supabase غير متاح"
+                  : "Supabase indisponible"
+                : syncStatus.pendingCount > 0
+                ? isAr
+                  ? `معلق: ${syncStatus.pendingCount} عمليات`
+                  : `En attente: ${syncStatus.pendingCount} opérations`
+                : isAr
+                ? "مزامنة مع قاعدة البيانات"
+                : "Synchroniser avec la base"
+            }
+          >
+            {syncing ? (
+              <RefreshCw className="h-4 w-4 animate-spin text-white" />
+            ) : (
+              <CloudUpload className="h-4 w-4 text-white" />
+            )}
+          </button>
 
           {/* Right: Quick Action Shortcuts */}
           <div className="flex items-center gap-1.5">
@@ -433,15 +478,6 @@ export default function PdaHeader({
               title={isAr ? "الخزينة المالية والتحصيل" : "Trésorerie & Recouvrement"}
             >
               <Landmark className="h-4 w-4 stroke-[2.2]" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => router.push("/clients/new")}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500 hover:bg-violet-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
-              title={isAr ? "إضافة زبون جديد" : "Ajouter un client"}
-            >
-              <UserPlus className="h-4 w-4 stroke-[2.2]" />
             </button>
           </div>
         </div>
