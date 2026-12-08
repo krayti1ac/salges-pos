@@ -22,22 +22,12 @@ import {
   Sparkles,
   ChevronDown,
   CreditCard,
-  Wifi,
-  WifiOff,
-  CloudUpload,
 } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import PdaHeader from "@/components/layout/PdaHeader";
 import type { Translations } from "@/lib/i18n/translations";
 import { APP_VERSION } from "@/lib/app-version";
-import {
-  syncPendingSales,
-  initializeOfflineData,
-  subscribeToSyncStatus,
-  getSyncStatus,
-  type SyncStatus,
-} from "@/lib/offline/syncManager";
 
 type TranslationKey = keyof Translations;
 
@@ -156,82 +146,6 @@ export default function DashboardPage() {
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
-  const [syncingAll, setSyncingAll] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>(() => getSyncStatus());
-
-  const runFullDatabaseSync = useCallback(
-    async (silent = false) => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        if (!silent) {
-          toast.warning(
-            isAr
-              ? "لا يوجد اتصال بالإنترنت — ستتم المزامنة تلقائياً فور توفر الشبكة"
-              : "Hors ligne — synchronisation automatique dès le retour du réseau"
-          );
-        }
-        return;
-      }
-      setSyncingAll(true);
-      try {
-        const res = await syncPendingSales();
-        if (seller?.id && agency?.id) {
-          await initializeOfflineData(seller.id, agency.id);
-        }
-        const ownerCode = seller?.seller_code || "";
-        await Promise.allSettled([
-          fetch("/api/sync-clients", { cache: "no-store" }),
-          ownerCode
-            ? fetch(`/api/sync-sectors?ownerCode=${encodeURIComponent(ownerCode)}`, {
-                cache: "no-store",
-              })
-            : Promise.resolve(),
-        ]);
-        if (!silent) {
-          if (res.failed > 0) {
-            toast.warning(
-              isAr
-                ? `تمت المزامنة مع ${res.failed} عملية معلّقة`
-                : `Synchronisé avec ${res.failed} erreur(s)`
-            );
-          } else {
-            toast.success(
-              isAr
-                ? "تمت مزامنة جميع البيانات مع قاعدة البيانات بنجاح ✓"
-                : "Toutes les données sont synchronisées avec la base ✓"
-            );
-          }
-        }
-      } catch {
-        if (!silent) {
-          toast.error(
-            isAr ? "تعذر إتمام المزامنة، حاول مجدداً" : "Échec de la synchronisation"
-          );
-        }
-      } finally {
-        setSyncingAll(false);
-      }
-    },
-    [seller?.id, seller?.seller_code, agency?.id, isAr]
-  );
-
-  useEffect(() => {
-    const unsub = subscribeToSyncStatus(setSyncStatus);
-    return unsub;
-  }, []);
-
-  useEffect(() => {
-    const onOnline = () => {
-      setIsOnline(true);
-      void runFullDatabaseSync(true);
-    };
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
-    return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
-    };
-  }, [runFullDatabaseSync]);
 
   if (!isAuthenticated) {
     return (
@@ -297,80 +211,7 @@ export default function DashboardPage() {
               )}
             </section>
           );
-        })}
-
-        {/* Full Database Sync Button + Auto-Sync Status */}
-        <button
-          type="button"
-          onClick={() => void runFullDatabaseSync(false)}
-          disabled={syncingAll || syncStatus.isSyncing}
-          className={`w-full rounded-2xl px-3.5 py-3 shadow-sm border flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer disabled:opacity-70 ${
-            isOnline
-              ? "bg-gradient-to-r from-[#0059b3] to-[#0073e6] text-white border-sky-400/40"
-              : "bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700"
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
-                isOnline ? "bg-white/15" : "bg-amber-200/70 dark:bg-amber-900/60"
-              }`}
-            >
-              {syncingAll || syncStatus.isSyncing ? (
-                <RefreshCw className="w-5 h-5 animate-spin" />
-              ) : (
-                <CloudUpload className="w-5 h-5" />
-              )}
-            </div>
-            <div className="min-w-0 text-start">
-              <p className="text-xs font-extrabold leading-tight truncate">
-                {syncingAll || syncStatus.isSyncing
-                  ? isAr
-                    ? "جاري مزامنة البيانات مع قاعدة البيانات..."
-                    : "Synchronisation avec la base en cours..."
-                  : isAr
-                  ? "مزامنة البيانات"
-                  : "Synchroniser les données"}
-              </p>
-              <p
-                className={`text-[10px] mt-0.5 flex items-center gap-1 truncate ${
-                  isOnline ? "text-sky-100" : "text-amber-700 dark:text-amber-300"
-                }`}
-              >
-                {isOnline ? (
-                  <>
-                    <Wifi className="w-3 h-3 shrink-0" />
-                    <span>
-                      {isAr
-                        ? "متصل — مزامنة تلقائية عند توفر الشبكة"
-                        : "En ligne — sync auto active"}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <WifiOff className="w-3 h-3 shrink-0" />
-                    <span>
-                      {isAr
-                        ? "غير متصل — ستتم المزامنة تلقائياً عند توفر الشبكة"
-                        : "Hors ligne — sync auto au retour réseau"}
-                    </span>
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-          {syncStatus.pendingCount > 0 ? (
-            <span className="shrink-0 rounded-full bg-rose-500 text-white px-2.5 py-0.5 text-[11px] font-extrabold font-mono">
-              {syncStatus.pendingCount}
-            </span>
-          ) : (
-            <RefreshCw
-              className={`w-4 h-4 shrink-0 opacity-85 ${
-                syncingAll || syncStatus.isSyncing ? "animate-spin" : ""
-              }`}
-            />
-          )}
-        </button>
+        }        )}
 
         <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
           <div className="min-w-0">

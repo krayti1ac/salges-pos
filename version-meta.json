@@ -1,8 +1,32 @@
 {
-  "version": "3.0.331",
-  "build": 332,
+  "version": "3.0.335",
+  "build": 336,
   "updatedAt": "2026-12-08",
   "history": [
+    {
+      "version": "3.0.335",
+      "build": 336,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.334",
+      "build": 335,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
+    {
+      "version": "3.0.333",
+      "build": 334,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.331",
       "build": 332,
@@ -98,30 +122,6 @@
       "date": "2026-12-07",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.312",
-      "build": 313,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.311",
-      "build": 312,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.311"
-    },
-    {
-      "version": "3.0.309",
-      "build": 310,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.309"
     }
   ],
   "files": {
@@ -334,8 +334,8 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "db142a601fb9e2e0b5072d1d5cbf4387975f2f69397a61ff0d6259aa8dfaf9d1",
-      "lines": 351
+      "hash": "74727eb8b421c807e6a8277deb8c0a62e36053ebb8ed4d44f8f8528c51b6a722",
+      "lines": 196
     },
     "app/returns/history/page.tsx": {
       "hash": "77e0601e95c7cc76a7593750f7ac00c44d39ba11c5695b9c95c12af7416568c7",
@@ -358,8 +358,8 @@
       "lines": 796
     },
     "app/sales/new/page.tsx": {
-      "hash": "82378d8c614272dddf402808f91e5c65a3c32d8f5c757ae2d11cfbf80ff38b5d",
-      "lines": 4700
+      "hash": "192c04369e9ab361d4d758e1ddd10b9df283622e6dd39fa9ae7ba25c72e9df2f",
+      "lines": 4737
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "83b95c3f8418136b156857a3590fabbe307d386d50d00c89f07f16530314bb4a",

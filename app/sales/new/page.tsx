@@ -51,6 +51,7 @@ import {
   type ReturnMetricsContext,
   type ReturnPolicyConfig,
 } from "@/lib/return-policy";
+import { DEFAULT_EMBALLAGES, getEmballageAbbreviation } from "@/lib/user-emballages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -1347,9 +1348,41 @@ function VenteClientInner() {
   const [creditUnlockedBySupervisor, setCreditUnlockedBySupervisor] = useState(false);
   const [showSupervisorModal, setShowSupervisorModal] = useState(false);
 
-  /* Casiers / Packaging state */
-  const [casiersDelivered, setCasiersDelivered] = useState<number>(0);
-  const [casiersReturned, setCasiersReturned] = useState<number>(0);
+  /* Casiers / Packaging state (per consigné emballage type, palettes excluded) */
+  const CONSIGNE_EMBALLAGES = useMemo(
+    () =>
+      DEFAULT_EMBALLAGES.filter(
+        (e) => e.typeEmballage === "CONSIGNE" && e.active !== false && e.inclusCalcul !== false && e.code !== "252"
+      ),
+    []
+  );
+  const [emballageCounts, setEmballageCounts] = useState<Record<string, { d: number; r: number }>>(() => {
+    const init: Record<string, { d: number; r: number }> = {};
+    for (const e of CONSIGNE_EMBALLAGES) init[e.code] = { d: 0, r: 0 };
+    return init;
+  });
+  const casiersDelivered = useMemo(
+    () => Object.values(emballageCounts).reduce((s, c) => s + (c as { d: number; r: number }).d, 0),
+    [emballageCounts]
+  );
+  const casiersReturned = useMemo(
+    () => Object.values(emballageCounts).reduce((s, c) => s + (c as { d: number; r: number }).r, 0),
+    [emballageCounts]
+  );
+  const setEmballageCount = useCallback(
+    (code: string, field: "d" | "r", value: number) =>
+      setEmballageCounts((prev) => ({ ...prev, [code]: { ...prev[code], [field]: Math.max(0, value) } })),
+    []
+  );
+  const resetEmballageCounts = useCallback(
+    () =>
+      setEmballageCounts((prev) => {
+        const next = { ...prev };
+        for (const k of Object.keys(next)) next[k] = { d: 0, r: 0 };
+        return next;
+      }),
+    []
+  );
 
   /* Load promotions */
   useEffect(() => {
@@ -1732,16 +1765,6 @@ function VenteClientInner() {
       setPayment((p) => (p.regAmount === capped ? p : { ...p, regAmount: capped }));
     }
   }, [netInvoiceTotal, payment.method, cashGiven]);
-
-  const suggestedCasiers = useMemo(() => {
-    return Math.ceil(
-      cart.reduce((sum, l) => sum + l.quantity / (l.product.packaging_qty || 24), 0)
-    );
-  }, [cart]);
-
-  useEffect(() => {
-    setCasiersDelivered(suggestedCasiers);
-  }, [suggestedCasiers]);
 
   const prevCasierBalance = client.casiers_balance || 0;
   const netCasierMvt = casiersDelivered - casiersReturned;
@@ -2337,8 +2360,7 @@ function VenteClientInner() {
         setTotalSavingsDH(0);
         setCreditUnlockedBySupervisor(false);
         setExchangeQuotaUnlockedBySupervisor(false);
-        setCasiersDelivered(0);
-        setCasiersReturned(0);
+        resetEmballageCounts();
         setPayment({
           method: "ESPECE",
           regAmount: 0,
@@ -2409,8 +2431,7 @@ function VenteClientInner() {
         setTotalSavingsDH(0);
         setCreditUnlockedBySupervisor(false);
         setExchangeQuotaUnlockedBySupervisor(false);
-        setCasiersDelivered(0);
-        setCasiersReturned(0);
+        resetEmballageCounts();
         setPayment({
           method: "ESPECE",
           regAmount: 0,
@@ -2447,6 +2468,7 @@ function VenteClientInner() {
     creditUnlockedBySupervisor,
     casiersDelivered,
     casiersReturned,
+    resetEmballageCounts,
     newCasierBalance,
     payment,
     agency,
@@ -3623,66 +3645,78 @@ function VenteClientInner() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                {/* Livrés */}
-                <div className="p-2 bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 space-y-1">
-                  <label className="text-[10px] text-zinc-500 font-bold block uppercase">
-                    {isAr ? "مسلّمة للمحل" : "Casiers Livrés"}
-                  </label>
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => setCasiersDelivered((v) => Math.max(0, v - 1))}
-                      className="h-7 w-7 rounded bg-zinc-100 dark:bg-zinc-700 text-xs font-bold hover:bg-zinc-200"
-                    >
-                      -
-                    </button>
-                    <input
-                      type="number"
-                      min="0"
-                      value={casiersDelivered}
-                      onChange={(e) => setCasiersDelivered(Math.max(0, parseInt(e.target.value) || 0))}
-                      className="w-12 text-center font-mono font-bold text-sm bg-transparent border-0 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setCasiersDelivered((v) => v + 1)}
-                      className="h-7 w-7 rounded bg-zinc-100 dark:bg-zinc-700 text-xs font-bold hover:bg-zinc-200"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                {/* Restitués / Rendus */}
-                <div className="p-2 bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 space-y-1">
-                  <label className="text-[10px] text-zinc-500 font-bold block uppercase">
-                    {isAr ? "مسترجعة فارغة" : "Casiers Rendus"}
-                  </label>
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => setCasiersReturned((v) => Math.max(0, v - 1))}
-                      className="h-7 w-7 rounded bg-zinc-100 dark:bg-zinc-700 text-xs font-bold hover:bg-zinc-200"
-                    >
-                      -
-                    </button>
-                    <input
-                      type="number"
-                      min="0"
-                      value={casiersReturned}
-                      onChange={(e) => setCasiersReturned(Math.max(0, parseInt(e.target.value) || 0))}
-                      className="w-12 text-center font-mono font-bold text-sm bg-transparent border-0 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setCasiersReturned((v) => v + 1)}
-                      className="h-7 w-7 rounded bg-zinc-100 dark:bg-zinc-700 text-xs font-bold hover:bg-zinc-200"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {CONSIGNE_EMBALLAGES.map((emb) => {
+                  const cur = emballageCounts[emb.code] || { d: 0, r: 0 };
+                  return (
+                    <div key={emb.code} className="p-2 bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 space-y-2">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-[10px] font-bold text-zinc-500 uppercase">
+                          {getEmballageAbbreviation(emb)}
+                        </span>
+                        <span className="text-[10px] font-mono text-blue-600">{emb.prix} DH</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1 pt-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] text-zinc-400">{isAr ? "مسلّم" : "Livrés"}</span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setEmballageCount(emb.code, "d", cur.d - 1)}
+                              className="h-6 w-6 rounded bg-zinc-100 dark:bg-zinc-700 text-[10px] font-bold"
+                            >
+                              −
+                            </button>
+                            <input
+                              type="number"
+                              min="0"
+                              value={cur.d}
+                              onChange={(event) =>
+                                setEmballageCount(emb.code, "d", Number(event.target.value) || 0)
+                              }
+                              className="w-10 text-center font-mono font-bold text-xs bg-transparent border-0 focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEmballageCount(emb.code, "d", cur.d + 1)}
+                              className="h-6 w-6 rounded bg-zinc-100 dark:bg-zinc-700 text-[10px] font-bold"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] text-zinc-400">{isAr ? "مسترجع" : "Rendus"}</span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setEmballageCount(emb.code, "r", cur.r - 1)}
+                              className="h-6 w-6 rounded bg-zinc-100 dark:bg-zinc-700 text-[10px] font-bold"
+                            >
+                              −
+                            </button>
+                            <input
+                              type="number"
+                              min="0"
+                              value={cur.r}
+                              onChange={(event) =>
+                                setEmballageCount(emb.code, "r", Number(event.target.value) || 0)
+                              }
+                              className="w-10 text-center font-mono font-bold text-xs bg-transparent border-0 focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEmballageCount(emb.code, "r", cur.r + 1)}
+                              className="h-6 w-6 rounded bg-zinc-100 dark:bg-zinc-700 text-[10px] font-bold"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Net Result */}
