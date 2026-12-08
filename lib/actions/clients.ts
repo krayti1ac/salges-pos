@@ -1061,14 +1061,25 @@ export async function updateClient(input: {
 }) {
   const nowIso = new Date().toISOString()
 
+  // Extract fridge number (EVR/UGUR prefix, case-insensitive) from client name if not explicitly provided
+  let resolvedName = input.name
+  let resolvedFridgeNumber = input.fridge_number
+  if (input.name !== undefined && (input.fridge_number === undefined || input.fridge_number === null || input.fridge_number === '')) {
+    const fridgeMatch = String(input.name).match(/(evr|ugur)[A-Za-z0-9]+/i)
+    if (fridgeMatch) {
+      resolvedFridgeNumber = fridgeMatch[0]
+      resolvedName = String(input.name).replace(/(evr|ugur)[A-Za-z0-9]+/gi, '').trim()
+    }
+  }
+
   // Update fallback clients
   const target = FALLBACK_CLIENTS.find((c) => c.id === input.clientId || c.code === input.clientId)
   if (target) {
     if (input.qr_code !== undefined) target.qr_code = input.qr_code
-    if (input.name !== undefined) target.name = input.name
+    if (resolvedName !== undefined) target.name = resolvedName
     if (input.phone !== undefined) target.phone = input.phone
     if (input.ice !== undefined) target.ice = input.ice
-    if (input.fridge_number !== undefined) target.fridge_number = input.fridge_number
+    if (resolvedFridgeNumber !== undefined) target.fridge_number = resolvedFridgeNumber
     if (input.address !== undefined) target.address = input.address
     if (input.latitude !== undefined) target.latitude = input.latitude
     if (input.longitude !== undefined) target.longitude = input.longitude
@@ -1088,10 +1099,10 @@ export async function updateClient(input: {
         if (!idMatch) return c
         const updated: Record<string, any> = { ...c, updated_at: nowIso }
         if (input.qr_code !== undefined) updated.qr_code = input.qr_code
-        if (input.name !== undefined) updated.nom = input.name
+        if (resolvedName !== undefined) updated.nom = resolvedName
         if (input.phone !== undefined) updated.tel = input.phone
         if (input.ice !== undefined) updated.ice = input.ice
-        if (input.fridge_number !== undefined) updated.fridge_number = input.fridge_number
+        if (resolvedFridgeNumber !== undefined) updated.fridge_number = resolvedFridgeNumber
         if (input.address !== undefined) updated.adresse = input.address
         if (input.latitude !== undefined) updated.latitude = input.latitude
         if (input.longitude !== undefined) updated.longitude = input.longitude
@@ -1111,10 +1122,10 @@ export async function updateClient(input: {
       ext_id: input.clientId,
       code: target?.code || (/^\d+$/.test(String(input.clientId)) ? String(input.clientId) : undefined),
       qr_code: input.qr_code,
-      name: input.name,
+      name: resolvedName,
       phone: input.phone,
       ice: input.ice,
-      fridge_number: input.fridge_number,
+      fridge_number: resolvedFridgeNumber,
       address: input.address,
       latitude: input.latitude,
       longitude: input.longitude,

@@ -1,8 +1,32 @@
 {
-  "version": "3.0.314",
-  "build": 315,
-  "updatedAt": "2026-12-07",
+  "version": "3.0.320",
+  "build": 321,
+  "updatedAt": "2026-12-08",
   "history": [
+    {
+      "version": "3.0.320",
+      "build": 321,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
+    {
+      "version": "3.0.319",
+      "build": 320,
+      "bumpType": "patch",
+      "date": "2026-12-08",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.319"
+    },
+    {
+      "version": "3.0.317",
+      "build": 318,
+      "bumpType": "patch",
+      "date": "2026-12-07",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.317"
+    },
     {
       "version": "3.0.314",
       "build": 315,
@@ -98,30 +122,6 @@
       "date": "2026-12-07",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (7 ملف)"
-    },
-    {
-      "version": "3.0.294",
-      "build": 295,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.292",
-      "build": 293,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.290",
-      "build": 291,
-      "bumpType": "patch",
-      "date": "2026-12-07",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -534,8 +534,8 @@
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "33cd2c024d4119945e8326b51eca37923b56fc628947ad1f4b100a244d246ffa",
-      "lines": 2085
+      "hash": "5278e23362d26f79ccfdb942ba7fa621aebf1095ae5955c0c0a5a6b39e124a38",
+      "lines": 2094
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",
