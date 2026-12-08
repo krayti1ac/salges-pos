@@ -120,7 +120,7 @@ export default function RouteHistoryMapPage() {
 
       setSectorSchedule(merged);
     } catch {
-      toast.error(isAr ? "تعذر تحميل سجل المسارات" : "Erreur de chargement du journal des trajets");
+      toast.error(isAr ? "تعذر تحميل سجل الجولات" : "Erreur de chargement du journal des trajets");
     } finally {
       setLoading(false);
     }
@@ -643,7 +643,7 @@ export default function RouteHistoryMapPage() {
   return (
     <div className="flex h-screen flex-col bg-[#eef1f4] dark:bg-[#090d16]">
       <PdaHeader
-        title={isAr ? "سجل المسارات" : "Journal des Trajets"}
+        title={isAr ? "سجل الجولات" : "Journal des Trajets"}
         subtitle={
           isAr
             ? `${classifiedClients.length} نقطة على الخريطة — ${ownerCode}`
@@ -791,7 +791,7 @@ export default function RouteHistoryMapPage() {
           ) : mapSrcDoc ? (
             <iframe
               ref={iframeRef}
-              title={isAr ? "سجل المسارات" : "Journal des Trajets"}
+              title={isAr ? "سجل الجولات" : "Journal des Trajets"}
               srcDoc={mapSrcDoc}
               className="h-full w-full border-0"
               sandbox="allow-scripts allow-same-origin"

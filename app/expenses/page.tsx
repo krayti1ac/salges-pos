@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
 import {
   Fuel,
   Gauge,
   CheckCircle2,
   AlertTriangle,
   Truck,
+  History,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
-import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { useSeller } from "@/lib/context/SellerContext";
 import { createExpense, getExpenses, savePosOdometerLog } from "@/lib/actions/operations";
@@ -66,7 +67,6 @@ export default function ExpensesPage() {
   const [dynamicCategories, setDynamicCategories] = useState<ChargeCategoryOption[]>(EXPENSE_CATEGORIES);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [viewMode, toggleViewMode] = useViewMode("expenses", "cards");
 
   // Phase 13: Truck Odometer & Mileage State
   const [kmDepart, setKmDepart] = useState<string>("142500");
@@ -312,7 +312,15 @@ export default function ExpensesPage() {
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
       <PdaHeader
         subtitle={`${t("today")}: ${formatAmount(todayTotal)} DH • ${t("cumulative")}: ${formatAmount(cumulativeTotal)} DH`}
-        actions={<ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />}
+        actions={
+          <Link
+            href="/expenses/history"
+            className="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-1"
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>{isAr ? "سجل المصروفات" : "Historique"}</span>
+          </Link>
+        }
       />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3.5">
@@ -507,78 +515,6 @@ export default function ExpensesPage() {
               {submitting ? (isAr ? "جاري الحفظ..." : "Enregistrement...") : t("save")}
             </Button>
           </form>
-
-          {/* Expenses History */}
-          <div className="rounded-2xl border border-zinc-200 bg-white shadow-xs overflow-hidden">
-            <div className="border-b border-zinc-200 px-4 py-3 flex items-center justify-between gap-2">
-              <h2 className="text-xs font-bold text-zinc-900">
-                {t("expenses")} — {t("history")}
-              </h2>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-mono text-zinc-500">
-                  {expenses.length} {isAr ? "عملية" : "opérations"}
-                </span>
-                <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} variant="inline" />
-              </div>
-            </div>
-            {loading ? (
-              <div className="py-8 text-center text-sm text-zinc-500">{t("loading")}</div>
-            ) : expenses.length === 0 ? (
-              <div className="py-8 text-center text-sm text-zinc-500">{t("noData")}</div>
-            ) : viewMode === "table" ? (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-0 border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-zinc-50 border-b border-zinc-200">
-                      <th className="px-2.5 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الفئة" : "Catégorie"}</th>
-                      <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "التاريخ" : "Date"}</th>
-                      <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الوصف" : "Détails"}</th>
-                      <th className="px-2.5 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المبلغ" : "Montant"}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-100">
-                    {expenses.map((expense) => (
-                      <tr key={expense.id} className="hover:bg-zinc-50/70">
-                        <td className="px-2.5 py-2 font-bold text-zinc-800 whitespace-nowrap">
-                          {getCategoryLabel(expense.category)}
-                        </td>
-                        <td className="px-2 py-2 text-center font-mono text-[11px] text-zinc-500 whitespace-nowrap">
-                          {expense.date}
-                        </td>
-                        <td className="px-2 py-2 text-[11px] text-zinc-600 truncate max-w-[130px]">
-                          {expense.description || "-"}
-                        </td>
-                        <td className="px-2.5 py-2 text-end font-mono font-extrabold text-red-600 whitespace-nowrap">
-                          -{formatAmount(expense.amount)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="divide-y divide-zinc-100">
-                {expenses.map((expense) => (
-                  <div key={expense.id} className="px-4 py-3 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-800">
-                          {getCategoryLabel(expense.category)}
-                        </span>
-                        <span className="text-[11px] text-zinc-400 font-mono">{expense.date}</span>
-                      </div>
-                      {expense.description && (
-                        <p className="mt-1 text-xs text-zinc-600 truncate">{expense.description}</p>
-                      )}
-                    </div>
-                    <span className="font-mono text-sm font-extrabold text-red-600 shrink-0">
-                      -{formatAmount(expense.amount)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </main>
     </div>

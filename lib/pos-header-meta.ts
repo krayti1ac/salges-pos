@@ -30,7 +30,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/sales/history") {
     return {
       code: "HIST",
-      title: isAr ? "سجل الفواتير ونسخ الوصولات" : "Rapport BLs & Duplicata",
+      title: isAr ? "سجل المبيعات ونسخ الوصولات" : "Rapport BLs & Duplicata",
       subtitle: isAr ? "سجل المبيعات وإعادة الطباعة" : "Historique des ventes & impression",
     };
   }
@@ -78,7 +78,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/clients/map") {
     return {
       code: "MAP",
-      title: isAr ? "سجل المسارات" : "Journal des Trajets",
+      title: isAr ? "سجل الجولات" : "Journal des Trajets",
       subtitle: isAr
         ? "تتبع المسارات والزيارات حسب التاريخ والسكتور"
         : "Suivi des trajets et visites par date et secteur",

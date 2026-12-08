@@ -76,9 +76,8 @@ const menuItems: MenuItem[] = [
   { labelKey: "creditSales", href: "/sales/credit", icon: CreditCard, variant: "orangeSales", section: "sales" },
 
   // Section: الجولة والعملاء
-  { arLabel: "سجل المسارات", frLabel: "Journal des Trajets", href: "/clients/map", icon: MapPin, variant: "skyBlueClient", section: "clients", colSpan: 2 },
+  { arLabel: "سجل الجولات", frLabel: "Journal des Trajets", href: "/clients/map", icon: MapPin, variant: "skyBlueClient", section: "clients", colSpan: 2 },
   { labelKey: "searchClient", href: "/clients", icon: Users, variant: "skyBlueClient", section: "clients" },
-  { labelKey: "addClient", href: "/clients/new", icon: UserPlus, variant: "skyBlueClient", section: "clients" },
   { arLabel: "السكتور وأيام الزيارة", frLabel: "Secteurs & Jours de visite", href: "/sectors", icon: MapPin, variant: "tealStock", section: "clients", colSpan: 2 },
 
   // Section: الصندوق والتحصيل
@@ -111,6 +110,7 @@ const menuItems: MenuItem[] = [
 
   // Section: المصروفات (تندرج تحت الخزينة المالية)
   { labelKey: "expenses", href: "/expenses", icon: Receipt, variant: "salmonExpenses", section: "caisse", colSpan: 2 },
+  { arLabel: "سجل المصروفات", frLabel: "Historique Dépenses", href: "/expenses/history", icon: History, variant: "salmonExpenses", section: "caisse" },
 
   // Section: إغلاق اليومية
   { arLabel: "إغلاق اليومية والعمولة (Clôture Ticket Z)", frLabel: "Clôture Journalière & Prime (Ticket Z)", href: "/summary", icon: BarChart3, variant: "lightGrayLoading", section: "closing", colSpan: 2 },
@@ -130,9 +130,8 @@ const sections: SectionDef[] = [
   { key: "caisse", titleAr: "الخزينة المالية والتحصيل", titleFr: "Trésorerie & Encaissement", icon: Wallet, headerClass: "bg-gradient-to-r from-[#0066cc] to-[#004c99] text-white" },
   { key: "stock", titleAr: "الستوك والجرد", titleFr: "Stock & Jard", icon: Package, headerClass: "bg-gradient-to-r from-[#0f8a8a] to-[#0a6b6b] text-white" },
   { key: "chargement", titleAr: "تحضير الشحن المقبل (Chargement)", titleFr: "Préparation Chargement", icon: Truck, headerClass: "bg-gradient-to-r from-indigo-700 to-blue-800 text-white" },
-  { key: "exchange", titleAr: "الشونج", titleFr: "Échanges & Avaries", icon: RefreshCw, headerClass: "bg-gradient-to-r from-[#b01607] to-[#961105] text-white" },
+  { key: "exchange", titleAr: "الشونج والمرتجعات", titleFr: "Échanges & Retours", icon: RefreshCw, headerClass: "bg-gradient-to-r from-[#b01607] to-[#961105] text-white" },
   { key: "orders", titleAr: "طلبيات الزبناء والتسليم", titleFr: "Commandes Clients & Livraison", icon: ClipboardList, headerClass: "bg-gradient-to-r from-slate-600 to-slate-700 text-white" },
-  { key: "returns", titleAr: "المرتجعات", titleFr: "Retours & Avoirs", icon: RotateCcw, headerClass: "bg-gradient-to-r from-white to-slate-100 dark:from-slate-800 dark:to-slate-900 text-slate-800 dark:text-slate-100" },
   { key: "closing", titleAr: "إغلاق اليومية", titleFr: "Clôture Journalière", icon: BarChart3, headerClass: "bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white" },
 ];
 
