@@ -16,6 +16,7 @@ import {
   Home,
   ArrowLeft,
   MapPin,
+  UserPlus,
 } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -432,6 +433,15 @@ export default function PdaHeader({
               title={isAr ? "الخزينة المالية والتحصيل" : "Trésorerie & Recouvrement"}
             >
               <Landmark className="h-4 w-4 stroke-[2.2]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push("/clients/new")}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500 hover:bg-violet-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
+              title={isAr ? "إضافة زبون جديد" : "Ajouter un client"}
+            >
+              <UserPlus className="h-4 w-4 stroke-[2.2]" />
             </button>
           </div>
         </div>

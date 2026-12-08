@@ -84,6 +84,7 @@ const menuItems: MenuItem[] = [
   // Section: الصندوق والتحصيل
   { arLabel: "تحصيل الكريدي", frLabel: "Recouvrement Crédits", href: "/caisse/collection", icon: CreditCard, variant: "skyBlueClient", section: "caisse" },
   { arLabel: "الخزينة المالية", frLabel: "Trésorerie & Caisse", href: "/caisse", icon: Wallet, variant: "tealStock", section: "caisse" },
+  { arLabel: "سجل حركات الصندوق", frLabel: "Mouvements de Caisse", href: "/caisse/movements", icon: History, variant: "skyBlueClient", section: "caisse" },
 
   // Section: الستوك والجرد
   { arLabel: "الستوك الصباحي", frLabel: "Stock Matin (Chargement)", href: "/inventory/morning", icon: Package, variant: "tealStock", section: "stock" },
