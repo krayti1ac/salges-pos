@@ -91,10 +91,16 @@ export default function SectorPolygonsPage() {
   const [sectorsList, setSectorsList] = useState<Array<{id: string; code: string; name: string}>>([]);
   const [representatives, setRepresentatives] = useState<Array<{id: string; name: string}>>([]);
   const [showPolygons, setShowPolygons] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [visibleSectorIds, setVisibleSectorIds] = useState<Set<string>>(new Set());
   const [mapView, setMapView] = useState<"road" | "satellite">("road");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   const ownerCode = seller?.seller_code || "";
+
+  useEffect(() => {
+    setVisibleSectorIds(new Set(polygons.map((p) => p.sectorId || p.id)));
+  }, [polygons]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -900,6 +906,33 @@ export default function SectorPolygonsPage() {
 
         {/* Map Area */}
         <div className="relative flex-1 min-h-0 bg-zinc-200 dark:bg-zinc-950">
+          {sidebarOpen && (
+            <div className="absolute top-2 left-2 z-20 w-56 max-h-[60vh] overflow-y-auto rounded-lg border border-border bg-card/95 backdrop-blur p-2 shadow">
+              <div className="text-sm font-bold mb-2">{isAr ? "سكتورات اليوم" : "Secteurs du jour"}</div>
+              {polygons.map((p) => {
+                const key = p.sectorId || p.id;
+                const checked = visibleSectorIds.has(key);
+                return (
+                  <label key={p.id} className="flex items-center gap-2 py-1 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        setVisibleSectorIds((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(key)) next.delete(key);
+                          else next.add(key);
+                          return next;
+                        });
+                      }}
+                    />
+                    <span className="w-3 h-3 rounded" style={{ background: p.color }} />
+                    <span className="truncate">{p.sectorName || p.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
           {loading ? (
             <div className="flex h-full items-center justify-center">
               <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[#1a73e8]" />
