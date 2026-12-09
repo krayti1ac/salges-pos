@@ -49,6 +49,7 @@ export function getSalgesRootDir(): string {
     fs.existsSync(path.join(/*turbopackIgnore: true*/ cwd, 'shared-clients-data.json')) ||
     fs.existsSync(path.join(/*turbopackIgnore: true*/ cwd, 'SALGES_Desktop')) ||
     fs.existsSync(path.join(/*turbopackIgnore: true*/ cwd, 'SALGES_pos'))
+) {
     candidate = cwd
   } else {
     candidate = path.resolve(cwd, '..')

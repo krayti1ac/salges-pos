@@ -1,8 +1,16 @@
 {
-  "version": "3.0.379",
-  "build": 380,
+  "version": "3.0.380",
+  "build": 381,
   "updatedAt": "2026-12-09",
   "history": [
+    {
+      "version": "3.0.380",
+      "build": 381,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.380"
+    },
     {
       "version": "3.0.379",
       "build": 380,
@@ -114,14 +122,6 @@
       "date": "2026-12-09",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.357",
-      "build": 358,
-      "bumpType": "patch",
-      "date": "2026-12-09",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
     }
   ],
   "files": {
@@ -710,7 +710,7 @@
       "lines": 108
     },
     "lib/shared-paths.ts": {
-      "hash": "a5f97a6c0d775dbf58a37a9f52a37cbf60e1ee69424c8d67c6c538066f6a0cc9",
+      "hash": "d6ad106a7e65829628bae323637e5696a0b122b632ebcbc7698d1e38b65caf37",
       "lines": 399
     },
     "lib/shared-truck-store.ts": {
