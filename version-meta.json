@@ -1,8 +1,16 @@
 {
-  "version": "3.0.377",
-  "build": 378,
+  "version": "3.0.378",
+  "build": 379,
   "updatedAt": "2026-12-09",
   "history": [
+    {
+      "version": "3.0.378",
+      "build": 379,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.378"
+    },
     {
       "version": "3.0.377",
       "build": 378,
@@ -114,14 +122,6 @@
       "date": "2026-12-09",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.355",
-      "build": 356,
-      "bumpType": "patch",
-      "date": "2026-12-09",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
     }
   ],
   "files": {
