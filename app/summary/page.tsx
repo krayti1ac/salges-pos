@@ -12,6 +12,7 @@ import { formatAmount } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import ThermalReceipt from "@/components/print/ThermalReceipt"
+import RecordDateBar from "@/components/common/RecordDateBar"
 import BilletageModal from "@/components/summary/BilletageModal"
 import type { Sale, Expense } from "@/lib/types/sales"
 import type { ThermalReceiptItem } from "@/lib/print/thermalPrinter"
@@ -414,17 +415,7 @@ export default function SummaryPage() {
         <div className="mx-auto max-w-lg space-y-4 pb-12">
 
           {/* Date Selector */}
-          <div className="rounded-xl bg-white p-3 shadow-sm border border-zinc-200 flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-zinc-600 whitespace-nowrap">
-              {isAr ? "تاريخ اليومية:" : "Date de clôture:"}
-            </span>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-9 w-44 font-mono text-sm"
-            />
-          </div>
+          <RecordDateBar value={date} onChange={setDate} />
 
           {loading ? (
             <div className="py-16 text-center text-sm text-zinc-500 flex flex-col items-center gap-2">

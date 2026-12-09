@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -25,7 +25,7 @@ export default function EditClientPage({
   const [client, setClient] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [showQrScanner, setShowQrScanner] = useState(false);
+  const [scanningField, setScanningField] = useState<"qr_code" | "fridge_number" | null>(null);
   const scannedRef = useRef(false);
 
   const [form, setForm] = useState({
@@ -80,7 +80,7 @@ export default function EditClientPage({
 
   useEffect(() => {
     scannedRef.current = false;
-  }, [showQrScanner]);
+  }, [scanningField]);
 
   const handleChange = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -89,8 +89,8 @@ export default function EditClientPage({
   const handleQrScan = (text: string) => {
     if (scannedRef.current) return;
     scannedRef.current = true;
-    handleChange("qr_code", text);
-    setShowQrScanner(false);
+    handleChange(scanningField as string, text);
+    setScanningField(null);
     toast.success(isAr ? "تم مسح رمز QR بنجاح" : "QR Code scanné avec succès");
   };
 
@@ -164,7 +164,7 @@ export default function EditClientPage({
               />
               <button
                 type="button"
-                onClick={() => setShowQrScanner(true)}
+                onClick={() => setScanningField("qr_code")}
                 className="rounded-lg bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold px-4 py-3 shadow-2xs cursor-pointer transition"
               >
                 {isAr ? "مسح QR" : "SCAN"}
@@ -277,13 +277,22 @@ export default function EditClientPage({
               <label className="block text-xs font-medium text-zinc-500 mb-1">
                 {isAr ? "رقم الثلاجة" : "N° Frigo"}
               </label>
-              <input
-                type="text"
-                value={form.fridge_number}
-                onChange={(e) => handleChange("fridge_number", e.target.value)}
-                placeholder="UGUR6850"
-                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 uppercase text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
-              />
+              <div className="flex items-stretch gap-2">
+                <input
+                  type="text"
+                  value={form.fridge_number}
+                  onChange={(e) => handleChange("fridge_number", e.target.value)}
+                  placeholder="UGUR6850"
+                  className="flex-1 rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 uppercase text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setScanningField("fridge_number")}
+                  className="w-11 shrink-0 rounded-lg bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold text-[12px] px-2 py-3 shadow-2xs cursor-pointer transition flex items-center justify-center"
+                >
+                  {isAr ? "مسح" : "Scan"}
+                </button>
+              </div>
             </div>
 
             <div>
@@ -317,8 +326,8 @@ export default function EditClientPage({
         </form>
 
         <QrScanner
-          open={showQrScanner}
-          onClose={() => setShowQrScanner(false)}
+          open={scanningField !== null}
+          onClose={() => setScanningField(null)}
           onScan={handleQrScan}
         />
         </div>
@@ -326,3 +335,6 @@ export default function EditClientPage({
     </div>
   );
 }
+
+
+

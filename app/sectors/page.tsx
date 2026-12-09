@@ -435,7 +435,7 @@ export default function SectorsPage() {
                                           ? `${colors.border} ${colors.bg} ${colors.text} ${isEditing ? colors.hover : ''}`
                                           : !isEditing
                                           ? "opacity-50 cursor-not-allowed border-zinc-300 bg-white text-zinc-400"
-                                          : `${colors.border} ${colors.bg} ${colors.text} ${colors.hover}`
+                                          : "border-zinc-300 bg-white text-zinc-500 hover:bg-zinc-50"
                                       }`}
                                       title={isAr ? d.ar : d.fr}
                                     >
@@ -529,11 +529,11 @@ export default function SectorsPage() {
                                  onClick={() => toggleDay(index, d.key)}
                                  disabled={!isEditing}
                                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-                                   active
-                                     ? `${colors.border} ${colors.bg} ${colors.text} ${isEditing ? colors.hover : ''}`
-                                     : !isEditing
-                                     ? "opacity-50 cursor-not-allowed border-zinc-300 bg-white text-zinc-400"
-                                     : `${colors.border} ${colors.bg} ${colors.text} ${colors.hover}`
+active
+                                      ? `${colors.border} ${colors.bg} ${colors.text} ${isEditing ? colors.hover : ''}`
+                                      : !isEditing
+                                      ? "opacity-50 cursor-not-allowed border-zinc-300 bg-white text-zinc-400"
+                                      : "border-zinc-300 bg-white text-zinc-500 hover:bg-zinc-50"
                                  }`}
                                >
                                  {isAr ? d.ar : d.fr}

@@ -129,19 +129,19 @@ test('orderStopsNearestNeighbor orders route stops by shortest hop', () => {
   assert.deepEqual(ordered.map((s) => s.id), ['near', 'mid', 'far'])
 })
 
-test('Route History Map screen is renamed to سجل المسارات, replaces old filters with date input, and uses Google Maps tiles', () => {
+test('Route History Map screen is renamed to سجل الجولات, replaces old filters with date input, and uses Google Maps tiles', () => {
   const mapSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'app/clients/map/page.tsx'),
     'utf8'
   )
   const homeSrc = fs.readFileSync(path.resolve(process.cwd(), 'app/page.tsx'), 'utf8')
 
-  assert.ok(homeSrc.includes('سجل المسارات'), 'Dashboard must label /clients/map as سجل المسارات')
-  assert.equal(resolvePosHeaderMeta('/clients/map', true).title, 'سجل المسارات')
+  assert.ok(homeSrc.includes('سجل الجولات'), 'Dashboard must label /clients/map as سجل الجولات')
+  assert.equal(resolvePosHeaderMeta('/clients/map', true).title, 'سجل الجولات')
   assert.equal(resolvePosHeaderMeta('/clients/map', true).code, 'MAP')
 
-  assert.ok(mapSrc.includes('سجل المسارات'), 'Map page must render سجل المسارات')
-  assert.ok(mapSrc.includes('type="date"'), 'Map page must include date picker')
+  assert.ok(mapSrc.includes('سجل الجولات'), 'Map page must render سجل الجولات')
+  assert.ok(mapSrc.includes('<RecordDateBar'), 'Map page must include the shared Trajets-style date picker')
   assert.ok(!mapSrc.includes('DAY_FILTERS'), 'Old weekday filter bar must be removed')
   assert.ok(!mapSrc.includes('selectedSector'), 'Old sector dropdown filter must be removed')
   assert.ok(mapSrc.includes('google.com/vt/lyrs='), 'Map page must use Google Maps tiles')

@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
+import RecordDateBar from "@/components/common/RecordDateBar";
 import { getCreditSales } from "@/lib/actions/sales";
 import { getAllSyncQueueItems } from "@/lib/offline/db";
 import { useSeller } from "@/lib/context/SellerContext";
@@ -103,6 +104,7 @@ export default function CreditSalesPage() {
   const [loading, setLoading] = useState(true);
   const [viewMode, toggleViewMode] = useViewMode("sales_credit", "cards");
   const todayDate = getTodayLocalDate();
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayLocalDate());
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSale, setSelectedSale] = useState<CreditSale | null>(null);
   const [showSettlementModal, setShowSettlementModal] = useState(false);
@@ -122,7 +124,7 @@ export default function CreditSalesPage() {
     setLoading(true);
     try {
       const [data, offQueue] = await Promise.all([
-        getCreditSales(todayDate, todayDate),
+        getCreditSales(selectedDate, selectedDate),
         getAllSyncQueueItems().catch(() => []),
       ]);
       setCreditSales((data as unknown as CreditSale[]) || []);
@@ -132,7 +134,7 @@ export default function CreditSalesPage() {
     } finally {
       setLoading(false);
     }
-  }, [todayDate, isAr]);
+  }, [selectedDate, isAr]);
 
   useEffect(() => {
     void loadCreditSales();
@@ -184,11 +186,11 @@ export default function CreditSalesPage() {
   const filteredSales = useMemo(
     () =>
       filterTodayUnsettledCreditSales(mergedCreditSales, {
-        todayDate,
+        todayDate: selectedDate,
         settlements,
         searchQuery,
       }),
-    [mergedCreditSales, todayDate, settlements, searchQuery]
+    [mergedCreditSales, selectedDate, settlements, searchQuery]
   );
 
   const totalCreditAmount = useMemo(
@@ -400,6 +402,8 @@ export default function CreditSalesPage() {
       />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3">
+          <RecordDateBar value={selectedDate} onChange={setSelectedDate} />
+
           {/* Summary KPI Card */}
           <div className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-xs flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -426,7 +430,13 @@ export default function CreditSalesPage() {
               <Calendar className="w-4 h-4 text-purple-700 shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-purple-950 truncate">
-                  {isAr ? `فواتير الكريدي لليوم (${todayDate})` : `Factures crédit du jour (${todayDate})`}
+                  {isAr
+                    ? selectedDate === todayDate
+                      ? `فواتير الكريدي لليوم (${selectedDate})`
+                      : `فواتير الكريدي ليوم ${selectedDate}`
+                    : selectedDate === todayDate
+                    ? `Factures crédit du jour (${selectedDate})`
+                    : `Factures crédit du ${selectedDate}`}
                 </p>
                 <p className="text-[10px] text-purple-700/90 leading-snug">
                   {isAr

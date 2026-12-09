@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
+import { RecordDateRangeBar } from "@/components/common/RecordDateBar";
 import { toast } from "sonner";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -82,21 +83,12 @@ export default function CaisseMovementsPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="h-8 flex-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 text-xs font-mono"
-              />
-              <span className="text-xs text-zinc-400">→</span>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="h-8 flex-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 text-xs font-mono"
-              />
-            </div>
+            <RecordDateRangeBar
+              startDate={startDate}
+              endDate={endDate}
+              onStartDateChange={setStartDate}
+              onEndDateChange={setEndDate}
+            />
 
             {loadingMovements ? (
               <p className="py-6 text-center text-xs text-zinc-400">

@@ -41,7 +41,7 @@ export default function NewClientPage() {
   const [sectors, setSectors] = useState<Sector[]>([]);
   const [clientTypes, setClientTypes] = useState<PosClientTypeItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showQrScanner, setShowQrScanner] = useState(false);
+  const [scanningField, setScanningField] = useState<'qr_code' | 'fridge_number' | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const [form, setForm] = useState({
@@ -204,8 +204,10 @@ export default function NewClientPage() {
   };
 
   const handleQrScan = (text: string) => {
-    handleChange("qr_code", text);
-    setShowQrScanner(false);
+    if (scanningField) {
+      handleChange(scanningField, text);
+    }
+    setScanningField(null);
   };
 
   return (
@@ -260,7 +262,7 @@ export default function NewClientPage() {
               />
               <button
                 type="button"
-                onClick={() => setShowQrScanner(true)}
+                onClick={() => setScanningField("qr_code")}
                 className="rounded-[10px] bg-[#2a9df4] hover:bg-[#1e88e5] text-white font-semibold text-[15px] px-5 py-3 shadow-2xs cursor-pointer transition active:scale-95"
               >
                 {isAr ? "مسح QR" : "Scan"}
@@ -416,13 +418,22 @@ export default function NewClientPage() {
                 placeholder={isAr ? "التعريف الضريبي الموحد (ICE)" : "ICE"}
                 className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
               />
-              <input
-                type="text"
-                value={form.fridge_number}
-                onChange={(e) => handleChange("fridge_number", e.target.value)}
-                placeholder={isAr ? "رقم الثلاجة" : "N° Frigo"}
-                className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] uppercase text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
-              />
+              <div className="flex items-stretch gap-2">
+                <input
+                  type="text"
+                  value={form.fridge_number}
+                  onChange={(e) => handleChange("fridge_number", e.target.value)}
+                  placeholder={isAr ? "رقم الثلاجة" : "N° Frigo"}
+                  className="flex-1 rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] uppercase text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setScanningField("fridge_number")}
+                  className="w-11 shrink-0 rounded-[10px] bg-[#2a9df4] hover:bg-[#1e88e5] text-white font-semibold text-[12px] px-2 py-3 shadow-2xs cursor-pointer transition active:scale-95 flex items-center justify-center"
+                >
+                  {isAr ? "مسح" : "Scan"}
+                </button>
+              </div>
             </div>
 
             {/* Row 9: Email */}
@@ -457,8 +468,8 @@ export default function NewClientPage() {
       </div>
 
       <QrScanner
-        open={showQrScanner}
-        onClose={() => setShowQrScanner(false)}
+        open={scanningField !== null}
+        onClose={() => setScanningField(null)}
         onScan={handleQrScan}
       />
     </div>

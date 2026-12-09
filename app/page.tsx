@@ -126,19 +126,6 @@ const sections: SectionDef[] = [
   { key: "closing", titleAr: "إغلاق اليومية", titleFr: "Clôture Journalière", icon: BarChart3, headerClass: "bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white" },
 ];
 
-const variantStyles: Record<MenuItem["variant"], string> = {
-  grayTop: "bg-gradient-to-br from-slate-600 to-slate-700 text-white border border-slate-500/40 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  grayDelivery: "bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 text-white border border-slate-600/40 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  orangeSales: "bg-gradient-to-br from-[#f27a00] to-[#d96200] text-white border border-orange-300/30 shadow-md hover:brightness-105 active:scale-[0.98]",
-  silverReturns: "bg-gradient-to-br from-white to-slate-100 dark:from-slate-800 dark:to-slate-900 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98]",
-  tealStock: "bg-gradient-to-br from-[#0f8a8a] to-[#0a6b6b] text-white border border-teal-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  darkRedExchange: "bg-gradient-to-r from-[#b01607] via-[#961105] to-[#b01607] text-white border border-red-400/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  skyBlueClient: "bg-gradient-to-br from-[#0066cc] to-[#004c99] text-white border border-sky-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  brightOrangeTransfer: "bg-gradient-to-br from-[#ea580c] to-[#c2410c] text-white border border-orange-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  salmonExpenses: "bg-gradient-to-br from-[#e11d48] to-[#be123c] text-white border border-rose-300/30 shadow-sm hover:brightness-105 active:scale-[0.98]",
-  lightGrayLoading: "bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white border border-emerald-400/30 shadow-md hover:brightness-105 active:scale-[0.98]",
-};
-
 export default function DashboardPage() {
   const { isAuthenticated, seller, agency } = useSeller();
   const { language, t } = useLanguage();
@@ -179,7 +166,7 @@ export default function DashboardPage() {
             <section key={sec.key} className="rounded-2xl border border-zinc-200 dark:border-zinc-800/60 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden">
               <div
                 onClick={() => toggleSection(sec.key)}
-                className={`px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800/60 ${sec.headerClass} cursor-pointer select-none`}
+                className={`min-h-12 px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800/60 ${sec.headerClass} cursor-pointer select-none`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <sec.icon className="w-5 h-5 shrink-0" />
@@ -191,9 +178,8 @@ export default function DashboardPage() {
                 />
               </div>
               {isOpen && (
-                <div className="grid grid-cols-2 gap-1.5 p-2 animate-in fade-in zoom-in-95 duration-150">
+                <div className="grid grid-cols-1 gap-2 p-2 animate-in fade-in zoom-in-95 duration-150">
                   {items.map((item) => {
-                    const colSpan = item.colSpan === 2 ? "col-span-2" : "";
                     const label = item.labelKey ? t(item.labelKey) : isAr ? item.arLabel : item.frLabel;
                     const Icon = item.icon;
                     return (
@@ -201,10 +187,10 @@ export default function DashboardPage() {
                         key={item.labelKey ?? item.href}
                         href={item.href}
                         prefetch={true}
-                        className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 font-bold text-sm leading-snug text-center transition-all duration-100 select-none ${colSpan} ${variantStyles[item.variant]}`}
+                        className={`flex h-12 w-full items-center justify-center gap-2 rounded-xl px-3 font-bold text-sm leading-none text-center transition-all duration-100 select-none shadow-sm border border-white/20 hover:brightness-110 active:scale-[0.98] ${sec.headerClass}`}
                       >
                         <Icon className="h-4 w-4 shrink-0 opacity-95" />
-                        <span className="truncate">{label}</span>
+                        <span className="min-w-0 truncate">{label}</span>
                       </Link>
                     );
                   })}

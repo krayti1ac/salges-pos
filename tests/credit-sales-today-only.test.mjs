@@ -138,13 +138,14 @@ test('local settlement hides invoice immediately once fully settled without doub
   )
 })
 
-test('/sales/credit page locks to today, hides settled invoices, and links to /sales/history', () => {
+test('/sales/credit page shows the shared record date bar, hides settled invoices, and links to /sales/history', () => {
   const src = fs.readFileSync(
     path.resolve(process.cwd(), 'app/sales/credit/page.tsx'),
     'utf8'
   )
-  assert.ok(!src.includes('<DateRangeFilter'), 'credit page must not allow selecting non-today dates')
-  assert.ok(src.includes('filterTodayUnsettledCreditSales'), 'credit page must filter today unsettled credit sales')
+  assert.ok(src.includes('<RecordDateBar'), 'credit page must show the shared record date bar (Journal des Trajets style)')
+  assert.ok(src.includes('selectedDate'), 'credit page must filter by the selected date')
+  assert.ok(src.includes('filterTodayUnsettledCreditSales'), 'credit page must filter unsettled credit sales')
   assert.ok(src.includes('sale_id:'), 'credit page must pass sale_id to /api/payments')
   assert.ok(src.includes('invoice_number:'), 'credit page must pass invoice_number to /api/payments')
   assert.ok(src.includes('href="/sales/history"'), 'credit page must link to /sales/history')
@@ -255,15 +256,16 @@ test('filterTodaySettledSalesHistory keeps only today cash, cheque, and fully se
   )
 })
 
-test('/sales/history page locks to today and uses filterTodaySettledSalesHistory', () => {
+test('/sales/history page shows the shared record date bar and uses filterTodaySettledSalesHistory', () => {
   const src = fs.readFileSync(
     path.resolve(process.cwd(), 'app/sales/history/page.tsx'),
     'utf8'
   )
-  assert.ok(!src.includes('<DateRangeFilter'), 'sales history page must lock to today only')
+  assert.ok(src.includes('<RecordDateBar'), 'sales history page must show the shared record date bar (Journal des Trajets style)')
+  assert.ok(src.includes('selectedDate'), 'sales history page must filter by the selected date')
   assert.ok(
     src.includes('filterTodaySettledSalesHistory'),
-    'sales history page must filter to today cash, cheque, and settled credit invoices'
+    'sales history page must filter cash, cheque, and settled credit invoices for the selected date'
   )
   assert.ok(src.includes('href="/sales/credit"'), 'sales history page must link to /sales/credit')
 })

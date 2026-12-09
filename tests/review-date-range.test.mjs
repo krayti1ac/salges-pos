@@ -44,3 +44,27 @@ test('All POS review pages default date range to today and filter by date range'
     assert.ok(src.includes('isDateInRange('), `Expected ${rel} to filter records with isDateInRange`)
   }
 })
+
+test('All phone record screens show the shared Trajets-style record date bar', () => {
+  const recordPages = [
+    'app/clients/map/page.tsx',
+    'app/sales/history/page.tsx',
+    'app/sales/credit/page.tsx',
+    'app/sales/by-product/page.tsx',
+    'app/returns/history/page.tsx',
+    'app/exchanges/history/page.tsx',
+    'app/orders/history/page.tsx',
+    'app/expenses/history/page.tsx',
+    'app/caisse/movements/page.tsx',
+    'app/transfers/page.tsx',
+    'app/summary/page.tsx',
+  ]
+
+  for (const rel of recordPages) {
+    const src = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8')
+    assert.ok(
+      src.includes('RecordDateBar') || src.includes('RecordDateRangeBar'),
+      `Expected ${rel} to show the shared record date bar like Journal des Trajets`
+    )
+  }
+})

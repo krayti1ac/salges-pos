@@ -7,8 +7,14 @@ always_on: true
 
 عند التعامل مع أي استنساخ أو تكييف لشاشات، تقارير، استعلامات SQL، أو كود VBA من MS Access، يجب الالتزام التام بالقواعد التالية:
 
+<<<<<<< HEAD
 ## 1. التكييف العصري (Next.js Achats Standard)
 - **لا تطابق المظهر الكلاسيكي لـ Access:** لا تنقل التصميم الرمادي القديم؛ بل صمم واجهات Next.js عصرية مطابقة لأسلوب موديول المشتريات `components/achats/` (مثل `F32RendusAgenceView` و `F32RecapManquantsModal`).
+=======
+## 1. التكييف العصري والقالب الموحد (Unified Dual-Mode Template)
+- **لا تطابق المظهر الكلاسيكي لـ Access:** لا تنقل التصميم الرمادي القديم؛ بل صمم واجهات Next.js عصرية مطابقة لأسلوب موديول المشتريات `components/achats/` (مثل `F32RendusAgenceView` و `F32RecapManquantsModal`).
+- **القالب الموحد للوضعين (`SalgesScreenTemplate`):** تُعرض كل الشاشات في `SALGES_Desktop` ضمن القالب الموحد `components/admin/SalgesScreenTemplate.tsx` وملف `lib/salges-ui-template.ts` (الداعم لكل من **النمط المكتبي الكلاسيكي** `.ms-access-classic-shell` و**الواجهة العصرية الحديثة** `.ms-access-modern-shell` عبر `useSalgesWorkspaceMode()`). يُمنع إنشاء أشرطة نوافذ خارجية مكررة (`_ □ ✕` — استخدم `data-legacy-window-bar="true"` عند دمج مكونات قديمة) أو أحجام نوافذ ضيقة ثابتة (`w-[860px]` / `max-w-lg`).
+>>>>>>> 113620d (chore: add morning stock confirmation column and fix client update)
 - استخدم Tailwind CSS، والبطاقات الحديثة (Cards)، والمودالات التفاعلية (Dialogs/Modals)، والتبويبات السلسة بدلاً من نوافذ ورسائل Access القديمة.
 
 ## 2. فصل منطق الأعمال (The Engine Pattern)

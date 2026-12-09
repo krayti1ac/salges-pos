@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
-import DateRangeFilter from "@/components/common/DateRangeFilter";
+import { RecordDateRangeBar } from "@/components/common/RecordDateBar";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getPreOrders } from "@/lib/actions/operations";
 import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
@@ -102,7 +102,7 @@ export default function OrdersHistoryPage() {
       <main className="flex-1 p-4">
         <div className="mx-auto max-w-lg space-y-3">
 
-          <DateRangeFilter
+          <RecordDateRangeBar
             startDate={startDate}
             endDate={endDate}
             onStartDateChange={setStartDate}

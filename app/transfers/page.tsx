@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer } from "lucide-react";
 import PdaHeader, { POS_HEADER_PILL_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
+import RecordDateBar from "@/components/common/RecordDateBar";
+import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { useSeller } from "@/lib/context/SellerContext";
 import { getTransfers } from "@/lib/actions/operations";
@@ -21,6 +23,7 @@ export default function TransfersPage() {
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, toggleViewMode] = useViewMode("transfers", "cards");
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayLocalDate());
 
   async function loadTransfers() {
     setLoading(true);
@@ -47,6 +50,11 @@ export default function TransfersPage() {
   useEffect(() => {
     loadTransfers();
   }, []);
+
+  const filteredTransfers = useMemo(
+    () => transfers.filter((tr) => isDateInRange(tr.created_at, selectedDate, selectedDate)),
+    [transfers, selectedDate]
+  );
 
   const formatDate = (dateString: string) => {
     const d = new Date(dateString);
@@ -96,7 +104,7 @@ export default function TransfersPage() {
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
       <PdaHeader
-        subtitle={`${transfers.length} ${isAr ? "عملية تحويل" : "opérations"}`}
+        subtitle={`${filteredTransfers.length} ${isAr ? "عملية تحويل" : "opérations"}`}
         actions={
           <>
             <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
@@ -113,12 +121,13 @@ export default function TransfersPage() {
       />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3">
+          <RecordDateBar value={selectedDate} onChange={setSelectedDate} />
 
           {loading ? (
             <div className="py-12 text-center text-sm text-zinc-500">
               {t("loading")}
             </div>
-          ) : transfers.length === 0 ? (
+          ) : filteredTransfers.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
               {t("noData")}
             </div>
@@ -134,7 +143,7 @@ export default function TransfersPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
-                  {transfers.map((tr) => (
+                  {filteredTransfers.map((tr) => (
                     <tr key={tr.id} className="hover:bg-zinc-50/60">
                       <td className="px-2 py-2 max-w-[150px]">
                         <p className="font-bold text-zinc-900 truncate">{tr.products?.code} {tr.products?.designation}</p>
@@ -165,7 +174,7 @@ export default function TransfersPage() {
             </div>
           ) : (
             <div className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white shadow-xs overflow-hidden">
-              {transfers.map((tr) => (
+              {filteredTransfers.map((tr) => (
                 <div key={tr.id} className="px-4 py-3 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <p className="text-[11px] font-mono text-zinc-400">

@@ -11,12 +11,12 @@ import {
   ShoppingCart,
   X,
   MapPin,
-  Calendar,
   ChevronLeft,
   ChevronRight,
   Route,
 } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
+import RecordDateBar from "@/components/common/RecordDateBar";
 import VisitDelayBadge from "@/components/common/VisitDelayBadge";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -32,7 +32,6 @@ import {
   normalizeSectorKey,
   orderStopsNearestNeighbor,
   resolveWeekdayFromDate,
-  shiftLocalDate,
   type PinColorKey,
   type SectorScheduleLike,
 } from "@/lib/route-history-map";
@@ -731,60 +730,13 @@ export default function RouteHistoryMapPage() {
         {/* Top Date Picker + Weekday/Sector Strip + 4-Color Legend */}
         <div className="shrink-0 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-3 py-2 space-y-2 shadow-2xs">
           {/* Date Picker Bar */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedDate((prev) => shiftLocalDate(prev, -1));
-                setSelectedClientId(null);
-              }}
-              className="h-8 w-8 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 cursor-pointer shrink-0"
-              title={isAr ? "اليوم السابق" : "Jour précédent"}
-            >
-              {isAr ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </button>
-
-            <div className="flex-1 flex items-center gap-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-2.5 h-8">
-              <Calendar className="h-4 w-4 text-[#1a73e8] shrink-0" />
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => {
-                  if (e.target.value) {
-                    setSelectedDate(e.target.value);
-                    setSelectedClientId(null);
-                  }
-                }}
-                aria-label={isAr ? "تحديد التاريخ" : "Choisir une date"}
-                className="w-full bg-transparent text-xs font-extrabold text-zinc-800 dark:text-zinc-100 outline-none"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedDate((prev) => shiftLocalDate(prev, 1));
-                setSelectedClientId(null);
-              }}
-              className="h-8 w-8 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 cursor-pointer shrink-0"
-              title={isAr ? "اليوم التالي" : "Jour suivant"}
-            >
-              {isAr ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-            </button>
-
-            {selectedDate !== todayDate && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedDate(todayDate);
-                  setSelectedClientId(null);
-                }}
-                className="h-8 px-2.5 rounded-xl bg-[#1a73e8] text-white text-[11px] font-bold shrink-0 cursor-pointer"
-              >
-                {isAr ? "اليوم" : "Auj."}
-              </button>
-            )}
-          </div>
+          <RecordDateBar
+            value={selectedDate}
+            onChange={(value) => {
+              setSelectedDate(value);
+              setSelectedClientId(null);
+            }}
+          />
 
           {/* Weekday & Scheduled Sectors Strip + Google Multi-stop Route CTA */}
           <div className="flex items-center justify-between gap-2 text-[11px]">

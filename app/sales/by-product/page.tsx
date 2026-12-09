@@ -9,7 +9,7 @@ import { getSalesHistory } from "@/lib/actions/sales";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { formatAmount } from "@/lib/utils";
-import DateRangeFilter from "@/components/common/DateRangeFilter";
+import { RecordDateRangeBar } from "@/components/common/RecordDateBar";
 import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
 
 interface SaleItem {
@@ -102,7 +102,7 @@ export default function SalesByProductPage() {
       />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3">
-          <DateRangeFilter startDate={startDate} endDate={endDate} onStartDateChange={setStartDate} onEndDateChange={setEndDate} />
+          <RecordDateRangeBar startDate={startDate} endDate={endDate} onStartDateChange={setStartDate} onEndDateChange={setEndDate} />
           <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2">
             <Search className="w-4 h-4 text-zinc-400 shrink-0" />
             <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={isAr ? "بحث..." : "Rechercher..."} className="w-full text-xs bg-transparent outline-none" />

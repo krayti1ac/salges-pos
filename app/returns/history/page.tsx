@@ -7,7 +7,7 @@ import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHea
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
-import DateRangeFilter from "@/components/common/DateRangeFilter";
+import { RecordDateRangeBar } from "@/components/common/RecordDateBar";
 import { getReturns } from "@/lib/actions/operations";
 import { getTodayLocalDate, isDateInRange } from "@/lib/date-range";
 import { Button } from "@/components/ui/button";
@@ -113,7 +113,7 @@ export default function ReturnsHistoryPage() {
 
       <main className="flex-1 overflow-auto p-4">
         <div className="mx-auto max-w-lg space-y-3">
-          <DateRangeFilter
+          <RecordDateRangeBar
             startDate={startDate}
             endDate={endDate}
             onStartDateChange={setStartDate}

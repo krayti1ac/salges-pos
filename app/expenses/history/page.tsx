@@ -18,7 +18,7 @@ import { useLanguage } from "@/lib/context/LanguageContext";
 import { getExpenses } from "@/lib/actions/operations";
 import { formatAmount } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { RecordDateRangeBar } from "@/components/common/RecordDateBar";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 import { getTodayLocalDate } from "@/lib/date-range";
 
@@ -252,26 +252,12 @@ export default function ExpensesHistoryPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-zinc-600">{isAr ? "من تاريخ" : "Du"}</label>
-                <Input
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  className="w-full text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-zinc-600">{isAr ? "إلى تاريخ" : "Au"}</label>
-                <Input
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  className="w-full text-xs"
-                />
-              </div>
-            </div>
+            <RecordDateRangeBar
+              startDate={dateFrom}
+              endDate={dateTo}
+              onStartDateChange={setDateFrom}
+              onEndDateChange={setDateTo}
+            />
 
             <div className="space-y-1">
               <label className="block text-[11px] font-bold text-zinc-600">

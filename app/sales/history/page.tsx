@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
+import RecordDateBar from "@/components/common/RecordDateBar";
 import { cancelPosSale, getSalesHistory } from "@/lib/actions/sales";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
@@ -95,6 +96,7 @@ export default function SalesHistoryPage() {
   const [settlements, setSettlements] = useState<CreditSettlementLike[]>([]);
   const [loading, setLoading] = useState(true);
   const todayDate = getTodayLocalDate();
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayLocalDate());
   const [searchQuery, setSearchQuery] = useState("");
   const [paymentFilter, setPaymentFilter] = useState<"ALL" | "ESPECE" | "CREDIT" | "CHEQ/EFF">("ALL");
   const [selectedSale, setSelectedSale] = useState<HistorySale | null>(null);
@@ -128,7 +130,7 @@ export default function SalesHistoryPage() {
     setLoading(true);
     try {
       const [data, offQueue] = await Promise.all([
-        getSalesHistory(todayDate, todayDate).catch(() => []),
+        getSalesHistory(selectedDate, selectedDate).catch(() => []),
         getAllSyncQueueItems().catch(() => []),
       ]);
       setRemoteSales((data as unknown as HistorySale[]) || []);
@@ -138,7 +140,7 @@ export default function SalesHistoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [todayDate]);
+  }, [selectedDate]);
 
   useEffect(() => {
     void loadSales();
@@ -200,12 +202,12 @@ export default function SalesHistoryPage() {
   const filteredSales = useMemo(
     () =>
       filterTodaySettledSalesHistory(allSales, {
-        todayDate,
+        todayDate: selectedDate,
         settlements,
         paymentFilter,
         searchQuery,
       }),
-    [allSales, todayDate, settlements, paymentFilter, searchQuery]
+    [allSales, selectedDate, settlements, paymentFilter, searchQuery]
   );
 
   const activeTotalDH = useMemo(
@@ -406,6 +408,8 @@ export default function SalesHistoryPage() {
       />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3">
+          <RecordDateBar value={selectedDate} onChange={setSelectedDate} />
+
           {/* Summary KPI Card */}
           <div className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-xs flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -426,13 +430,19 @@ export default function SalesHistoryPage() {
             </div>
           </div>
 
-          {/* Today-only indicator (Cash, Cheque, and Settled Credit) */}
+          {/* Selected-date indicator (Cash, Cheque, and Settled Credit) */}
           <div className="rounded-2xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Calendar className="w-4 h-4 text-sky-700 shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-sky-950 truncate">
-                  {isAr ? `فواتير اليوم (${todayDate})` : `Factures du jour (${todayDate})`}
+                  {isAr
+                    ? selectedDate === todayDate
+                      ? `فواتير اليوم (${selectedDate})`
+                      : `فواتير يوم ${selectedDate}`
+                    : selectedDate === todayDate
+                    ? `Factures du jour (${selectedDate})`
+                    : `Factures du ${selectedDate}`}
                 </p>
                 <p className="text-[10px] text-sky-800/90 leading-snug">
                   {isAr
