@@ -1,4 +1,4 @@
-'use server'
+﻿'use server'
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
@@ -226,10 +226,10 @@ const FALLBACK_CLIENTS: Client[] = [
     name: 'khalid Talhaoui',
     phone: '0667861734',
     ice: null,
-    address: 'imad talhaoui possède un grand frigo',
+    address: 'imad talhaoui possÃ¨de un grand frigo',
     balance: 0,
     prix_type: 'detail',
-    notes: 'imad talhaoui possède un grand frigo',
+    notes: 'imad talhaoui possÃ¨de un grand frigo',
     is_active: true,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -254,7 +254,7 @@ const FALLBACK_CLIENTS: Client[] = [
     address: 'Mdf_dmd',
     balance: 0,
     prix_type: 'detail',
-    notes: 'Non visité depuis 14 jours - Mdf_dmd',
+    notes: 'Non visitÃ© depuis 14 jours - Mdf_dmd',
     is_active: true,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -276,10 +276,10 @@ const FALLBACK_CLIENTS: Client[] = [
     name: '@ ABDELLAH ODIBI',
     phone: '0536362609',
     ice: null,
-    address: "N'achète pas Salim",
+    address: "N'achÃ¨te pas Salim",
     balance: 0,
     prix_type: 'detail',
-    notes: "N'achète pas Salim",
+    notes: "N'achÃ¨te pas Salim",
     is_active: true,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -300,10 +300,10 @@ const FALLBACK_CLIENTS: Client[] = [
     name: '@ KARIM HAMDOUN',
     phone: '0605012571',
     ice: null,
-    address: 'GPS erroné',
+    address: 'GPS erronÃ©',
     balance: 0,
     prix_type: 'detail',
-    notes: 'GPS erroné',
+    notes: 'GPS erronÃ©',
     is_active: true,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -324,10 +324,10 @@ const FALLBACK_CLIENTS: Client[] = [
     name: '@ Mohamed lamiri',
     phone: '0000',
     ice: null,
-    address: 'Veuillez changer le numéro de téléphone',
+    address: 'Veuillez changer le numÃ©ro de tÃ©lÃ©phone',
     balance: 0,
     prix_type: 'detail',
-    notes: 'Non visité depuis 8 jours',
+    notes: 'Non visitÃ© depuis 8 jours',
     is_active: true,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -361,7 +361,8 @@ const FALLBACK_CLIENTS: Client[] = [
     agency_id: '11111111-0000-0000-0000-000000000105',
     sector_id: 'sec-1',
     code: '111',
-    name: '*** ABD EL RAZAK aznoun /EVR12001600701',
+    name: '*** ABD EL RAZAK aznoun',
+    fridge_number: 'EVR12001600701',
     phone: '0622854615',
     ice: null,
     address: '111',
@@ -382,7 +383,8 @@ const FALLBACK_CLIENTS: Client[] = [
     agency_id: '11111111-0000-0000-0000-000000000105',
     sector_id: null,
     code: '3612',
-    name: 'BRAHIM BAKKAR /EVR06501600653',
+    name: 'BRAHIM BAKKAR',
+    fridge_number: 'EVR06501600653',
     phone: null,
     ice: null,
     address: null,
@@ -401,7 +403,7 @@ const FALLBACK_CLIENTS: Client[] = [
     name: 'MOHAMED LWADAFI',
     phone: '0666800632',
     ice: null,
-    address: "N'achète pas de fromage",
+    address: "N'achÃ¨te pas de fromage",
     balance: 0,
     prix_type: 'detail',
     notes: null,
@@ -419,7 +421,8 @@ const FALLBACK_CLIENTS: Client[] = [
     agency_id: '11111111-0000-0000-0000-000000000105',
     sector_id: 'sec-3',
     code: '5020',
-    name: 'DRISS BEN LAMKADEM (bsn)/EVR06501600627',
+    name: 'DRISS BEN LAMKADEM (bsn)',
+    fridge_number: 'EVR06501600627',
     phone: '0670 00 10 76',
     ice: null,
     address: 'Frigo Danone JBAL WIKSAN',
@@ -610,15 +613,25 @@ function mapRawClientToPosClient(raw: any, agencyId: string): Client {
     raw.active === false ||
     raw.is_active === false
 
+  let rawFridge = raw.fridge_number || null
+  let rawName = String(raw.nom || raw.name || '')
+  if (!rawFridge) {
+    const fridgeMatch = rawName.match(/(evr|ugur)[A-Za-z0-9]+/)
+    if (fridgeMatch) {
+      rawFridge = fridgeMatch[0]
+      rawName = rawName.replace(new RegExp(`[\\s\\/]*${fridgeMatch[0]}[\\s\\/]*`, 'g'), '').trim()
+    }
+  }
+
   return {
     id: String(raw.id),
     agency_id: agencyId || String(raw.agence || raw.vendeur || ''),
     sector_id: raw.secteur || null,
     code: String(raw.code || raw.id),
-    name: String(raw.nom || raw.name || ''),
+    name: String(rawName),
     phone: raw.tel || raw.phone || null,
     ice: raw.ice || null,
-    fridge_number: raw.fridge_number || null,
+    fridge_number: rawFridge || null,
     address: raw.adresse || raw.address || null,
     balance: typeof raw.soldeActuel === 'number' ? raw.soldeActuel : Number(raw.balance || 0),
     prix_type: cleanPrixType,
@@ -1147,8 +1160,8 @@ export async function updateClient(input: {
 }
 
 /**
- * تسجيل زيارة ميدانية لزبون (بيع أو بدون بيع)
- * وتحديث تاريخ الزيارة الفوري ليظهر باللون الأخضر
+ * ØªØ³Ø¬ÙŠÙ„ Ø²ÙŠØ§Ø±Ø© Ù…ÙŠØ¯Ø§Ù†ÙŠØ© Ù„Ø²Ø¨ÙˆÙ† (Ø¨ÙŠØ¹ Ø£Ùˆ Ø¨Ø¯ÙˆÙ† Ø¨ÙŠØ¹)
+ * ÙˆØªØ­Ø¯ÙŠØ« ØªØ§Ø±ÙŠØ® Ø§Ù„Ø²ÙŠØ§Ø±Ø© Ø§Ù„ÙÙˆØ±ÙŠ Ù„ÙŠØ¸Ù‡Ø± Ø¨Ø§Ù„Ù„ÙˆÙ† Ø§Ù„Ø£Ø®Ø¶Ø±
  */
 export async function recordClientVisit(input: {
   clientId: string
@@ -1162,7 +1175,7 @@ export async function recordClientVisit(input: {
 }) {
   const nowIso = new Date().toISOString()
 
-  // 1. تحديث الذاكرة المحلية أولاً
+  // 1. ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø°Ø§ÙƒØ±Ø© Ø§Ù„Ù…Ø­Ù„ÙŠØ© Ø£ÙˆÙ„Ø§Ù‹
   const target = FALLBACK_CLIENTS.find((c) => c.id === input.clientId || c.code === input.clientId)
   if (target) {
     target.last_visit_at = nowIso
@@ -1185,7 +1198,7 @@ export async function recordClientVisit(input: {
     }
   }
 
-  // 2. تحديث الملفات المشتركة (سحابياً ومحلياً)
+  // 2. ØªØ­Ø¯ÙŠØ« Ø§Ù„Ù…Ù„ÙØ§Øª Ø§Ù„Ù…Ø´ØªØ±ÙƒØ© (Ø³Ø­Ø§Ø¨ÙŠØ§Ù‹ ÙˆÙ…Ø­Ù„ÙŠØ§Ù‹)
   try {
     await mutateSharedClients((list) => {
       const idx = list.findIndex(
@@ -1345,8 +1358,8 @@ export async function updateClientVisitSchedule(input: {
 }
 
 /**
- * Mise à jour explicite du statut du magasin client (ACTIF vs FERME / محل مغلق نهائياً)
- * المزامنة الفورية مع ملفات Desktop و Supabase
+ * Mise Ã  jour explicite du statut du magasin client (ACTIF vs FERME / Ù…Ø­Ù„ Ù…ØºÙ„Ù‚ Ù†Ù‡Ø§Ø¦ÙŠØ§Ù‹)
+ * Ø§Ù„Ù…Ø²Ø§Ù…Ù†Ø© Ø§Ù„ÙÙˆØ±ÙŠØ© Ù…Ø¹ Ù…Ù„ÙØ§Øª Desktop Ùˆ Supabase
  */
 export async function updateClientShopStatus(input: {
   clientId: string
@@ -1361,7 +1374,7 @@ export async function updateClientShopStatus(input: {
   if (target) {
     target.shop_status = input.shopStatus
     target.is_active = !isClosed
-    target.closed_reason = isClosed ? (input.reason || 'Magasin fermé définitivement') : null
+    target.closed_reason = isClosed ? (input.reason || 'Magasin fermÃ© dÃ©finitivement') : null
     target.closed_at = isClosed ? dateFr : null
     target.updated_at = nowIso
   }
@@ -1378,8 +1391,8 @@ export async function updateClientShopStatus(input: {
           shop_status: input.shopStatus,
           active: !isClosed,
           is_active: !isClosed,
-          motifFermeture: isClosed ? (input.reason || 'Magasin fermé définitivement') : '',
-          closed_reason: isClosed ? (input.reason || 'Magasin fermé définitivement') : null,
+          motifFermeture: isClosed ? (input.reason || 'Magasin fermÃ© dÃ©finitivement') : '',
+          closed_reason: isClosed ? (input.reason || 'Magasin fermÃ© dÃ©finitivement') : null,
           dateFermeture: isClosed ? dateFr : '',
           closed_at: isClosed ? nowIso : null,
           updated_at: nowIso,
@@ -1396,7 +1409,7 @@ export async function updateClientShopStatus(input: {
       name: target?.name || null,
       is_active: !isClosed,
       shop_status: input.shopStatus,
-      closed_reason: isClosed ? (input.reason || 'Magasin fermé définitivement') : null,
+      closed_reason: isClosed ? (input.reason || 'Magasin fermÃ© dÃ©finitivement') : null,
       closed_at: isClosed ? nowIso : null,
     })
   } catch (err) {
@@ -2204,7 +2217,7 @@ function normalizeScannedClientCode(raw: string): string[] {
 
 /**
  * Finds a client in the WHOLE client database by scanned QR / barcode,
- * regardless of the seller ↔ client affectation configured on the desktop app.
+ * regardless of the seller â†” client affectation configured on the desktop app.
  */
 export async function findClientByScanCode(scanned: string): Promise<Client | null> {
   const tokens = normalizeScannedClientCode(scanned)
@@ -2320,3 +2333,4 @@ export async function getNearbyClients(input: {
     return []
   }
 }
+

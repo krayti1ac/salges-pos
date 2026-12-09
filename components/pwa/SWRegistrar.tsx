@@ -59,13 +59,15 @@ export default function SWRegistrar() {
           const next = reg.installing
           if (!next) return
           next.addEventListener("statechange", () => {
-            if (next.state === "installed") {
+            if (next.state === "installed" && navigator.serviceWorker.controller) {
               activateWaiting()
             }
           })
         })
-        activateWaiting()
-        navigator.serviceWorker.addEventListener("controllerchange", reloadOnController)
+        if (navigator.serviceWorker.controller) {
+          activateWaiting()
+          navigator.serviceWorker.addEventListener("controllerchange", reloadOnController)
+        }
       }).catch(() => {})
       void checkServerVersionAndSW()
     })

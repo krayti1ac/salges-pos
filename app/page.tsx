@@ -84,6 +84,7 @@ const menuItems: MenuItem[] = [
 
   // Section: التبديلات والتوالف
   { labelKey: "change", href: "/exchanges", icon: RefreshCw, variant: "darkRedExchange", section: "exchange", colSpan: 2 },
+  { arLabel: "سجل الشونج", frLabel: "Historique Échanges", href: "/exchanges/history", icon: History, variant: "darkRedExchange", section: "exchange" },
 
   // Section: تحضير الشحن المقبل (Chargement)
   { arLabel: "تحضير الشحن المقبل (طلب شحن)", frLabel: "Demande Chargement Prochain", href: "/chargement", icon: Truck, variant: "skyBlueClient", section: "chargement" },
