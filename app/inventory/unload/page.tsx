@@ -75,7 +75,7 @@ export default function InventoryUnloadPage() {
           setPhysicalCounts(initial);
         }
       })
-      .catch(() => toast.error(isAr ? "فشل تحميل الستوك للتفريغ" : "Échec du chargement du stock pour déchargement"))
+      .catch(() => toast.error(isAr ? "??? ????? ?????? ???????" : "�chec du chargement du stock pour d�chargement"))
       .finally(() => setLoading(false));
   }, [seller?.id, isAr]);
 
@@ -94,7 +94,7 @@ export default function InventoryUnloadPage() {
     [items]
   );
 
-  // Physical Count & Discrepancy (Écart Stock) Calculations
+  // Physical Count & Discrepancy (�cart Stock) Calculations
   const reconciliation = useMemo(() => {
     const rows = items.map((it) => {
       const theo = it.stock;
@@ -132,8 +132,8 @@ export default function InventoryUnloadPage() {
     setCountValidated(false);
     toast.success(
       isAr
-        ? "تمت مطابقة جميع الأصناف مع الستوك النظري (100% مطابق)"
-        : "Tous les articles alignés sur le stock théorique"
+        ? "??? ?????? ???? ??????? ?? ?????? ?????? (100% ?????)"
+        : "Tous les articles align�s sur le stock th�orique"
     );
   };
 
@@ -170,24 +170,24 @@ export default function InventoryUnloadPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: `⚠️ Écart Déchargement Camion — ${seller?.full_name || seller?.seller_code}`,
+            title: `?? �cart D�chargement Camion � ${seller?.full_name || seller?.seller_code}`,
             type: "ECART_STOCK_CAMION",
             severity: "warning",
             agency: agency?.name || agency?.code || "-",
             user: seller?.full_name || seller?.seller_code || "-",
-            message: `Stock Théorique: ${totalValue.toFixed(2)} DH\nStock Physique: ${reconciliation.physicalValue.toFixed(2)} DH\nÉcart Stock: ${reconciliation.ecartValueDH.toFixed(2)} DH (${reconciliation.itemsWithEcart} réf.)`,
+            message: `Stock Th�orique: ${totalValue.toFixed(2)} DH\nStock Physique: ${reconciliation.physicalValue.toFixed(2)} DH\n�cart Stock: ${reconciliation.ecartValueDH.toFixed(2)} DH (${reconciliation.itemsWithEcart} r�f.)`,
           }),
         }).catch(() => {});
       }
 
       toast.success(
         isAr
-          ? "تم اعتماد الجرد الفعلي لتفريغ الشاحنة وحفظه في إغلاق اليومية ✓"
-          : "Inventaire physique de déchargement validé ✓"
+          ? "?? ?????? ????? ?????? ?????? ??????? ????? ?? ????? ??????? ?"
+          : "Inventaire physique de d�chargement valid� ?"
       );
       setShowPrintModal(true);
     } catch {
-      toast.error(isAr ? "تعذر حفظ الجرد" : "Erreur de sauvegarde");
+      toast.error(isAr ? "???? ??? ?????" : "Erreur de sauvegarde");
     }
   };
 
@@ -213,7 +213,7 @@ export default function InventoryUnloadPage() {
         code: r.item.product.code,
         designation:
           r.ecartQty !== 0
-            ? `${r.item.product.designation} (Écart:${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty})`
+            ? `${r.item.product.designation} (�cart:${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty})`
             : r.item.product.designation,
         quantity: r.phys,
         unitPrice: r.item.product.pu,
@@ -229,16 +229,16 @@ export default function InventoryUnloadPage() {
       sellerName: seller?.full_name || "",
       date: dateStr,
       time: timeStr,
-      footer: isAr ? "توقيع البائع وأمين المستودع" : "Visa Vendeur & Magasinier",
+      footer: isAr ? "????? ?????? ????? ????????" : "Visa Vendeur & Magasinier",
     };
   };
 
   const handlePrintBluetooth = async () => {
     try {
       await printViaWebBluetooth(buildReceiptData());
-      toast.success(isAr ? "تم الإرسال للطابعة" : "Envoyé à l'imprimante");
+      toast.success(isAr ? "?? ??????? ???????" : "Envoy� � l'imprimante");
     } catch {
-      toast.error(isAr ? "فشل الطباعة" : "Échec de l'impression");
+      toast.error(isAr ? "??? ???????" : "�chec de l'impression");
     }
   };
 
@@ -253,11 +253,11 @@ export default function InventoryUnloadPage() {
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-emerald-50">
       <PdaHeader
-        title={isAr ? "تفريغ الستوك" : "Déchargement Stock"}
+        title={isAr ? "????? ??????" : "D�chargement Stock"}
         subtitle={
           isAr
-            ? "الجرد الفعلي لمتبقي الشاحنة في نهاية اليوم (الصندوق والوحدة)"
-            : "Inventaire physique du reste camion en fin de journée"
+            ? "????? ?????? ?????? ??????? ?? ????? ????? (??????? ???????)"
+            : "Inventaire physique du reste camion en fin de journ�e"
         }
         code={seller ? seller.seller_code : undefined}
         actions={
@@ -278,7 +278,7 @@ export default function InventoryUnloadPage() {
             <div className="flex items-center gap-3 min-w-0">
               <div>
                 <p className="text-[10px] text-sky-100/80 font-semibold">
-                  {isAr ? "الفعلي" : "Physique"}
+                  {isAr ? "??????" : "Physique"}
                 </p>
                 <p className="text-xs font-extrabold font-mono text-white">
                   {formatAmount(reconciliation.physicalValue)}
@@ -286,7 +286,7 @@ export default function InventoryUnloadPage() {
               </div>
               <div>
                 <p className="text-[10px] text-sky-100/80 font-semibold">
-                  {isAr ? "فارق الستوك" : "Écart"}
+                  {isAr ? "???? ??????" : "�cart"}
                 </p>
                 <p className={`text-xs font-extrabold font-mono ${
                   reconciliation.ecartValueDH === 0
@@ -311,7 +311,7 @@ export default function InventoryUnloadPage() {
                 <AlertTriangle className="w-3.5 h-3.5" />
               )}
               <span>
-                {isAr ? "اعتماد وطباعة" : "Valider"}
+                {isAr ? "?????? ??????" : "Valider"}
               </span>
             </Button>
           </div>
@@ -326,7 +326,7 @@ export default function InventoryUnloadPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isAr ? "بحث برمز أو اسم المنتج..." : "Rechercher code ou désignation..."}
+              placeholder={isAr ? "??? ???? ?? ??? ??????..." : "Rechercher code ou d�signation..."}
               className="w-full text-xs bg-transparent outline-none text-zinc-800"
             />
           </div>
@@ -335,12 +335,12 @@ export default function InventoryUnloadPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xs font-extrabold text-emerald-950">
-                  {isAr ? "مطابقة جرد تفريغ الشاحنة" : "Contrôle Physique de Déchargement"}
+                  {isAr ? "?????? ??? ????? ???????" : "Contr�le Physique de D�chargement"}
                 </h2>
                 <p className="text-[11px] text-zinc-500">
                   {isAr
-                    ? "أدخل الكمية الفعلية المتبقية في الشاحنة بالصندوق والوحدة"
-                    : "Saisissez les quantités physiques restantes par casier et unité"}
+                    ? "???? ?????? ??????? ???????? ?? ??????? ???????? ???????"
+                    : "Saisissez les quantit�s physiques restantes par Casiers et unit�"}
                 </p>
               </div>
               <button
@@ -349,14 +349,14 @@ export default function InventoryUnloadPage() {
                 className="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold flex items-center gap-1 hover:bg-emerald-100 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                <span>{isAr ? "مطابقة الكل" : "Tout Conforme"}</span>
+                <span>{isAr ? "?????? ????" : "Tout Conforme"}</span>
               </button>
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-1">
               <div className="rounded-xl bg-white p-2 border border-zinc-200 text-center">
                 <p className="text-[10px] text-zinc-500 font-semibold">
-                  {isAr ? "النظري" : "Théorique"}
+                  {isAr ? "??????" : "Th�orique"}
                 </p>
                 <p className="text-xs font-extrabold font-mono text-zinc-800 mt-0.5">
                   {formatAmount(totalValue)}
@@ -364,7 +364,7 @@ export default function InventoryUnloadPage() {
               </div>
               <div className="rounded-xl bg-white p-2 border border-zinc-200 text-center">
                 <p className="text-[10px] text-zinc-500 font-semibold">
-                  {isAr ? "الفعلي" : "Physique"}
+                  {isAr ? "??????" : "Physique"}
                 </p>
                 <p className="text-xs font-extrabold font-mono text-emerald-700 mt-0.5">
                   {formatAmount(reconciliation.physicalValue)}
@@ -382,15 +382,15 @@ export default function InventoryUnloadPage() {
                 <p className="text-[10px] font-bold">
                   {reconciliation.ecartValueDH === 0
                     ? isAr
-                      ? "الفارق (مطابق ✓)"
-                      : "Écart (OK)"
+                      ? "?????? (????? ?)"
+                      : "�cart (OK)"
                     : reconciliation.ecartValueDH < 0
                     ? isAr
-                      ? "عجز (Manquant)"
+                      ? "??? (Manquant)"
                       : "Manquant"
                     : isAr
-                    ? "فائض (Excédent)"
-                    : "Excédent"}
+                    ? "???? (Exc�dent)"
+                    : "Exc�dent"}
                 </p>
                 <p className="text-xs font-extrabold font-mono mt-0.5">
                   {reconciliation.ecartValueDH > 0 ? "+" : ""}
@@ -402,11 +402,11 @@ export default function InventoryUnloadPage() {
 
           {loading ? (
             <div className="py-12 text-center text-sm text-zinc-500">
-              {isAr ? "جاري تحميل مخزون التفريغ..." : "Chargement du stock pour déchargement..."}
+              {isAr ? "???? ????? ????? ???????..." : "Chargement du stock pour d�chargement..."}
             </div>
           ) : filteredItems.length === 0 ? (
             <div className="py-12 text-center text-sm text-zinc-500 bg-white rounded-xl border border-zinc-200">
-              {isAr ? "لا توجد أصناف مطابقة" : "Aucun article en stock"}
+              {isAr ? "?? ???? ????? ??????" : "Aucun article en stock"}
             </div>
           ) : viewMode === "table" ? (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
@@ -414,19 +414,19 @@ export default function InventoryUnloadPage() {
                 <thead>
                   <tr className="bg-zinc-50 border-b border-zinc-200">
                     <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
-                      {isAr ? "المنتج" : "Produit"}
+                      {isAr ? "??????" : "Produit"}
                     </th>
                     <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "نظري" : "Théo."}
+                      {isAr ? "????" : "Th�o."}
                     </th>
                     <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "صندوق" : "Cas."}
+                      {isAr ? "???????" : "Casiers"}
                     </th>
                     <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "وحدة" : "U"}
+                      {isAr ? "????" : "U"}
                     </th>
                     <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "الفارق" : "Écart"}
+                      {isAr ? "??????" : "�cart"}
                     </th>
                   </tr>
                 </thead>
@@ -507,8 +507,8 @@ export default function InventoryUnloadPage() {
                         >
                           {r.ecartQty === 0
                             ? isAr
-                              ? "مطابق ✓"
-                              : "OK ✓"
+                              ? "????? ?"
+                              : "OK ?"
                             : `${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty}`}
                         </td>
                       </tr>
@@ -558,8 +558,8 @@ export default function InventoryUnloadPage() {
                         >
                           {!hasEcart
                             ? isAr
-                              ? "مطابق ✓"
-                              : "Conforme ✓"
+                              ? "????? ?"
+                              : "Conforme ?"
                             : `${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty} (${
                                 r.ecartDH > 0 ? "+" : ""
                               }${r.ecartDH.toFixed(2)} DH)`}
@@ -569,7 +569,7 @@ export default function InventoryUnloadPage() {
                       <div className="mt-2 grid grid-cols-3 gap-2 items-center text-xs">
                         <div className="bg-zinc-50 rounded-lg p-1.5 border border-zinc-200">
                           <span className="text-[10px] text-zinc-500 block">
-                            {isAr ? "النظري (وحدات)" : "Théorique"}
+                            {isAr ? "?????? (?????)" : "Th�orique"}
                           </span>
                           <span className="font-mono font-bold text-zinc-800">
                             {r.theo}{" "}
@@ -584,7 +584,7 @@ export default function InventoryUnloadPage() {
                         {r.pack > 1 ? (
                           <div>
                             <label className="text-[10px] font-semibold text-zinc-600 block">
-                              {isAr ? `صناديق (${r.pack}U)` : `Casiers (${r.pack}U)`}
+                              {isAr ? `?????? (${r.pack}U)` : `Casiers (${r.pack}U)`}
                             </label>
                             <input
                               type="number"
@@ -602,7 +602,7 @@ export default function InventoryUnloadPage() {
                           </div>
                         ) : (
                           <div className="text-[10px] text-zinc-400 text-center">
-                            {isAr ? "بيع بالوحدة" : "Par unité"}
+                            {isAr ? "??? ???????" : "Par unit�"}
                           </div>
                         )}
 
@@ -610,11 +610,11 @@ export default function InventoryUnloadPage() {
                           <label className="text-[10px] font-semibold text-zinc-600 block">
                             {r.pack > 1
                               ? isAr
-                                ? "+ وحدات مفردة"
-                                : "+ Unités"
+                                ? "+ ????? ?????"
+                                : "+ Unit�s"
                               : isAr
-                              ? "العد الفعلي"
-                              : "Qté Physique"}
+                              ? "???? ??????"
+                              : "Qt� Physique"}
                           </label>
                           <input
                             type="number"
@@ -644,14 +644,14 @@ export default function InventoryUnloadPage() {
         <DialogContent className="max-w-[360px] font-pda">
           <DialogHeader>
             <DialogTitle className="text-center text-base font-bold">
-              {isAr ? "وصل جرد وتفريغ الشاحنة (58mm)" : "Bon de Déchargement & Écart"}
+              {isAr ? "??? ??? ?????? ??????? (58mm)" : "Bon de D�chargement & �cart"}
             </DialogTitle>
           </DialogHeader>
           <div
             id="inventory-print-area"
             className="rounded border border-zinc-300 bg-white p-3.5 text-xs leading-tight max-h-[65vh] overflow-y-auto font-mono"
           >
-            <p className="text-center font-bold">CENTRALE DANONE — SALGES</p>
+            <p className="text-center font-bold">CENTRALE DANONE � SALGES</p>
             <p className="text-center text-[11px]">
               {new Date().toLocaleDateString("fr-FR")}{" "}
               {new Date().toLocaleTimeString("fr-FR", {
@@ -676,11 +676,11 @@ export default function InventoryUnloadPage() {
                   </p>
                   <div className="flex justify-between text-[11px]">
                     <span>
-                      Théo: {r.theo} | Phys: <b>{r.phys}</b> ({cartons}C+{unites}U)
+                      Th�o: {r.theo} | Phys: <b>{r.phys}</b> ({cartons}C+{unites}U)
                     </span>
                     <span className={r.ecartQty !== 0 ? "font-bold" : ""}>
                       {r.ecartQty !== 0
-                        ? `Écart: ${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty}`
+                        ? `�cart: ${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty}`
                         : "OK"}
                     </span>
                   </div>
@@ -690,15 +690,15 @@ export default function InventoryUnloadPage() {
             <hr className="my-2 border-dashed border-zinc-400" />
             <div className="space-y-1 text-[11px]">
               <div className="flex justify-between">
-                <span>{isAr ? "القيمة النظرية:" : "Val. Théorique:"}</span>
+                <span>{isAr ? "?????? ???????:" : "Val. Th�orique:"}</span>
                 <span className="font-bold">{formatAmount(totalValue)}</span>
               </div>
               <div className="flex justify-between">
-                <span>{isAr ? "القيمة الفعلية:" : "Val. Physique:"}</span>
+                <span>{isAr ? "?????? ???????:" : "Val. Physique:"}</span>
                 <span className="font-bold">{formatAmount(reconciliation.physicalValue)}</span>
               </div>
               <div className="flex justify-between font-extrabold border-t border-zinc-300 pt-1">
-                <span>{isAr ? "فارق الستوك:" : "ÉCART STOCK:"}</span>
+                <span>{isAr ? "???? ??????:" : "�CART STOCK:"}</span>
                 <span>
                   {reconciliation.ecartValueDH > 0 ? "+" : ""}
                   {formatAmount(reconciliation.ecartValueDH)}
@@ -708,11 +708,11 @@ export default function InventoryUnloadPage() {
             <hr className="my-2 border-dashed border-zinc-400" />
             <div className="grid grid-cols-2 gap-4 pt-2 pb-4 text-center text-[10px]">
               <div>
-                <p className="font-bold">{isAr ? "توقيع البائع" : "Visa Vendeur"}</p>
+                <p className="font-bold">{isAr ? "????? ??????" : "Visa Vendeur"}</p>
                 <div className="h-6 border-b border-dotted border-zinc-400" />
               </div>
               <div>
-                <p className="font-bold">{isAr ? "توقيع أمين المستودع" : "Visa Magasinier"}</p>
+                <p className="font-bold">{isAr ? "????? ???? ????????" : "Visa Magasinier"}</p>
                 <div className="h-6 border-b border-dotted border-zinc-400" />
               </div>
             </div>
@@ -723,7 +723,7 @@ export default function InventoryUnloadPage() {
               onClick={handlePrintBluetooth}
               className="flex flex-1 items-center justify-center gap-1 rounded bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800 cursor-pointer"
             >
-              <span>📶</span> Bluetooth
+              <span>??</span> Bluetooth
             </Button>
             <Button
               type="button"
@@ -738,7 +738,7 @@ export default function InventoryUnloadPage() {
               onClick={() => setShowPrintModal(false)}
               className="flex flex-1 items-center justify-center gap-1 rounded bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
             >
-              {isAr ? "موافق" : "OK"}
+              {isAr ? "?????" : "OK"}
             </Button>
           </DialogFooter>
         </DialogContent>

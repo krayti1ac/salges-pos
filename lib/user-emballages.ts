@@ -1,11 +1,11 @@
-import { safeLocalStorageSetItem } from '@/lib/safe-storage'
+﻿import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 export type EmballageTvaRegime = 'HORS_CHAMP' | 'TTC' | 'HT'
 
 export const DEFAULT_TVA_RATES: Array<{ value: number; label: string }> = [
-  { value: 0, label: '0% (Cautionnement / Exonéré)' },
-  { value: 7, label: '7% (Taux Spécifique / Produits Laitiers)' },
-  { value: 10, label: '10% (Taux Intermédiaire)' },
-  { value: 14, label: '14% (Taux Réduit)' },
+  { value: 0, label: '0% (Cautionnement / ExonÃ©rÃ©)' },
+  { value: 7, label: '7% (Taux SpÃ©cifique / Produits Laitiers)' },
+  { value: 10, label: '10% (Taux IntermÃ©diaire)' },
+  { value: 14, label: '14% (Taux RÃ©duit)' },
   { value: 20, label: '20% (Taux Normal)' },
 ]
 
@@ -41,18 +41,18 @@ export function addCustomTvaRate(newRate: number): number[] {
 
 export interface EmballageRecord {
   id: string
-  slotIndex: number // 1..7 مطابق لـ QteEmballage1..7 في MS Access
-  code: string      // كود الغلاف في جدول T02 Emballages مثل '100', '200', '250', إلخ
-  lookupCode?: string // كود بديل مثل '600'
-  nom: string       // اسم الغلاف مثل 'CASIER 24', 'D40 HAUT', 'C.PLF'
-  abreviation?: string // الاختصار المعروض في الاستمارات والتقارير
-  prix: number      // سعر العهدة / الوديعة الرسمية للغلاف (DH)
-  prixAlt?: number  // سعر بديل (مثل 40 DH للغلاف 2)
+  slotIndex: number // 1..7 Ù…Ø·Ø§Ø¨Ù‚ Ù„Ù€ QteEmballage1..7 ÙÙŠ MS Access
+  code: string      // كود التغليف في جدول T02 Emballages مثل '100', '200', '250', إلخ
+  lookupCode?: string // ÙƒÙˆØ¯ Ø¨Ø¯ÙŠÙ„ Ù…Ø«Ù„ '600'
+  nom: string       // اسم التغليف مثل 'CASIER 24', 'D40 HAUT', 'C.PLF'، إلخ
+  abreviation?: string // Ø§Ù„Ø§Ø®ØªØµØ§Ø± Ø§Ù„Ù…Ø¹Ø±ÙˆØ¶ ÙÙŠ Ø§Ù„Ø§Ø³ØªÙ…Ø§Ø±Ø§Øª ÙˆØ§Ù„ØªÙ‚Ø§Ø±ÙŠØ±
+  prix: number      // Ø³Ø¹Ø± Ø§Ù„Ø¹Ù‡Ø¯Ø© / Ø§Ù„ÙˆØ¯ÙŠØ¹Ø© Ø§Ù„Ø±Ø³Ù…ÙŠØ© Ù„Ù„ØºÙ„Ø§Ù (DH)
+  prixAlt?: number  // Ø³Ø¹Ø± Ø¨Ø¯ÙŠÙ„ (Ù…Ø«Ù„ 40 DH Ù„Ù„ØºÙ„Ø§Ù 2)
   typeEmballage?: 'CONSIGNE' | 'PERDU'
   inclusCalcul?: boolean
-  regimeTva?: EmballageTvaRegime // 'HORS_CHAMP' (Dépôt/Caution) | 'TTC' | 'HT'
-  tauxTva?: number  // نسبة الضريبة (0%, 7%, 14%, 20%)
-  active: boolean   // مفعل / معطل في الاستمارات
+  regimeTva?: EmballageTvaRegime // 'HORS_CHAMP' (DÃ©pÃ´t/Caution) | 'TTC' | 'HT'
+  tauxTva?: number  // Ù†Ø³Ø¨Ø© Ø§Ù„Ø¶Ø±ÙŠØ¨Ø© (0%, 7%, 14%, 20%)
+  active: boolean   // Ù…ÙØ¹Ù„ / Ù…Ø¹Ø·Ù„ ÙÙŠ Ø§Ù„Ø§Ø³ØªÙ…Ø§Ø±Ø§Øª
   description?: string
 }
 
@@ -135,7 +135,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: true,
-    description: 'Casier plastique 24 bouteilles (consignation standard)',
+    description: 'صندوق بلاستيكي 24 قارورة (عهدة قياسية)',
   },
   {
     id: 'emb-2',
@@ -151,7 +151,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: true,
-    description: 'Casier D40 Haut / Moyen format Danone (48 DH / alt 40 DH)',
+    description: 'صندوق D40 عالي / صيغة متوسطة دانون (48 درهم / بديل 40 درهم)',
   },
   {
     id: 'emb-3',
@@ -165,7 +165,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: true,
-    description: 'Casier PLF produits laitiers frais',
+    description: 'صندوق PLF منتجات الألبان الطازجة',
   },
   {
     id: 'emb-4',
@@ -179,7 +179,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: true,
-    description: 'Casier spécial emballages briques Tetra Pak',
+     description: 'صندوق خاص لتغليف بركات تترا باك',
   },
   {
     id: 'emb-5',
@@ -193,7 +193,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: true,
-    description: 'Palette standard en bois euro consignée usine (200 DH)',
+    description: 'Palette standard en bois euro consignÃ©e usine (200 DH)',
   },
   {
     id: 'emb-6',
@@ -207,7 +207,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: false,
-    description: 'Emballage auxiliaire non standard (réservé)',
+     description: 'تغليف مساعد غير قياسي (محجوز)',
   },
   {
     id: 'emb-7',
@@ -221,7 +221,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: true,
-    description: 'Casier à lait pasteurisé sachets (27 DH)',
+     description: 'صندوق حليب مبستر أكياس (27 درهم)',
   },
   {
     id: 'emb-pack',
@@ -235,7 +235,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: true,
-    description: 'Pack sous film rétractable plastique (Emballage perdu non consigné)',
+    description: 'Pack sous film rÃ©tractable plastique (Emballage perdu non consignÃ©)',
   },
   {
     id: 'emb-carton',
@@ -249,7 +249,7 @@ export const DEFAULT_EMBALLAGES: EmballageRecord[] = [
     regimeTva: 'HORS_CHAMP',
     tauxTva: 0,
     active: true,
-    description: 'Carton ondulé jetable (Emballage perdu non consigné)',
+    description: 'Carton ondulÃ© jetable (Emballage perdu non consignÃ©)',
   },
 ]
 
@@ -330,3 +330,4 @@ export function getEmballageBySlot(slot: number): EmballageRecord | undefined {
   const table = getEmballagesTable()
   return table.find((e) => e.slotIndex === slot)
 }
+

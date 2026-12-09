@@ -1,8 +1,24 @@
 {
-  "version": "3.0.349",
-  "build": 350,
+  "version": "3.0.352",
+  "build": 353,
   "updatedAt": "2026-12-09",
   "history": [
+    {
+      "version": "3.0.352",
+      "build": 353,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (12 ملف)"
+    },
+    {
+      "version": "3.0.351",
+      "build": 352,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.351"
+    },
     {
       "version": "3.0.349",
       "build": 350,
@@ -106,22 +122,6 @@
       "date": "2026-12-08",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.330",
-      "build": 331,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.330"
-    },
-    {
-      "version": "3.0.329",
-      "build": 330,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
     }
   ],
   "files": {
@@ -258,12 +258,12 @@
       "lines": 377
     },
     "app/chargement/page.tsx": {
-      "hash": "5d5e22711973ae195002ca023aef02ff3415d310bbf8542044495cd8f05b1cae",
+      "hash": "e38cff9e4c9d7454a5bf5028bddf47a764ac4dc1ff7cb7fee1cb182cb697304f",
       "lines": 1239
     },
     "app/clients/map/page.tsx": {
-      "hash": "09febbfb3de8f43309f35d0715f109653f41247d35ba878c4eee258b2f2e4b3c",
-      "lines": 971
+      "hash": "d10acf212d97c60f014348e367b6e6e1e0607ad2ea2cdd151bb5256eeaed9ba9",
+      "lines": 987
     },
     "app/clients/new/page.tsx": {
       "hash": "980be90fcd09b3ff5d020898a8fff69de51a5dcb67383fbf0c68244fc1db4bc9",
@@ -310,19 +310,19 @@
       "lines": 162
     },
     "app/inventory/current/page.tsx": {
-      "hash": "97f16800eea4f867dbcd199e0727b19fac349e004fbefa2a6936b34f255df6f1",
+      "hash": "7153c1a160b3a199d28e41ed5929c6cbc2409b26828eda9b23ef6e368cd34f91",
       "lines": 399
     },
     "app/inventory/morning/page.tsx": {
-      "hash": "1516cc9a409d6a2d98560032f3cc2985a1b394cb12bd1d6970260a5fb4338b10",
+      "hash": "23526efa178b5d49cd880510ce882c30fb7d397a51546072166914f4bac1d5ba",
       "lines": 424
     },
     "app/inventory/page.tsx": {
-      "hash": "6acf766c301c93dca18eace259ebd6bb1e4d556efcfcfdadd23294f023bb5882",
+      "hash": "d4b00de2f60ffe53b2acf4f27b33406401df246a1845ca49b6d6ea9305b7fd52",
       "lines": 1316
     },
     "app/inventory/unload/page.tsx": {
-      "hash": "31a784c60c24859ca47adfb02d3dadd94ff35043590c6646a42078252c5749eb",
+      "hash": "efef758ff9e624218d156351b856dea29be6b21ccc9a4782f45c5fe47a16ce98",
       "lines": 717
     },
     "app/layout.tsx": {
@@ -370,7 +370,7 @@
       "lines": 796
     },
     "app/sales/new/page.tsx": {
-      "hash": "192c04369e9ab361d4d758e1ddd10b9df283622e6dd39fa9ae7ba25c72e9df2f",
+      "hash": "cec3aca002e084995b7b815858e3b530badaf1e14e88893ba2550ef48b2cbab5",
       "lines": 4737
     },
     "app/sales/pre-orders/page.tsx": {
@@ -390,11 +390,11 @@
       "lines": 653
     },
     "app/summary/page.tsx": {
-      "hash": "ccfc97e7b320c3ed6d5cd6ce73e960794c8e8927f7d663d3540ec74c52fa0a6b",
+      "hash": "43910c4ef45ea0f29d3cf55a4f414965f243d8d429a597218b05f24cc18a7be5",
       "lines": 843
     },
     "app/transfers/new/page.tsx": {
-      "hash": "b75e4ad936412d36b2b23191d96df0c987f75ae602113f545dc087100f0ea19e",
+      "hash": "35060662622f90b292e202d457521f42285eba07a6ae6aa0150ef8a46d964084",
       "lines": 449
     },
     "app/transfers/page.tsx": {
@@ -646,12 +646,12 @@
       "lines": 46
     },
     "lib/i18n/fr-ar-dictionary.ts": {
-      "hash": "e959f3c37d9a6eeefa81ce57908a458ae6e286794834d688defeda3049e1ace3",
-      "lines": 2673
+      "hash": "05008b78cbd95b539559d5a7386d31166f7d0e54ae0630a8ea0d25a9a495a01c",
+      "lines": 2690
     },
     "lib/i18n/translations.ts": {
-      "hash": "454c389db4d868f73652ded44325da1fefddc1eb59dffabf6768bbf44169ce20",
-      "lines": 537
+      "hash": "41a184aface169e2b31a5edbf8251c7faf7e7e2bcffddba974ab71def4107a1e",
+      "lines": 551
     },
     "lib/mdf-whatsapp.ts": {
       "hash": "a2a812ff519880b018657e2942eadd52c89e09137c763273d9d0ebaafbb24336",
@@ -758,7 +758,7 @@
       "lines": 252
     },
     "lib/user-emballages.ts": {
-      "hash": "ca92d3b2c336b5466132fc175b1e954f218dfb0c7255ba6991476b7063f22950",
+      "hash": "973dd4de16bd586ffc66aa0e583e5a613a3454edadcbf84106ec9a65c3d6ae27",
       "lines": 313
     },
     "lib/utils.ts": {

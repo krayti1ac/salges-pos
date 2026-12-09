@@ -67,6 +67,12 @@ export interface Translations {
   packaging: string
   boxes: string
   units: string
+  emballage: string
+  casier: string
+  casiers: string
+  consigne: string
+  carton: string
+  packagingQty: string
   fuel: string
   maintenance: string
   meals: string
@@ -243,8 +249,12 @@ export const translations: Record<Language, Translations> = {
     stock: "الستوك",
     unitPrice: "سعر الوحدة",
     value: "القيمة",
-    packaging: "التعبئة",
-    boxes: "صناديق",
+    emballage: "التغليف",
+    casiers: "الصناديق",
+    casier: "الصندوق",
+    consigne: "العهدة",
+    carton: "الكرتون",
+    packagingQty: "سعة الصندوق",
     units: "وحدات",
     fuel: "وقود",
     maintenance: "صيانة",
@@ -277,7 +287,7 @@ export const translations: Record<Language, Translations> = {
     discount: "خصم",
     totalLine: "مجموع السطر",
     price: "السعر",
-    cartons: "صناديق",
+    cartons: "الكراتين",
     remise: "خصم",
     infoEspece: "معلومات النقدي",
     regAmount: "المبلغ المسجل",
@@ -420,8 +430,12 @@ export const translations: Record<Language, Translations> = {
     stock: "Stock",
     unitPrice: "Prix Unitaire",
     value: "Valeur",
-    packaging: "Emballage",
-    boxes: "Cartons",
+    emballage: "Emballage",
+    casiers: "Casiers",
+    casier: "Casier",
+    consigne: "Consigne",
+    carton: "Carton",
+    packagingQty: "Capacité du casier",
     units: "Unités",
     fuel: "Gasoil",
     maintenance: "Entretien",

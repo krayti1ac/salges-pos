@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, useMemo } from "react";
 import {
@@ -201,7 +201,7 @@ export default function InventoryCurrentPage() {
                       {isAr ? "المنتج" : "Produit"}
                     </th>
                     <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "صندوق" : "Cas."}
+                      {isAr ? "الصندوق" : "Casiers"}
                     </th>
                     <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                       {isAr ? "وحدة" : "U"}
@@ -278,7 +278,7 @@ export default function InventoryCurrentPage() {
                           </span>
                           {pack > 1 && (
                             <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-mono text-[11px] font-semibold">
-                              {casiers} {isAr ? "صندوق" : "Cas."} + {unites} {isAr ? "وحدة" : "U"}
+                              {casiers} {isAr ? "الصندوق" : "Casiers"} + {unites} {isAr ? "وحدة" : "U"}
                             </span>
                           )}
                           <span className="text-zinc-300">|</span>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, useMemo } from "react";
 import {
@@ -241,7 +241,7 @@ export default function InventoryMorningPage() {
                       {isAr ? "المنتج" : "Produit"}
                     </th>
                     <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "صندوق" : "Casier"}
+                      {isAr ? "الصندوق" : "Casiers"}
                     </th>
                     <th className="px-3 py-2 text-right text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                       {isAr ? "وحدة" : "Unité"}

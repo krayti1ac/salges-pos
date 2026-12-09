@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useEffect, useState, useMemo, useCallback } from "react"
 import { Printer, RefreshCw, DollarSign, AlertCircle, CheckCircle2, PackageCheck, Coins, Boxes, Trophy, Target } from "lucide-react"
@@ -33,8 +33,8 @@ interface SummaryData {
   netCashToDeliver: number
   totalArticles: number
   saleCount: number
-  totalCasiersDelivered: number
-  totalCasiersReturned: number
+  totalBoxesDelivered: number
+  totalBoxesReturned: number
   netCasiersMvt: number
   recouvrementsTotal: number
   exchangesTotalDH: number
@@ -284,14 +284,14 @@ export default function SummaryPage() {
     const totalArticles = itemsSummary.reduce((sum, it) => sum + it.quantity, 0) || saleCount
 
     // Casiers (Emballages) calculation
-    const onlineCasiersDelivered = dayOnlineSales.reduce((sum, s) => sum + (Number((s as any).casiers_delivered || (s as any).casiersDelivered || 0)), 0)
-    const offlineCasiersDelivered = dayOfflineSales.reduce((sum, s) => sum + (Number((s as any).casiers_delivered || (s as any).casiersDelivered || 0)), 0)
-    const totalCasiersDelivered = onlineCasiersDelivered + offlineCasiersDelivered
+    const onlineBoxesDelivered = dayOnlineSales.reduce((sum, s) => sum + (Number((s as any).casiers_delivered || (s as any).casiersDelivered || 0)), 0)
+    const offlineBoxesDelivered = dayOfflineSales.reduce((sum, s) => sum + (Number((s as any).casiers_delivered || (s as any).casiersDelivered || 0)), 0)
+    const totalBoxesDelivered = onlineBoxesDelivered + offlineBoxesDelivered
 
-    const onlineCasiersReturned = dayOnlineSales.reduce((sum, s) => sum + (Number((s as any).casiers_returned || (s as any).casiersReturned || 0)), 0)
-    const offlineCasiersReturned = dayOfflineSales.reduce((sum, s) => sum + (Number((s as any).casiers_returned || (s as any).casiersReturned || 0)), 0)
-    const totalCasiersReturned = onlineCasiersReturned + offlineCasiersReturned
-    const netCasiersMvt = totalCasiersDelivered - totalCasiersReturned
+    const onlineBoxesReturned = dayOnlineSales.reduce((sum, s) => sum + (Number((s as any).casiers_returned || (s as any).casiersReturned || 0)), 0)
+    const offlineBoxesReturned = dayOfflineSales.reduce((sum, s) => sum + (Number((s as any).casiers_returned || (s as any).casiersReturned || 0)), 0)
+    const totalBoxesReturned = onlineBoxesReturned + offlineBoxesReturned
+    const netCasiersMvt = totalBoxesDelivered - totalBoxesReturned
 
     return {
       date,
@@ -311,8 +311,8 @@ export default function SummaryPage() {
       netCashToDeliver,
       totalArticles,
       saleCount,
-      totalCasiersDelivered,
-      totalCasiersReturned,
+      totalBoxesDelivered,
+      totalBoxesReturned,
       netCasiersMvt,
       itemsSummary,
     }
@@ -690,7 +690,7 @@ export default function SummaryPage() {
                       ? "bg-emerald-100 text-emerald-800"
                       : "bg-blue-100 text-blue-800"
                   }`}>
-                    {summary.netCasiersMvt > 0 ? `+${summary.netCasiersMvt}` : summary.netCasiersMvt} {isAr ? "صندوق" : "cas"}
+                    {summary.netCasiersMvt > 0 ? `+${summary.netCasiersMvt}` : summary.netCasiersMvt} {isAr ? "الصندوق" : "Casiers"}
                   </span>
                 </div>
 
@@ -700,7 +700,7 @@ export default function SummaryPage() {
                       {isAr ? "مخرجة" : "Livrés"}
                     </span>
                     <span className="text-base font-black text-blue-700">
-                      {summary.totalCasiersDelivered}
+                      {summary.totalBoxesDelivered}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-white border border-emerald-100 shadow-2xs">
@@ -708,7 +708,7 @@ export default function SummaryPage() {
                       {isAr ? "مسترجعة" : "Rendus"}
                     </span>
                     <span className="text-base font-black text-emerald-700">
-                      {summary.totalCasiersReturned}
+                      {summary.totalBoxesReturned}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-white border border-purple-100 shadow-2xs">
@@ -731,7 +731,7 @@ export default function SummaryPage() {
                   <p className="text-[11px] text-amber-700 bg-amber-50/80 border border-amber-200/60 rounded-lg p-2 leading-relaxed">
                     ⚠️ {isAr
                       ? `لديك فارق إيجابي (+${summary.netCasiersMvt}) صناديق في ذمة الزبائن اليوم لم يتم إرجاعها بعد.`
-                      : `Écart de +${summary.netCasiersMvt} casiers restés chez les clients non restitués.`}
+                      : `Écart de +${summary.netCasiersMvt} Casiers restés chez les clients non restitués.`}
                   </p>
                 )}
               </div>
@@ -876,9 +876,9 @@ export default function SummaryPage() {
           paymentMethod: `CLOTURE (Net: ${formatAmount(summary.netCashToDeliver)})`,
           paymentAmount: hasCashInput ? actualCash : summary.netCashToDeliver,
           balanceDue: discrepancy,
-          casiersDelivered: summary.totalCasiersDelivered,
-          casiersReturned: summary.totalCasiersReturned,
-          casiersBalance: summary.netCasiersMvt,
+          boxesDelivered: summary.totalBoxesDelivered,
+          boxesReturned: summary.totalBoxesReturned,
+          boxesBalance: summary.netCasiersMvt,
           sellerCode: seller.seller_code,
           sellerName: seller.full_name,
           date: new Date().toLocaleDateString("fr-FR", {
@@ -908,3 +908,12 @@ export default function SummaryPage() {
     </div>
   )
 }
+
+
+
+
+
+
+
+
+

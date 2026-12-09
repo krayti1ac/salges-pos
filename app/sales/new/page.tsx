@@ -226,14 +226,14 @@ const NEARBY_MAX_CLIENTS = 3;
 const nearbyRadiusFor = (accuracyM?: number | null) =>
   Math.min(NEARBY_MAX_RADIUS_M, Math.max(NEARBY_BASE_RADIUS_M, Math.round(Number(accuracyM) || 0)));
 
-/** Splits a quantity in units into "cartons + units" (e.g. 29 / x12 → 2 صندوق 5 حبة). */
+/** Splits a quantity in units into "cartons + units" (e.g. 29 / x12 → 2 الصندوق 5 حبة). */
 const fmtCartonsUnits = (totalUnits: number, packSize: number, isAr: boolean) => {
   const pack = packSize > 1 ? packSize : 1;
   const total = Math.max(0, Math.round(Number(totalUnits) || 0));
   const c = Math.floor(total / pack);
   const u = total % pack;
   if (pack <= 1) return isAr ? `${total} حبة` : `${total} U`;
-  return isAr ? `${c} صندوق ${u} حبة` : `${c} Colis ${u} U`;
+  return isAr ? `${c} الصندوق ${u} حبة` : `${c} التغليف ${u} U`;
 };
 
 /** Fresh milk (حليب طري / Lait pasteurisé) detection — only these products show the client's last invoice. */
@@ -569,7 +569,7 @@ function QuantityModal({
             {isAr ? "الستوك المتوفر :" : "Stock :"}{" "}
             <span className="font-bold">{fmtCartonsUnits(item.stock, packSize, isAr)}</span>
             &nbsp;|&nbsp;{isAr ? "الثمن :" : "PU :"} {fmtPu(up)}
-            &nbsp;|&nbsp;{isAr ? "التعبئة :" : "Colisage :"} x{" "}
+            &nbsp;|&nbsp;{isAr ? "التعبئة :" : "التغليف :"} x{" "}
             {item.product.packaging_qty}
           </p>
 
@@ -632,7 +632,7 @@ function QuantityModal({
                 <label className="text-xs font-semibold text-zinc-600">
                   {isAr
                     ? `الصناديق (× ${item.product.packaging_qty})`
-                    : `Colis (× ${item.product.packaging_qty})`}
+                    : `التغليف (× ${item.product.packaging_qty})`}
                 </label>
                 <Input
                   type="text"
@@ -822,7 +822,7 @@ function ExchangeQuantityModal({
         <div className="space-y-3">
           <p className="text-xs text-zinc-600">
             {isAr ? "تبديل مخصوم من الفاتورة" : "Change déduit de la facture"}
-            &nbsp;|&nbsp;{isAr ? "التعبئة :" : "Colisage :"} x {packSize}
+            &nbsp;|&nbsp;{isAr ? "التعبئة :" : "التغليف :"} x {packSize}
           </p>
 
           {/* Display Mode Toggle: Caisses/Qté vs Unités Seules */}
@@ -856,7 +856,7 @@ function ExchangeQuantityModal({
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <label className="text-[11px] font-semibold text-zinc-600">
-                  {isAr ? `الصناديق (×${packSize})` : `Colis (×${packSize})`}
+                  {isAr ? `الصناديق (×${packSize})` : `التغليف (×${packSize})`}
                 </label>
                 <Input
                   type="number"
@@ -1348,7 +1348,7 @@ function VenteClientInner() {
   const [creditUnlockedBySupervisor, setCreditUnlockedBySupervisor] = useState(false);
   const [showSupervisorModal, setShowSupervisorModal] = useState(false);
 
-  /* Casiers / Packaging state (per consigné emballage type, palettes excluded) */
+  /* الصناديق / حالة التغليف (per consigné emballage type, palettes excluded) */
   const CONSIGNE_EMBALLAGES = useMemo(
     () =>
       DEFAULT_EMBALLAGES.filter(
@@ -1361,11 +1361,11 @@ function VenteClientInner() {
     for (const e of CONSIGNE_EMBALLAGES) init[e.code] = { d: 0, r: 0 };
     return init;
   });
-  const casiersDelivered = useMemo(
+  const boxesDelivered = useMemo(
     () => Object.values(emballageCounts).reduce((s, c) => s + (c as { d: number; r: number }).d, 0),
     [emballageCounts]
   );
-  const casiersReturned = useMemo(
+  const boxesReturned = useMemo(
     () => Object.values(emballageCounts).reduce((s, c) => s + (c as { d: number; r: number }).r, 0),
     [emballageCounts]
   );
@@ -1766,9 +1766,9 @@ function VenteClientInner() {
     }
   }, [netInvoiceTotal, payment.method, cashGiven]);
 
-  const prevCasierBalance = client.casiers_balance || 0;
-  const netCasierMvt = casiersDelivered - casiersReturned;
-  const newCasierBalance = prevCasierBalance + netCasierMvt;
+  const prevBoxBalance = client.casiers_balance || 0;
+  const netBoxMvt = boxesDelivered - boxesReturned;
+  const newCasierBalance = prevBoxBalance + netBoxMvt;
 
   /* Handlers */
   const handleSelectClient = useCallback((c: Client) => {
@@ -2330,8 +2330,8 @@ function VenteClientInner() {
             payment.method === "CHEQ/EFF" ? payment.checkNumber || null : null,
           dueDate: payment.method === "CREDIT" ? null : payment.dueDate || null,
           signature: clientSignature || undefined,
-          casiersDelivered,
-          casiersReturned,
+          casiersDelivered: boxesDelivered,
+          casiersReturned: boxesReturned,
           casiersBalanceAfter: newCasierBalance,
         });
         persistDailyExchangeLog(queueId);
@@ -2386,8 +2386,8 @@ function VenteClientInner() {
           dueDate: payment.method === "CREDIT" ? null : payment.dueDate || null,
           idempotencyKey: saleIdempotencyKey,
           signature: clientSignature || undefined,
-          casiersDelivered,
-          casiersReturned,
+          casiersDelivered: boxesDelivered,
+          casiersReturned: boxesReturned,
           gpsLat: gpsLat ?? null,
           gpsLng: gpsLng ?? null,
         });
@@ -2466,8 +2466,8 @@ function VenteClientInner() {
     returnContext,
     creditEvaluation.isBlocked,
     creditUnlockedBySupervisor,
-    casiersDelivered,
-    casiersReturned,
+    boxesDelivered,
+    boxesReturned,
     resetEmballageCounts,
     newCasierBalance,
     payment,
@@ -2663,7 +2663,7 @@ function VenteClientInner() {
             {(lastInvoice.casiers_delivered !== undefined || lastInvoice.casiers_returned !== undefined || lastInvoice.casiers_balance_after !== undefined) && (
               <div className="mt-2 pt-1.5 border-t border-dashed border-zinc-300 text-[11px] text-zinc-700 bg-blue-50/50 p-1.5 rounded">
                 <p className="font-bold text-center text-blue-900 mb-0.5">
-                  {isAr ? "📦 الصناديق البلاستيكية" : "📦 Emballages & Casiers"}
+                  {isAr ? "📦 الصناديق البلاستيكية" : "📦 الصناديق و التغليف"}
                 </p>
                 <div className="flex justify-between font-mono text-[11px]">
                   <span>{isAr ? "مسلّمة:" : "Livrés:"} <strong>{lastInvoice.casiers_delivered ?? 0}</strong></span>
@@ -3631,17 +3631,17 @@ function VenteClientInner() {
               </div>
             )}
 
-            {/* Emballages & Casiers Danone Widget */}
+            {/* الصناديق و التغليف Danone Widget */}
             <div className="rounded-xl border border-blue-200 dark:border-blue-900/50 bg-gradient-to-br from-blue-50/70 to-indigo-50/50 dark:from-blue-950/20 dark:to-zinc-900 p-3.5 space-y-3 shadow-2xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Boxes className="h-4 w-4 text-blue-600 shrink-0" />
                   <h3 className="text-xs font-bold text-blue-900 dark:text-blue-200">
-                    {isAr ? "الصناديق البلاستيكية" : "Emballages & Casiers Danone"}
+                    {isAr ? "الصناديق البلاستيكية" : "الصناديق و التغليف Danone"}
                   </h3>
                 </div>
                 <span className="text-[11px] font-mono font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded-full border border-blue-200">
-                  {isAr ? `الرصيد السابق: ${prevCasierBalance}` : `Solde initial: ${prevCasierBalance}`}
+                  {isAr ? `الرصيد السابق: ${prevBoxBalance}` : `Solde initial: ${prevBoxBalance}`}
                 </span>
               </div>
 
@@ -3723,12 +3723,12 @@ function VenteClientInner() {
               <div className="flex items-center justify-between text-xs pt-0.5 px-1 text-zinc-600 dark:text-zinc-300">
                 <span>
                   {isAr ? "الفارق بهذه الزيارة:" : "Mouvement net:"}
-                  <strong className="font-mono ml-1">{netCasierMvt > 0 ? `+${netCasierMvt}` : netCasierMvt}</strong>
+                  <strong className="font-mono ml-1">{netBoxMvt > 0 ? `+${netBoxMvt}` : netBoxMvt}</strong>
                 </span>
                 <span className="font-bold text-blue-900 dark:text-blue-200">
                   {isAr ? "الرصيد الجديد:" : "Nouveau solde:"}{" "}
                   <strong className="font-mono text-sm underline text-blue-700 dark:text-blue-400">
-                    {newCasierBalance} {isAr ? "صندوق" : "casiers"}
+                    {newCasierBalance} {isAr ? "الصندوق" : "Casiers"}
                   </strong>
                 </span>
               </div>

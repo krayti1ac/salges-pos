@@ -53,7 +53,7 @@ interface LoadingRequestLine {
   requestedUnits: number;
   approvedCasiers?: number;
   approvedUnits?: number;
-  casiers: number;
+  boxes: number;
   units: number;
   totalValue: number;
 }
@@ -70,7 +70,7 @@ interface LoadingRequestRecord {
   requestedTotalValueDH?: number;
   approvedTotalCasiers?: number;
   approvedTotalValueDH?: number;
-  totalCasiers: number;
+  totalBoxes: number;
   totalValueDH: number;
   items: LoadingRequestLine[];
   status: "EN_ATTENTE_MAGASINIER" | "PREPAREE_DEPOT" | "CHARGEE" | "REFUSEE";
@@ -118,8 +118,8 @@ function ChargementContent() {
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Map of productCode -> { casiers, units }
-  const [qtyMap, setQtyMap] = useState<Record<string, { casiers: number; units: number }>>({});
+  // Map of productCode -> { boxes, units }
+  const [qtyMap, setQtyMap] = useState<Record<string, { boxes: number; units: number }>>({});
   const [submitting, setSubmitting] = useState(false);
 
   const [sentRequests, setSentRequests] = useState<LoadingRequestRecord[]>([]);
@@ -257,19 +257,19 @@ function ChargementContent() {
     catalog.forEach((item) => {
       const entry = qtyMap[item.code];
       if (!entry) return;
-      const cas = Math.max(0, Number(entry.casiers || 0));
+      const boxes = Math.max(0, Number(entry.boxes || 0));
       const un = Math.max(0, Number(entry.units || 0));
-      if (cas === 0 && un === 0) return;
-      const totalUnits = item.packagingQty > 1 ? cas * item.packagingQty + un : cas + un;
+      if (boxes === 0 && un === 0) return;
+      const totalUnits = item.packagingQty > 1 ? boxes * item.packagingQty + un : boxes + un;
       out.push({
         productId: item.id,
         code: item.code,
         designation: item.designation,
         pu: item.pu,
         packagingQty: item.packagingQty,
-        requestedCasiers: item.packagingQty > 1 ? cas : 0,
+        requestedCasiers: item.packagingQty > 1 ? boxes : 0,
         requestedUnits: item.packagingQty > 1 ? un : totalUnits,
-        casiers: item.packagingQty > 1 ? cas : 0,
+        boxes: item.packagingQty > 1 ? boxes : 0,
         units: item.packagingQty > 1 ? un : totalUnits,
         totalValue: Number((totalUnits * item.pu).toFixed(2)),
       });
@@ -278,33 +278,33 @@ function ChargementContent() {
   }, [catalog, qtyMap]);
 
   const summary = useMemo(() => {
-    const totalCasiers = requestLines.reduce((acc, l) => acc + l.requestedCasiers, 0);
+    const totalBoxes = requestLines.reduce((acc, l) => acc + l.requestedCasiers, 0);
     const totalUnits = requestLines.reduce(
       (acc, l) =>
         acc + (l.packagingQty > 1 ? l.requestedCasiers * l.packagingQty + l.requestedUnits : l.requestedUnits),
       0
     );
     const totalValueDH = requestLines.reduce((acc, l) => acc + l.totalValue, 0);
-    return { totalCasiers, totalUnits, totalValueDH, count: requestLines.length };
+    return { totalBoxes, totalUnits, totalValueDH, count: requestLines.length };
   }, [requestLines]);
 
-  const setItemQty = (code: string, field: "casiers" | "units", value: number, pack: number) => {
+  const setItemQty = (code: string, field: "boxes" | "units", value: number, pack: number) => {
     const safeVal = Math.max(0, Math.floor(value || 0));
     setQtyMap((prev) => {
-      const cur = prev[code] || { casiers: 0, units: 0 };
-      const nextCas = field === "casiers" ? Math.min(999, safeVal) : cur.casiers;
+      const cur = prev[code] || { boxes: 0, units: 0 };
+      const nextBoxes = field === "boxes" ? Math.min(999, safeVal) : cur.boxes;
       const nextUn =
         field === "units"
           ? pack > 1
             ? Math.min(pack - 1, safeVal)
             : Math.min(9999, safeVal)
           : cur.units;
-      if (nextCas === 0 && nextUn === 0) {
+      if (nextBoxes === 0 && nextUn === 0) {
         const clone = { ...prev };
         delete clone[code];
         return clone;
       }
-      return { ...prev, [code]: { casiers: nextCas, units: nextUn } };
+      return { ...prev, [code]: { boxes: nextBoxes, units: nextUn } };
     });
   };
 
@@ -332,7 +332,7 @@ function ChargementContent() {
       // ignore
     }
 
-    const nextMap: Record<string, { casiers: number; units: number }> = {};
+    const nextMap: Record<string, { boxes: number; units: number }> = {};
     catalog.slice(0, 15).forEach((c, idx) => {
       const pack = c.packagingQty > 1 ? c.packagingQty : 12;
       const preUnits = preOrderNeedsByCode[c.code] || 0;
@@ -341,7 +341,7 @@ function ChargementContent() {
       const neededCas = Math.ceil(neededUnits / pack);
       if (neededCas > 0) {
         nextMap[c.code] = {
-          casiers: c.packagingQty > 1 ? neededCas : 0,
+          boxes: c.packagingQty > 1 ? neededCas : 0,
           units: c.packagingQty > 1 ? 0 : neededCas * pack,
         };
       }
@@ -363,12 +363,12 @@ function ChargementContent() {
   };
 
   const handleEditPendingRequest = (req: LoadingRequestRecord) => {
-    const next: Record<string, { casiers: number; units: number }> = {};
+    const next: Record<string, { boxes: number; units: number }> = {};
     (req.items || []).forEach((ln) => {
-      const reqCas = Number(ln.requestedCasiers ?? ln.casiers ?? 0);
+      const reqBoxes = Number(ln.requestedCasiers ?? ln.boxes ?? 0);
       const reqUn = Number(ln.requestedUnits ?? ln.units ?? 0);
-      if (reqCas > 0 || reqUn > 0) {
-        next[ln.code] = { casiers: reqCas, units: reqUn };
+      if (reqBoxes > 0 || reqUn > 0) {
+        next[ln.code] = { boxes: reqBoxes, units: reqUn };
       }
     });
     setTargetDate(req.targetDate);
@@ -412,9 +412,9 @@ function ChargementContent() {
         agencyCode: agency?.code || agency?.id || "",
         agencyName: agency?.name || "",
         targetDate,
-        requestedTotalCasiers: summary.totalCasiers,
+        requestedTotalCasiers: summary.totalBoxes,
         requestedTotalValueDH: Number(summary.totalValueDH.toFixed(2)),
-        totalCasiers: summary.totalCasiers,
+        totalBoxes: summary.totalBoxes,
         totalValueDH: Number(summary.totalValueDH.toFixed(2)),
         items: requestLines,
         status: "EN_ATTENTE_MAGASINIER",
@@ -436,8 +436,8 @@ function ChargementContent() {
       setActiveTab("history");
       toast.success(
         isAr
-          ? `تم إرسال طلب الشحن المقبل (${summary.totalCasiers} صندوق) إلى نسخة المكتب بنجاح ✓`
-          : `Demande de chargement (${summary.totalCasiers} casiers) envoyée au bureau ✓`
+          ? `تم إرسال طلب الشحن المقبل (${summary.totalBoxes} صندوق) إلى نسخة المكتب بنجاح ✓`
+          : `Demande de chargement (${summary.totalBoxes} boxes) envoyée au bureau ✓`
       );
     } catch {
       toast.error(
@@ -537,10 +537,10 @@ function ChargementContent() {
                   </div>
                   <div className="rounded-xl bg-white border border-indigo-100 p-2 text-center">
                     <span className="text-[10px] text-zinc-500 font-bold block">
-                      {isAr ? "الصناديق المطلوبة" : "Casiers"}
+                      {isAr ? "الصناديق المطلوبة" : "boxes"}
                     </span>
                     <span className="text-sm font-extrabold font-mono text-indigo-800">
-                      {summary.totalCasiers}
+                      {summary.totalBoxes}
                     </span>
                   </div>
                   <div className="rounded-xl bg-white border border-indigo-100 p-2 text-center">
@@ -612,7 +612,7 @@ function ChargementContent() {
                           {isAr ? "المتبقي" : "Reste"}
                         </th>
                         <th className="px-2 py-2 text-center text-[10px] font-bold text-indigo-700">
-                          {isAr ? "صناديق مطلوبة" : "Casiers"}
+                          {isAr ? "صناديق مطلوبة" : "boxes"}
                         </th>
                         <th className="px-2 py-2 text-center text-[10px] font-bold text-amber-700">
                           {isAr ? "وحدات" : "Unités"}
@@ -621,8 +621,8 @@ function ChargementContent() {
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
                       {filteredCatalog.map((item) => {
-                        const cur = qtyMap[item.code] || { casiers: 0, units: 0 };
-                        const active = cur.casiers > 0 || cur.units > 0;
+                        const cur = qtyMap[item.code] || { boxes: 0, units: 0 };
+                        const active = cur.boxes > 0 || cur.units > 0;
                         return (
                           <tr key={item.code} className={active ? "bg-indigo-50/50" : ""}>
                             <td className="px-2.5 py-2 max-w-[150px]">
@@ -642,12 +642,12 @@ function ChargementContent() {
                                 <input
                                   type="number"
                                   min={0}
-                                  value={cur.casiers || ""}
+                                  value={cur.boxes || ""}
                                   placeholder="0"
                                   onChange={(e) =>
                                     setItemQty(
                                       item.code,
-                                      "casiers",
+                                      "boxes",
                                       parseInt(e.target.value || "0", 10) || 0,
                                       item.packagingQty
                                     )
@@ -684,8 +684,8 @@ function ChargementContent() {
               ) : (
                 <div className="space-y-2">
                   {filteredCatalog.map((item) => {
-                    const cur = qtyMap[item.code] || { casiers: 0, units: 0 };
-                    const active = cur.casiers > 0 || cur.units > 0;
+                    const cur = qtyMap[item.code] || { boxes: 0, units: 0 };
+                    const active = cur.boxes > 0 || cur.units > 0;
                     const stockCas =
                       item.packagingQty > 1
                         ? Math.floor(item.truckStockUnits / item.packagingQty)
@@ -715,7 +715,7 @@ function ChargementContent() {
                                   ? `${stockCas}C + ${stockUn}U`
                                   : `${stockUn}U`}
                               </b>{" "}
-                              · {isAr ? "التعبئة:" : "Colisage:"} {item.packagingQty}U
+                              · {isAr ? "التعبئة:" : "Casiers:"} {item.packagingQty}U
                             </p>
                           </div>
                           {active && (
@@ -742,7 +742,7 @@ function ChargementContent() {
                               <span className="text-[10px] font-bold text-indigo-800 block text-center mb-1">
                                 {isAr
                                   ? `الصناديق المطلوبة (${item.packagingQty}U)`
-                                  : `Casiers (${item.packagingQty}U)`}
+                                  : `boxes (${item.packagingQty}U)`}
                               </span>
                               <div className="flex items-center justify-center gap-1">
                                 <button
@@ -750,8 +750,8 @@ function ChargementContent() {
                                   onClick={() =>
                                     setItemQty(
                                       item.code,
-                                      "casiers",
-                                      cur.casiers - 1,
+                                      "boxes",
+                                      cur.boxes - 1,
                                       item.packagingQty
                                     )
                                   }
@@ -762,12 +762,12 @@ function ChargementContent() {
                                 <input
                                   type="number"
                                   min={0}
-                                  value={cur.casiers || ""}
+                                  value={cur.boxes || ""}
                                   placeholder="0"
                                   onChange={(e) =>
                                     setItemQty(
                                       item.code,
-                                      "casiers",
+                                      "boxes",
                                       parseInt(e.target.value || "0", 10) || 0,
                                       item.packagingQty
                                     )
@@ -779,8 +779,8 @@ function ChargementContent() {
                                   onClick={() =>
                                     setItemQty(
                                       item.code,
-                                      "casiers",
-                                      cur.casiers + 1,
+                                      "boxes",
+                                      cur.boxes + 1,
                                       item.packagingQty
                                     )
                                   }
@@ -864,7 +864,7 @@ function ChargementContent() {
                 <div className="mx-auto max-w-lg flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[11px] font-extrabold text-indigo-950 truncate">
-                      {summary.totalCasiers} {isAr ? "صندوق" : "cas."} ·{" "}
+                      {summary.totalBoxes} {isAr ? "صندوق" : "boxes."} ·{" "}
                       {formatAmount(summary.totalValueDH)}
                     </p>
                     <p className="text-[10px] text-zinc-500">
@@ -943,14 +943,14 @@ function ChargementContent() {
                   const reqTotalCas =
                     req.requestedTotalCasiers ??
                     (req.items || []).reduce(
-                      (s, l) => s + Number(l.requestedCasiers ?? l.casiers ?? 0),
+                      (s, l) => s + Number(l.requestedCasiers ?? l.boxes ?? 0),
                       0
                     );
                   const reqTotalVal =
                     req.requestedTotalValueDH ??
                     (req.items || []).reduce((s, l) => {
                       const pack = l.packagingQty > 1 ? l.packagingQty : 1;
-                      const rCas = Number(l.requestedCasiers ?? l.casiers ?? 0);
+                      const rCas = Number(l.requestedCasiers ?? l.boxes ?? 0);
                       const rUn = Number(l.requestedUnits ?? (l.packagingQty > 1 ? 0 : l.units) ?? 0);
                       const units = l.packagingQty > 1 ? rCas * pack + rUn : rUn || rCas;
                       return s + units * Number(l.pu || 0);
@@ -961,7 +961,7 @@ function ChargementContent() {
                     : req.approvedTotalCasiers ??
                       (isApproved
                         ? (req.items || []).reduce(
-                            (s, l) => s + Number(l.approvedCasiers ?? l.casiers ?? 0),
+                            (s, l) => s + Number(l.approvedCasiers ?? l.boxes ?? 0),
                             0
                           )
                         : 0);
@@ -1081,7 +1081,7 @@ function ChargementContent() {
                             {isAr ? "ما طلبه البائع" : "Demandé par vendeur"}
                           </span>
                           <p className="text-xs font-extrabold font-mono text-indigo-950 mt-0.5">
-                            {reqTotalCas} {isAr ? "صندوق" : "Cas."}
+                            {reqTotalCas} {isAr ? "صندوق" : "boxes."}
                           </p>
                           <p className="text-[10px] font-mono text-indigo-700">
                             {formatAmount(reqTotalVal)}
@@ -1103,7 +1103,7 @@ function ChargementContent() {
                           {isApproved || isRefused ? (
                             <>
                               <p className="text-xs font-extrabold font-mono text-emerald-900 mt-0.5">
-                                {appTotalCas} {isAr ? "صندوق" : "Cas."}
+                                {appTotalCas} {isAr ? "صندوق" : "boxes."}
                               </p>
                               <p className="text-[10px] font-mono text-emerald-700">
                                 {formatAmount(appTotalVal)}
@@ -1140,13 +1140,13 @@ function ChargementContent() {
                             <tbody className="divide-y divide-zinc-100">
                               {(req.items || []).map((ln, idx) => {
                                 const pack = ln.packagingQty > 1 ? ln.packagingQty : 1;
-                                const rCas = Number(ln.requestedCasiers ?? ln.casiers ?? 0);
+                                const rCas = Number(ln.requestedCasiers ?? ln.boxes ?? 0);
                                 const rUn = Number(
                                   ln.requestedUnits ?? (pack > 1 ? 0 : ln.units) ?? 0
                                 );
                                 const aCas = isRefused
                                   ? 0
-                                  : Number(ln.approvedCasiers ?? ln.casiers ?? 0);
+                                  : Number(ln.approvedCasiers ?? ln.boxes ?? 0);
                                 const aUn = isRefused
                                   ? 0
                                   : Number(
@@ -1216,13 +1216,13 @@ function ChargementContent() {
                         <div className="space-y-1.5">
                           {(req.items || []).map((ln, idx) => {
                             const pack = ln.packagingQty > 1 ? ln.packagingQty : 1;
-                            const rCas = Number(ln.requestedCasiers ?? ln.casiers ?? 0);
+                            const rCas = Number(ln.requestedCasiers ?? ln.boxes ?? 0);
                             const rUn = Number(
                               ln.requestedUnits ?? (pack > 1 ? 0 : ln.units) ?? 0
                             );
                             const aCas = isRefused
                               ? 0
-                              : Number(ln.approvedCasiers ?? ln.casiers ?? 0);
+                              : Number(ln.approvedCasiers ?? ln.boxes ?? 0);
                             const aUn = isRefused
                               ? 0
                               : Number(ln.approvedUnits ?? (pack > 1 ? 0 : ln.units) ?? 0);

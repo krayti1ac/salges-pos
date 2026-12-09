@@ -527,11 +527,29 @@ export default function RouteHistoryMapPage() {
 
   const routeLatLngs = pts.map(function(p) { return [p.lat, p.lng]; });
   const routeGroup = L.layerGroup();
-  if (routeLatLngs.length >= 2) {
-    L.polyline(routeLatLngs, { color: '#ffffff', weight: 6.5, opacity: 0.92 }).addTo(routeGroup);
-    L.polyline(routeLatLngs, { color: '#1a73e8', weight: 3.5, opacity: 0.92, dashArray: '8, 6' }).addTo(routeGroup);
-  }
   routeGroup.addTo(map);
+
+  function drawPolyline(latlngs) {
+    L.polyline(latlngs, { color: '#ffffff', weight: 6.5, opacity: 0.92 }).addTo(routeGroup);
+    L.polyline(latlngs, { color: '#1a73e8', weight: 3.5, opacity: 0.92, dashArray: '8, 6' }).addTo(routeGroup);
+  }
+
+  async function drawRoadRoute() {
+    if (routeLatLngs.length < 2) return;
+    const coords = pts.map(function(p) { return p.lng + ',' + p.lat; }).join(';');
+    const url = 'https://router.project-osrm.org/route/v1/driving/' + encodeURIComponent(coords) + '?overview=full&geometries=geojson&steps=false';
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data && data.routes && data.routes[0] && data.routes[0].geometry) {
+        const roadLatLngs = data.routes[0].geometry.coordinates.map(function(c) { return [c[1], c[0]]; });
+        drawPolyline(roadLatLngs);
+        return;
+      }
+    } catch (e) {}
+    drawPolyline(routeLatLngs);
+  }
+  drawRoadRoute();
 
   const markersById = {};
   const bounds = [];

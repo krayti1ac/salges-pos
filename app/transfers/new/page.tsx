@@ -70,7 +70,7 @@ export default function NewTransferPage() {
   );
   const [warehouseOptions, setWarehouseOptions] = useState<string[]>(DANONE_FLEET_WAREHOUSES);
   const [productId, setProductId] = useState("");
-  const [casiersCount, setCasiersCount] = useState("0");
+  const [boxesCount, setBoxesCount] = useState("0");
   const [unitsCount, setUnitsCount] = useState("0");
   const [notes, setNotes] = useState("");
 
@@ -166,10 +166,10 @@ export default function NewTransferPage() {
   );
 
   const totalQuantity = useMemo(() => {
-    const c = Math.max(0, parseInt(casiersCount || "0", 10) || 0);
+    const c = Math.max(0, parseInt(boxesCount || "0", 10) || 0);
     const u = Math.max(0, parseInt(unitsCount || "0", 10) || 0);
     return c * packQty + u;
-  }, [casiersCount, unitsCount, packQty]);
+  }, [boxesCount, unitsCount, packQty]);
 
   const fromWarehouse =
     transferType === "TRANSFERT_OUT" ? myTruckLabel : counterpartyWarehouse;
@@ -209,7 +209,7 @@ export default function NewTransferPage() {
         to_warehouse: toWarehouse,
         product_id: productId,
         quantity: totalQuantity,
-        casiers: parseInt(casiersCount || "0", 10) || 0,
+        boxes: parseInt(boxesCount || "0", 10) || 0,
         units: parseInt(unitsCount || "0", 10) || 0,
         type: transferType,
         notes: notes || null,
@@ -246,7 +246,7 @@ export default function NewTransferPage() {
             transferType === "TRANSFERT_OUT" ? "SORTIE (Cession)" : "ENTRÉE (Réception)"
           }\nDe: ${fromWarehouse}\nVers: ${toWarehouse}\nArticle: ${
             selectedProduct?.code
-          } ${selectedProduct?.designation}\nQuantité: ${totalQuantity} U (${casiersCount} Cas. + ${unitsCount} U)`,
+          } ${selectedProduct?.designation}\nQuantité: ${totalQuantity} U (${boxesCount} ????? + ${unitsCount} U)`,
         }),
       }).catch(() => {});
 
@@ -260,7 +260,7 @@ export default function NewTransferPage() {
           items: [
             {
               code: selectedProduct.code,
-              designation: `${selectedProduct.designation} (${casiersCount}C+${unitsCount}U)`,
+              designation: `${selectedProduct.designation} (${boxesCount}C+${unitsCount}U)`,
               quantity: totalQuantity,
               unitPrice: selectedProduct.pu || 0,
               total: totalQuantity * (selectedProduct.pu || 0),
@@ -407,8 +407,8 @@ export default function NewTransferPage() {
                   <Input
                     type="number"
                     min="0"
-                    value={casiersCount}
-                    onChange={(e) => setCasiersCount(e.target.value)}
+                    value={boxesCount}
+                    onChange={(e) => setBoxesCount(e.target.value)}
                     className="font-mono font-bold text-center"
                   />
                 </div>
