@@ -1,4 +1,4 @@
-"use client";
+ï»¿"use client";
 
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -115,7 +115,7 @@ export default function InventoryPage() {
           setChargementCounts(initialChrg);
         }
       })
-      .catch(() => toast.error(isAr ? "??? ????? ??????" : "Échec du chargement du stock"))
+      .catch(() => toast.error(isAr ? "??? ????? ??????" : "Ã‰chec du chargement du stock"))
       .finally(() => setLoading(false));
 
     getExchanges()
@@ -142,7 +142,7 @@ export default function InventoryPage() {
     [items]
   );
 
-  // Phase 12: Physical Count & Discrepancy (Écart Stock) Calculations
+  // Phase 12: Physical Count & Discrepancy (Ã‰cart Stock) Calculations
   const reconciliation = useMemo(() => {
     const rows = items.map((it) => {
       const theo = it.stock;
@@ -197,7 +197,7 @@ export default function InventoryPage() {
     setChargementCounts(reset);
     setChargementValidated(false);
     toast.success(
-      isAr ? "??? ?????? ????? ?? ?????? ??????" : "Chargement aligné sur le stock théorique"
+      isAr ? "??? ?????? ????? ?? ?????? ??????" : "Chargement alignÃ© sur le stock thÃ©orique"
     );
   };
 
@@ -227,7 +227,7 @@ export default function InventoryPage() {
       toast.success(
         isAr
           ? "?? ?????? ??? ??????? ??? ??? ????? ?"
-          : "Chargement du camion validé ?"
+          : "Chargement du camion validÃ© ?"
       );
     } catch {
       toast.error(isAr ? "???? ??? ?????" : "Erreur de sauvegarde");
@@ -248,7 +248,7 @@ export default function InventoryPage() {
     toast.success(
       isAr
         ? "??? ?????? ???? ??????? ?? ?????? ?????? (100% ?????)"
-        : "Tous les articles alignés sur le stock théorique"
+        : "Tous les articles alignÃ©s sur le stock thÃ©orique"
     );
   };
 
@@ -285,12 +285,12 @@ export default function InventoryPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: `?? Écart Déchargement Camion — ${seller?.full_name || seller?.seller_code}`,
+            title: `?? Ã‰cart DÃ©chargement Camion â€” ${seller?.full_name || seller?.seller_code}`,
             type: "ECART_STOCK_CAMION",
             severity: "warning",
             agency: agency?.name || agency?.code || "-",
             user: seller?.full_name || seller?.seller_code || "-",
-            message: `Stock Théorique: ${totalValue.toFixed(2)} DH\nStock Physique: ${reconciliation.physicalValue.toFixed(2)} DH\nÉcart Stock: ${reconciliation.ecartValueDH.toFixed(2)} DH (${reconciliation.itemsWithEcart} réf.)`,
+            message: `Stock ThÃ©orique: ${totalValue.toFixed(2)} DH\nStock Physique: ${reconciliation.physicalValue.toFixed(2)} DH\nÃ‰cart Stock: ${reconciliation.ecartValueDH.toFixed(2)} DH (${reconciliation.itemsWithEcart} rÃ©f.)`,
           }),
         }).catch(() => {});
       }
@@ -298,7 +298,7 @@ export default function InventoryPage() {
       toast.success(
         isAr
           ? "?? ?????? ????? ?????? ?????? ??????? ????? ?? ????? ??????? ?"
-          : "Inventaire physique de déchargement validé ?"
+          : "Inventaire physique de dÃ©chargement validÃ© ?"
       );
       setShowPrintModal(true);
     } catch {
@@ -329,7 +329,7 @@ export default function InventoryPage() {
         code: r.item.product.code,
         designation:
           r.ecartQty !== 0
-            ? `${r.item.product.designation} (Écart:${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty})`
+            ? `${r.item.product.designation} (Ã‰cart:${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty})`
             : r.item.product.designation,
         quantity: isPhysiqueMode ? r.phys : r.theo,
         unitPrice: r.item.product.pu,
@@ -352,9 +352,9 @@ export default function InventoryPage() {
   const handlePrintBluetooth = async () => {
     try {
       await printViaWebBluetooth(buildReceiptData());
-      toast.success(isAr ? "?? ??????? ???????" : "Envoyé à l'imprimante");
+      toast.success(isAr ? "?? ??????? ???????" : "EnvoyÃ© Ã  l'imprimante");
     } catch {
-      toast.error(isAr ? "??? ???????" : "Échec de l'impression");
+      toast.error(isAr ? "??? ???????" : "Ã‰chec de l'impression");
     }
   };
 
@@ -391,7 +391,7 @@ export default function InventoryPage() {
               }`}
             >
               <Package className="w-3.5 h-3.5" />
-              <span>{isAr ? "?????? ??????" : "Stock Théorique"}</span>
+              <span>{isAr ? "?????? ??????" : "Stock ThÃ©orique"}</span>
             </button>
 
             <button
@@ -417,7 +417,7 @@ export default function InventoryPage() {
               }`}
             >
               <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>{isAr ? "????? ????????" : "Déchargement"}</span>
+              <span>{isAr ? "????? ????????" : "DÃ©chargement"}</span>
             </button>
 
             <button
@@ -430,7 +430,7 @@ export default function InventoryPage() {
               }`}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>{isAr ? "?????????" : "Échanges"}</span>
+              <span>{isAr ? "?????????" : "Ã‰changes"}</span>
             </button>
           </div>
         }
@@ -446,7 +446,7 @@ export default function InventoryPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isAr ? "??? ???? ?? ??? ??????..." : "Rechercher code ou désignation..."}
+              placeholder={isAr ? "??? ???? ?? ??? ??????..." : "Rechercher code ou dÃ©signation..."}
               className="w-full text-xs bg-transparent outline-none text-zinc-800"
             />
           </div>
@@ -459,12 +459,12 @@ export default function InventoryPage() {
                   <h2 className="text-xs font-extrabold text-emerald-950">
                     {isAr
                       ? "?????? ??? ????? ???????"
-                      : "Contrôle Physique de Déchargement"}
+                      : "ContrÃ´le Physique de DÃ©chargement"}
                   </h2>
                   <p className="text-[11px] text-zinc-500">
                     {isAr
                       ? "???? ?????? ??????? ???????? ?? ??????? ???????? ???????"
-                      : "Saisissez les quantités physiques restantes par Casiers et unité"}
+                      : "Saisissez les quantitÃ©s physiques restantes par Casiers et unitÃ©"}
                   </p>
                 </div>
                 <button
@@ -480,7 +480,7 @@ export default function InventoryPage() {
               <div className="grid grid-cols-3 gap-2 pt-1">
                 <div className="rounded-xl bg-white p-2 border border-zinc-200 text-center">
                   <p className="text-[10px] text-zinc-500 font-semibold">
-                    {isAr ? "??????" : "Théorique"}
+                    {isAr ? "??????" : "ThÃ©orique"}
                   </p>
                   <p className="text-xs font-extrabold font-mono text-zinc-800 mt-0.5">
                     {formatAmount(totalValue)}
@@ -509,14 +509,14 @@ export default function InventoryPage() {
                     {reconciliation.ecartValueDH === 0
                       ? isAr
                         ? "?????? (????? ?)"
-                        : "Écart (OK)"
+                        : "Ã‰cart (OK)"
                       : reconciliation.ecartValueDH < 0
                       ? isAr
                         ? "??? (Manquant)"
                         : "Manquant"
                       : isAr
-                      ? "???? (Excédent)"
-                      : "Excédent"}
+                      ? "???? (ExcÃ©dent)"
+                      : "ExcÃ©dent"}
                   </p>
                   <p className="text-xs font-extrabold font-mono mt-0.5">
                     {reconciliation.ecartValueDH > 0 ? "+" : ""}
@@ -652,7 +652,7 @@ export default function InventoryPage() {
                     <p className="text-[11px] text-zinc-500">
                       {isAr
                         ? "???? ??????? ???????? ?? ??????? ???????? ???????"
-                        : "Saisissez les quantités chargées par Casiers et unité"}
+                        : "Saisissez les quantitÃ©s chargÃ©es par Casiers et unitÃ©"}
                     </p>
                   </div>
                   <button
@@ -668,7 +668,7 @@ export default function InventoryPage() {
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <div className="rounded-xl bg-white p-2 border border-zinc-200 text-center">
                     <p className="text-[10px] text-zinc-500 font-semibold">
-                      {isAr ? "??????? ????????" : "Articles chargés"}
+                      {isAr ? "??????? ????????" : "Articles chargÃ©s"}
                     </p>
                     <p className="text-xs font-extrabold font-mono text-zinc-800 mt-0.5">
                       {
@@ -698,7 +698,7 @@ export default function InventoryPage() {
                           {isAr ? "??????" : "Produit"}
                         </th>
                         <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                          {isAr ? "????" : "Théo."}
+                          {isAr ? "????" : "ThÃ©o."}
                         </th>
                         <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                           {isAr ? "???????" : "Casiers"}
@@ -808,7 +808,7 @@ export default function InventoryPage() {
                     <div className="mt-2 grid grid-cols-3 gap-2 items-center text-xs">
                       <div className="bg-zinc-50 rounded-lg p-1.5 border border-zinc-200">
                         <span className="text-[10px] text-zinc-500 block">
-                          {isAr ? "?????? ??????" : "Théorique"}
+                          {isAr ? "?????? ??????" : "ThÃ©orique"}
                         </span>
                         <span className="font-mono font-bold text-zinc-800">
                           {item.stock}
@@ -836,7 +836,7 @@ export default function InventoryPage() {
                         </div>
                       ) : (
                         <div className="text-[10px] text-zinc-400 text-center">
-                          {isAr ? "??? ???????" : "Par unité"}
+                          {isAr ? "??? ???????" : "Par unitÃ©"}
                         </div>
                       )}
 
@@ -845,10 +845,10 @@ export default function InventoryPage() {
                           {pack > 1
                             ? isAr
                               ? "+ ????? ?????"
-                              : "+ Unités"
+                              : "+ UnitÃ©s"
                             : isAr
                             ? "?????? ????????"
-                            : "Qté Chargée"}
+                            : "QtÃ© ChargÃ©e"}
                         </label>
                         <input
                           type="number"
@@ -887,7 +887,7 @@ export default function InventoryPage() {
               if (filteredExchanges.length === 0) {
                 return (
                   <div className="py-10 text-center text-sm text-zinc-500 bg-white rounded-2xl border border-zinc-200">
-                    {isAr ? "?? ???? ?????? ?? ????? ?????????" : "Aucun échange enregistré"}
+                    {isAr ? "?? ???? ?????? ?? ????? ?????????" : "Aucun Ã©change enregistrÃ©"}
                   </div>
                 );
               }
@@ -900,7 +900,7 @@ export default function InventoryPage() {
                           {isAr ? "??????" : "Produit"}
                         </th>
                         <th className="px-2 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase whitespace-nowrap">
-                          {isAr ? "??????" : "Qté"}
+                          {isAr ? "??????" : "QtÃ©"}
                         </th>
                         <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">
                           {isAr ? "????? / ??????" : "Motif / Client"}
@@ -923,7 +923,7 @@ export default function InventoryPage() {
                           </td>
                           <td className="px-2 py-2 text-[11px] text-zinc-600 truncate max-w-[140px]">
                             {ex.reason || "-"}
-                            {ex.client?.name ? ` • ${ex.client.name}` : ""}
+                            {ex.client?.name ? ` â€¢ ${ex.client.name}` : ""}
                           </td>
                         </tr>
                       ))}
@@ -945,7 +945,7 @@ export default function InventoryPage() {
                           {ex.returned_product?.designation || "-"}
                         </p>
                         <p className="text-[11px] text-zinc-500 truncate mt-0.5">
-                          {ex.reason || "-"} {ex.client?.name ? `• ${ex.client.name}` : ""}
+                          {ex.reason || "-"} {ex.client?.name ? `â€¢ ${ex.client.name}` : ""}
                         </p>
                       </div>
                       <span className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-mono text-xs font-extrabold shrink-0">
@@ -966,7 +966,7 @@ export default function InventoryPage() {
                       {isAr ? "??????" : "Produit"}
                     </th>
                     <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "????" : "Théo."}
+                      {isAr ? "????" : "ThÃ©o."}
                     </th>
                     <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                       {isAr ? "???????" : "Casiers"}
@@ -975,7 +975,7 @@ export default function InventoryPage() {
                       {isAr ? "????" : "U"}
                     </th>
                     <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
-                      {isAr ? "??????" : "Écart"}
+                      {isAr ? "??????" : "Ã‰cart"}
                     </th>
                   </tr>
                 </thead>
@@ -1117,7 +1117,7 @@ export default function InventoryPage() {
                       <div className="mt-2 grid grid-cols-3 gap-2 items-center text-xs">
                         <div className="bg-zinc-50 rounded-lg p-1.5 border border-zinc-200">
                           <span className="text-[10px] text-zinc-500 block">
-                            {isAr ? "?????? (?????)" : "Théorique"}
+                            {isAr ? "?????? (?????)" : "ThÃ©orique"}
                           </span>
                           <span className="font-mono font-bold text-zinc-800">
                             {r.theo}{" "}
@@ -1150,7 +1150,7 @@ export default function InventoryPage() {
                           </div>
                         ) : (
                           <div className="text-[10px] text-zinc-400 text-center">
-                            {isAr ? "??? ???????" : "Par unité"}
+                            {isAr ? "??? ???????" : "Par unitÃ©"}
                           </div>
                         )}
 
@@ -1159,10 +1159,10 @@ export default function InventoryPage() {
                             {r.pack > 1
                               ? isAr
                                 ? "+ ????? ?????"
-                                : "+ Unités"
+                                : "+ UnitÃ©s"
                               : isAr
                               ? "???? ??????"
-                              : "Qté Physique"}
+                              : "QtÃ© Physique"}
                           </label>
                           <input
                             type="number"
@@ -1202,7 +1202,7 @@ export default function InventoryPage() {
                   : "Valeur Chargement"
                 : isAr
                 ? "?????? ???? ?????? ??????"
-                : "Total Stock Théorique"}
+                : "Total Stock ThÃ©orique"}
             </p>
             <p className="text-lg font-extrabold text-emerald-700 font-mono">
               {formatAmount(
@@ -1229,7 +1229,7 @@ export default function InventoryPage() {
               <span>
                 {isAr
                   ? "?????? ????? ?????? ??? ???????"
-                  : "Valider & Bon Déchargement"}
+                  : "Valider & Bon DÃ©chargement"}
               </span>
             </Button>
           ) : activeTab === "chargement" ? (
@@ -1264,7 +1264,7 @@ export default function InventoryPage() {
               {activeTab === "physique" || countValidated
                 ? isAr
                   ? "??? ??? ?????? ??????? (58mm)"
-                  : "Bon de Déchargement & Écart"
+                  : "Bon de DÃ©chargement & Ã‰cart"
                 : t("inventoryReceipt")}
             </DialogTitle>
           </DialogHeader>
@@ -1273,7 +1273,7 @@ export default function InventoryPage() {
             id="inventory-print-area"
             className="rounded border border-zinc-300 bg-white p-3.5 text-xs leading-tight max-h-[65vh] overflow-y-auto font-mono"
           >
-            <p className="text-center font-bold">CENTRALE DANONE — SALGES</p>
+            <p className="text-center font-bold">CENTRALE DANONE â€” SALGES</p>
             <p className="text-center text-[11px]">
               {new Date().toLocaleDateString("fr-FR")}{" "}
               {new Date().toLocaleTimeString("fr-FR", {
@@ -1303,11 +1303,11 @@ export default function InventoryPage() {
                   </p>
                   <div className="flex justify-between text-[11px]">
                     <span>
-                      Théo: {r.theo} | Phys: <b>{r.phys}</b> ({cartons}C+{unites}U)
+                      ThÃ©o: {r.theo} | Phys: <b>{r.phys}</b> ({cartons}C+{unites}U)
                     </span>
                     <span className={r.ecartQty !== 0 ? "font-bold" : ""}>
                       {r.ecartQty !== 0
-                        ? `Écart: ${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty}`
+                        ? `Ã‰cart: ${r.ecartQty > 0 ? `+${r.ecartQty}` : r.ecartQty}`
                         : "OK"}
                     </span>
                   </div>
@@ -1318,7 +1318,7 @@ export default function InventoryPage() {
             <hr className="my-2 border-dashed border-zinc-400" />
             <div className="space-y-1 text-[11px]">
               <div className="flex justify-between">
-                <span>{isAr ? "?????? ???????:" : "Val. Théorique:"}</span>
+                <span>{isAr ? "?????? ???????:" : "Val. ThÃ©orique:"}</span>
                 <span className="font-bold">{formatAmount(totalValue)}</span>
               </div>
               <div className="flex justify-between">
@@ -1326,7 +1326,7 @@ export default function InventoryPage() {
                 <span className="font-bold">{formatAmount(reconciliation.physicalValue)}</span>
               </div>
               <div className="flex justify-between font-extrabold border-t border-zinc-300 pt-1">
-                <span>{isAr ? "???? ??????:" : "ÉCART STOCK:"}</span>
+                <span>{isAr ? "???? ??????:" : "Ã‰CART STOCK:"}</span>
                 <span>
                   {reconciliation.ecartValueDH > 0 ? "+" : ""}
                   {formatAmount(reconciliation.ecartValueDH)}
