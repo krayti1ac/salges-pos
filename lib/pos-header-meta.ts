@@ -14,7 +14,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
   if (path === "/") {
     return {
       code: "POS",
-      title: isAr ? "نقطة البيع المتنقلة" : "SALGES Mobile POS",
+      title: isAr ? "نقطة البيع المتنقلة" : "SALGES Mobile",
       subtitle: "",
     };
   }
@@ -271,7 +271,7 @@ export function resolvePosHeaderMeta(pathname: string, isAr: boolean): PosHeader
 
   return {
     code: "POS",
-    title: isAr ? "نقطة البيع SALGES" : "SALGES POS",
+    title: isAr ? "نقطة البيع SALGES" : "SALGES",
     subtitle: "",
   };
 }

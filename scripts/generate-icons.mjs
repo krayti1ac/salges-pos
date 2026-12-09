@@ -13,7 +13,7 @@ const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const ICONS_DIR = path.join(PUBLIC_DIR, 'icons');
 
 /**
- * SALGES Mobile POS emblem in 512x512 coordinate space:
+ * SALGES Mobile emblem in 512x512 coordinate space:
  * - Compact handheld PDA terminal + speaker slot + home dot
  * - Electric cyan ticket lines + emerald POS validation checkmark
  */
@@ -177,7 +177,7 @@ ico_sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256,
 any_img.save(os.path.join(public_dir, 'favicon.ico'), format='ICO', sizes=ico_sizes)
 if os.path.isdir(app_dir):
     any_img.save(os.path.join(app_dir, 'favicon.ico'), format='ICO', sizes=ico_sizes)
-print('Generated SALGES Mobile POS icons successfully.')
+print('Generated SALGES Mobile icons successfully.')
 `;
 
   execFileSync('python', ['-c', pyScript], { stdio: 'inherit' });

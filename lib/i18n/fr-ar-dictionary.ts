@@ -263,7 +263,7 @@ export const RAW_FR_AR_ENTRIES: [string, string][] = [
   ['SALGES Cartographie Live', 'خريطة SALGES المباشرة'],
   ['SALGES Interactive Map', 'خريطة SALGES التفاعلية'],
   ['SALGES Smart Promo Simulator', 'محاكي العروض الذكي SALGES'],
-  ['SALGES Mobile POS (Agence Vendeur)', 'نقطة البيع المتنقلة SALGES (وكالة البائع)'],
+  ['SALGES Mobile (Agence Vendeur)', 'نقطة البيع المتنقلة SALGES (وكالة البائع)'],
 
   // ============================================================================
   // 5. LOADING / EMPTY STATES & MESSAGES
@@ -2025,7 +2025,7 @@ export const RAW_FR_AR_ENTRIES: [string, string][] = [
   ['SALGES Identity', 'هوية SALGES'],
   ['SALGES Interactive Map', 'خريطة SALGES التفاعلية'],
   ['SALGES Logistique', 'SALGES اللوجستيك'],
-  ['SALGES Mobile POS (Agence Vendeur)', 'نقطة البيع المتنقلة SALGES (وكالة البائع)'],
+  ['SALGES Mobile (Agence Vendeur)', 'نقطة البيع المتنقلة SALGES (وكالة البائع)'],
   ['SALGES Smart Command Palette', 'لوحة الأوامر الذكية SALGES'],
   ['SALGES — Centre des Ventes (Consultations BLs)', 'SALGES — مركز المبيعات (استشارات الوصولات BL)'],
   ['SALGES — Centre des Ventes & Modifications', 'SALGES — مركز المبيعات والتعديلات'],

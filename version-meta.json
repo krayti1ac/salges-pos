@@ -1,8 +1,24 @@
 {
-  "version": "3.0.362",
-  "build": 363,
+  "version": "3.0.364",
+  "build": 365,
   "updatedAt": "2026-12-09",
   "history": [
+    {
+      "version": "3.0.364",
+      "build": 365,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.363",
+      "build": 364,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.363"
+    },
     {
       "version": "3.0.362",
       "build": 363,
@@ -106,22 +122,6 @@
       "date": "2026-12-08",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.346"
-    },
-    {
-      "version": "3.0.345",
-      "build": 346,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.343",
-      "build": 344,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -650,7 +650,7 @@
       "lines": 46
     },
     "lib/i18n/fr-ar-dictionary.ts": {
-      "hash": "05008b78cbd95b539559d5a7386d31166f7d0e54ae0630a8ea0d25a9a495a01c",
+      "hash": "101bcc17f89534b32bff96e27f5622ca904a861640913df9915dfecc6cec10f8",
       "lines": 2690
     },
     "lib/i18n/translations.ts": {
@@ -670,7 +670,7 @@
       "lines": 409
     },
     "lib/pos-header-meta.ts": {
-      "hash": "ea1a80e2940f5fb5b4910ec364d4bad1203d2bcc936c3924982e18c803553952",
+      "hash": "9b5a2aaa4f8d2edd5949841eae3a31f1c3682404576fe29a5c35a9a3d35e0aa5",
       "lines": 243
     },
     "lib/print/thermalPrinter.ts": {

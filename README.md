@@ -1,6 +1,6 @@
-# SALGES Mobile POS
+# SALGES Mobile
 
-Next.js app for SALGES Mobile POS (offline-capable).
+Next.js app for SALGES Mobile (offline-capable).
 
 ## Setup
 ```bash
