@@ -431,10 +431,10 @@ export default function SectorsPage() {
                                       onClick={() => toggleDay(index, d.key)}
                                       disabled={!isEditing}
                                       className={`rounded border px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
-                                        !isEditing
-                                          ? "opacity-50 cursor-not-allowed"
-                                          : active
-                                          ? `${colors.border} bg-emerald-600 text-white`
+                                        active
+                                          ? `${colors.border} ${colors.bg} ${colors.text} ${isEditing ? colors.hover : ''}`
+                                          : !isEditing
+                                          ? "opacity-50 cursor-not-allowed border-zinc-300 bg-white text-zinc-400"
                                           : `${colors.border} ${colors.bg} ${colors.text} ${colors.hover}`
                                       }`}
                                       title={isAr ? d.ar : d.fr}
@@ -518,29 +518,29 @@ export default function SectorsPage() {
                         <Calendar className="h-3.5 w-3.5" />
                         {isAr ? "أيام زيارة الزبناء" : "Jours de visite"}
                       </p>
-                       <div className="flex flex-wrap gap-1.5">
-                          {WEEK_DAYS.map((d) => {
-                            const active = r[d.key];
-                            const colors = DAY_COLORS[d.key];
-                            return (
-                              <button
-                                key={d.key}
-                                type="button"
-                                onClick={() => toggleDay(index, d.key)}
-                                disabled={!isEditing}
-                                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-                                  !isEditing
-                                    ? "opacity-50 cursor-not-allowed"
-                                    : active
-                                    ? `${colors.border} bg-emerald-600 text-white`
-                                    : `${colors.border} ${colors.bg} ${colors.text} ${colors.hover}`
-                                }`}
-                              >
-                                {isAr ? d.ar : d.fr}
-                              </button>
-                            );
-                          })}
-                        </div>
+                     <div className="flex flex-wrap gap-1.5">
+                           {WEEK_DAYS.map((d) => {
+                             const active = r[d.key];
+                             const colors = DAY_COLORS[d.key];
+                             return (
+                               <button
+                                 key={d.key}
+                                 type="button"
+                                 onClick={() => toggleDay(index, d.key)}
+                                 disabled={!isEditing}
+                                 className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                                   active
+                                     ? `${colors.border} ${colors.bg} ${colors.text} ${isEditing ? colors.hover : ''}`
+                                     : !isEditing
+                                     ? "opacity-50 cursor-not-allowed border-zinc-300 bg-white text-zinc-400"
+                                     : `${colors.border} ${colors.bg} ${colors.text} ${colors.hover}`
+                                 }`}
+                               >
+                                 {isAr ? d.ar : d.fr}
+                               </button>
+                             );
+                           })}
+                         </div>
                     </div>
 
                     {isActionOpen && (
