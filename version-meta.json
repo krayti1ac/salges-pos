@@ -1,8 +1,24 @@
 {
-  "version": "3.0.347",
-  "build": 348,
-  "updatedAt": "2026-12-08",
+  "version": "3.0.349",
+  "build": 350,
+  "updatedAt": "2026-12-09",
   "history": [
+    {
+      "version": "3.0.349",
+      "build": 350,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
+    {
+      "version": "3.0.348",
+      "build": 349,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.348"
+    },
     {
       "version": "3.0.347",
       "build": 348,
@@ -106,22 +122,6 @@
       "date": "2026-12-08",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.327",
-      "build": 328,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
-    },
-    {
-      "version": "3.0.326",
-      "build": 327,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.326"
     }
   ],
   "files": {
@@ -262,8 +262,8 @@
       "lines": 1239
     },
     "app/clients/map/page.tsx": {
-      "hash": "dbd937a41005a4bb33800aa8e1f82ffaef70b2426d18f6be72b84b6c4854305a",
-      "lines": 878
+      "hash": "09febbfb3de8f43309f35d0715f109653f41247d35ba878c4eee258b2f2e4b3c",
+      "lines": 971
     },
     "app/clients/new/page.tsx": {
       "hash": "980be90fcd09b3ff5d020898a8fff69de51a5dcb67383fbf0c68244fc1db4bc9",

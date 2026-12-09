@@ -60,6 +60,8 @@ export default function RouteHistoryMapPage() {
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayLocalDate());
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [visibleSectors, setVisibleSectors] = useState<Set<string>>(new Set());
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const ownerCode = seller?.seller_code || "";
@@ -180,9 +182,46 @@ export default function RouteHistoryMapPage() {
     [clients, selectedDate, sectorSchedule]
   );
 
+  useEffect(() => {
+    setVisibleSectors(new Set(scheduledSectors));
+  }, [scheduledSectors.join("|")]);
+
+  const visibleSectorKeys = useMemo(
+    () => new Set([...visibleSectors].map((name) => normalizeSectorKey(name))),
+    [visibleSectors]
+  );
+
+  const visibleGpsClients = useMemo(
+    () =>
+      gpsClients.filter((client) => {
+        const name = client.sector?.name;
+        return Boolean(name && visibleSectorKeys.has(normalizeSectorKey(name)));
+      }),
+    [gpsClients, visibleSectorKeys]
+  );
+
+  const sectorClientCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const client of gpsClients) {
+      const name = client.sector?.name;
+      if (!name) continue;
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    return counts;
+  }, [gpsClients]);
+
+  const toggleSector = useCallback((sector: string) => {
+    setVisibleSectors((prev) => {
+      const next = new Set(prev);
+      if (next.has(sector)) next.delete(sector);
+      else next.add(sector);
+      return next;
+    });
+  }, []);
+
   const orderedClients = useMemo(
-    () => orderStopsNearestNeighbor(gpsClients, userLocation),
-    [gpsClients, userLocation]
+    () => orderStopsNearestNeighbor(visibleGpsClients, userLocation),
+    [visibleGpsClients, userLocation]
   );
 
   const classifiedClients = useMemo(
@@ -784,7 +823,66 @@ export default function RouteHistoryMapPage() {
           </div>
         </div>
 
-        {/* Interactive Google-Style Map Area */}
+        {/* Sector visibility sidebar */}
+<div className="mt-2 shrink-0 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-sm overflow-hidden flex flex-col">
+  <button
+    type="button"
+    onClick={() => setSidebarOpen((o) => !o)}
+    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 cursor-pointer"
+  >
+    <div className="flex items-center gap-2 min-w-0">
+      <span className="text-[11px] font-bold text-zinc-900 dark:text-zinc-100 truncate">
+        {isAr ? "القطاعات" : "Secteurs"}
+      </span>
+      <span className="text-[10px] text-zinc-500 dark:text-zinc-400 shrink-0">
+        {scheduledSectors.length}
+      </span>
+    </div>
+    {isAr ? (
+      <ChevronLeft className={`h-4 w-4 shrink-0 transition-transform duration-200 ${!sidebarOpen ? "" : "-rotate-90"}`} />
+    ) : (
+      <ChevronRight className={`h-4 w-4 shrink-0 transition-transform duration-200 ${!sidebarOpen ? "" : "rotate-90"}`} />
+    )}
+  </button>
+  {sidebarOpen && (
+    <div className="p-2 max-h-[34vh] overflow-y-auto">
+      {scheduledSectors.length === 0 ? (
+        <p className="text-[11px] text-center text-zinc-500 dark:text-zinc-400">
+          {isAr ? "لا يوجد سكتور مبرمج لهذا اليوم" : "Aucun secteur programmé ce jour"}
+        </p>
+      ) : (
+        <div className="space-y-1">
+          {scheduledSectors.map((sector) => {
+            const count = sectorClientCounts.get(sector) || 0;
+            const isVisible = visibleSectors.has(sector);
+            return (
+              <label
+                key={sector}
+                className={`flex items-center gap-2 ${isAr ? "row-reverse" : ""} rounded-lg border border-transparent p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer ${isVisible ? "bg-[#1a73e8]/10 dark:bg-blue-950/20" : ""}`}
+              >
+                <span
+                  className={`flex-1 text-[11px] font-medium text-zinc-900 dark:text-zinc-100 truncate ${isAr ? "text-right" : "text-left"}`}
+                >
+                  {sector}
+                </span>
+                <span className="text-[10px] text-zinc-500 dark:text-zinc-400 shrink-0">
+                  {count}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={isVisible}
+                  onChange={() => toggleSector(sector)}
+                  className="w-4 h-4 shrink-0 rounded border-zinc-300 dark:border-zinc-600 text-[#1a73e8] bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-[#1a73e8] focus:ring-offset-1 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
+                />
+              </label>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  )}
+</div>
+{/* Interactive Google-Style Map Area */}
         <div className="relative flex-1 min-h-0 bg-zinc-200 dark:bg-zinc-950">
           {loading ? (
             <div className="flex h-full items-center justify-center">
