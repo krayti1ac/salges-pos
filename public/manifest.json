@@ -1,0 +1,31 @@
+﻿{
+    "display":  "standalone",
+    "orientation":  "portrait",
+    "lang":  "fr",
+    "icons":  [
+                  {
+                      "purpose":  "any maskable",
+                      "type":  "image/png",
+                      "sizes":  "192x192",
+                      "src":  "/icon-192.png"
+                  },
+                  {
+                      "purpose":  "any maskable",
+                      "type":  "image/png",
+                      "sizes":  "512x512",
+                      "src":  "/icon-512.png"
+                  }
+              ],
+    "dir":  "rtl",
+    "background_color":  "#1e3a8a",
+    "name":  "SALGES Mobile",
+    "theme_color":  "#1e3a8a",
+    "description":  "SALGES — Système intelligent de gestion des ventes et distribution",
+    "start_url":  "/",
+    "prefer_related_applications":  false,
+    "categories":  [
+                       "business",
+                       "productivity"
+                   ],
+    "short_name":  "SALGES"
+}
