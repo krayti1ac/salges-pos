@@ -34,6 +34,16 @@ const WEEK_DAYS: { key: DayKey; ar: string; fr: string }[] = [
   { key: "dimanche", ar: "الأحد", fr: "Dim" },
 ];
 
+const DAY_COLORS: Record<DayKey, { bg: string; border: string; text: string; hover: string }> = {
+  lundi: { bg: "bg-blue-100 dark:bg-blue-900/40", border: "border-blue-300 dark:border-blue-700", text: "text-blue-800 dark:text-blue-200", hover: "hover:bg-blue-200 dark:hover:bg-blue-900/60" },
+  mardi: { bg: "bg-indigo-100 dark:bg-indigo-900/40", border: "border-indigo-300 dark:border-indigo-700", text: "text-indigo-800 dark:text-indigo-200", hover: "hover:bg-indigo-200 dark:hover:bg-indigo-900/60" },
+  mercredi: { bg: "bg-purple-100 dark:bg-purple-900/40", border: "border-purple-300 dark:border-purple-700", text: "text-purple-800 dark:text-purple-200", hover: "hover:bg-purple-200 dark:hover:bg-purple-900/60" },
+  jeudi: { bg: "bg-pink-100 dark:bg-pink-900/40", border: "border-pink-300 dark:border-pink-700", text: "text-pink-800 dark:text-pink-200", hover: "hover:bg-pink-200 dark:hover:bg-pink-900/60" },
+  vendredi: { bg: "bg-red-100 dark:bg-red-900/40", border: "border-red-300 dark:border-red-700", text: "text-red-800 dark:text-red-200", hover: "hover:bg-red-200 dark:hover:bg-red-900/60" },
+  samedi: { bg: "bg-orange-100 dark:bg-orange-900/40", border: "border-orange-300 dark:border-orange-700", text: "text-orange-800 dark:text-orange-200", hover: "hover:bg-orange-200 dark:hover:bg-orange-900/60" },
+  dimanche: { bg: "bg-amber-100 dark:bg-amber-900/40", border: "border-amber-300 dark:border-amber-700", text: "text-amber-800 dark:text-amber-200", hover: "hover:bg-amber-200 dark:hover:bg-amber-900/60" },
+};
+
 const emptyRow = (secteur: string): SectorRow => ({
   secteur,
   lundi: false,
@@ -409,31 +419,32 @@ export default function SectorsPage() {
                            <td className="px-1.5 py-2 text-center font-mono font-bold text-sky-700 whitespace-nowrap">
                              {count}
                            </td>
-                           <td className="px-1.5 py-2">
-                             <div className="flex flex-wrap gap-1 justify-center">
-                               {WEEK_DAYS.map((d) => {
-                                 const active = r[d.key];
-                                 return (
-                                   <button
-                                     key={d.key}
-                                     type="button"
-                                     onClick={() => toggleDay(index, d.key)}
-                                     disabled={!isEditing}
-                                     className={`rounded border px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
-                                       !isEditing
-                                         ? "opacity-50 cursor-not-allowed"
-                                         : active
-                                         ? "border-emerald-600 bg-emerald-600 text-white"
-                                         : "border-zinc-300 bg-white text-zinc-500"
-                                     }`}
-                                     title={isAr ? d.ar : d.fr}
-                                   >
-                                     {(isAr ? d.ar.replace(/^ال/, "") : d.fr).slice(0, 3)}
-                                   </button>
-                                 );
-                               })}
-                             </div>
-                           </td>
+                            <td className="px-1.5 py-2">
+                              <div className="flex flex-wrap gap-1 justify-center">
+                                {WEEK_DAYS.map((d) => {
+                                  const active = r[d.key];
+                                  const colors = DAY_COLORS[d.key];
+                                  return (
+                                    <button
+                                      key={d.key}
+                                      type="button"
+                                      onClick={() => toggleDay(index, d.key)}
+                                      disabled={!isEditing}
+                                      className={`rounded border px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
+                                        !isEditing
+                                          ? "opacity-50 cursor-not-allowed"
+                                          : active
+                                          ? `${colors.border} bg-emerald-600 text-white`
+                                          : `${colors.border} ${colors.bg} ${colors.text} ${colors.hover}`
+                                      }`}
+                                      title={isAr ? d.ar : d.fr}
+                                    >
+                                      {(isAr ? d.ar.replace(/^ال/, "") : d.fr).slice(0, 3)}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </td>
                            <td className="px-1.5 py-2 text-center">
                              <button
                                type="button"
@@ -508,27 +519,28 @@ export default function SectorsPage() {
                         {isAr ? "أيام زيارة الزبناء" : "Jours de visite"}
                       </p>
                        <div className="flex flex-wrap gap-1.5">
-                         {WEEK_DAYS.map((d) => {
-                           const active = r[d.key];
-                           return (
-                             <button
-                               key={d.key}
-                               type="button"
-                               onClick={() => toggleDay(index, d.key)}
-                               disabled={!isEditing}
-                               className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-                                 !isEditing
-                                   ? "opacity-50 cursor-not-allowed"
-                                   : active
-                                   ? "border-emerald-600 bg-emerald-600 text-white"
-                                   : "border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-50"
-                               }`}
-                             >
-                               {isAr ? d.ar : d.fr}
-                             </button>
-                           );
-                         })}
-                       </div>
+                          {WEEK_DAYS.map((d) => {
+                            const active = r[d.key];
+                            const colors = DAY_COLORS[d.key];
+                            return (
+                              <button
+                                key={d.key}
+                                type="button"
+                                onClick={() => toggleDay(index, d.key)}
+                                disabled={!isEditing}
+                                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                                  !isEditing
+                                    ? "opacity-50 cursor-not-allowed"
+                                    : active
+                                    ? `${colors.border} bg-emerald-600 text-white`
+                                    : `${colors.border} ${colors.bg} ${colors.text} ${colors.hover}`
+                                }`}
+                              >
+                                {isAr ? d.ar : d.fr}
+                              </button>
+                            );
+                          })}
+                        </div>
                     </div>
 
                     {isActionOpen && (
