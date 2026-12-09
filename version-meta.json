@@ -1,8 +1,16 @@
 {
-  "version": "3.0.381",
-  "build": 382,
+  "version": "3.0.382",
+  "build": 383,
   "updatedAt": "2026-12-09",
   "history": [
+    {
+      "version": "3.0.382",
+      "build": 383,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.381",
       "build": 382,
@@ -114,14 +122,6 @@
       "date": "2026-12-09",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (5 ملف)"
-    },
-    {
-      "version": "3.0.361",
-      "build": 362,
-      "bumpType": "patch",
-      "date": "2026-12-09",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.361"
     }
   ],
   "files": {
@@ -730,16 +730,16 @@
       "lines": 8
     },
     "lib/supabase/client.ts": {
-      "hash": "c53da75951100a56668259c33365d3103175ca6c7952c2dc62466132500bfca6",
-      "lines": 7
+      "hash": "914370fa372398d2297e677ff1e977e3634bb855c94d46dd765cffa42b3347e2",
+      "lines": 9
     },
     "lib/supabase/pos-sync.ts": {
       "hash": "9618cf819f044058ac6e4f4a3a96c70bb450f6cd67cc6b9da8ff2f35d4b1bf68",
       "lines": 166
     },
     "lib/supabase/server.ts": {
-      "hash": "88cc04427ddb2ef838c64b09013a7ef8603d7d51d50017e4bafa22ceb1dfa5a7",
-      "lines": 22
+      "hash": "55fb7344d8254a2659fc9248e34f178fdc7a9abb4d389d750d4bb6d41a31148f",
+      "lines": 23
     },
     "lib/types/admin.ts": {
       "hash": "10cdcf83472eb7bb3d0721cdf5042993eb1ae157ca8afcfe676c148390cb65c6",
