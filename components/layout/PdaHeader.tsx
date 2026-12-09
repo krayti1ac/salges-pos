@@ -321,6 +321,27 @@ export default function PdaHeader({
                 </div>
                 <button
                   type="button"
+                  onClick={async () => {
+                    setShowSellerMenu(false);
+                    if ("serviceWorker" in navigator) {
+                      const registrations = await navigator.serviceWorker.getRegistrations();
+                      for (const reg of registrations) {
+                        await reg.unregister();
+                      }
+                    }
+                    if ("caches" in window) {
+                      const cacheNames = await caches.keys();
+                      await Promise.all(cacheNames.map((name) => caches.delete(name)));
+                    }
+                    window.location.reload();
+                  }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-orange-600 transition hover:bg-orange-50 border-b border-slate-100 cursor-pointer"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  {isAr ? "مسح الكاش وتحديث النسخة" : "Vider le cache et mettre à jour"}
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setShowSellerMenu(false);
                     router.push("/settings");
@@ -615,6 +636,27 @@ export default function PdaHeader({
                       v{APP_VERSION} • Build #{APP_BUILD_NUMBER}
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setShowSellerMenu(false);
+                      if ("serviceWorker" in navigator) {
+                        const registrations = await navigator.serviceWorker.getRegistrations();
+                        for (const reg of registrations) {
+                          await reg.unregister();
+                        }
+                      }
+                      if ("caches" in window) {
+                        const cacheNames = await caches.keys();
+                        await Promise.all(cacheNames.map((name) => caches.delete(name)));
+                      }
+                      window.location.reload();
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-orange-600 transition hover:bg-orange-50 border-b border-slate-100 cursor-pointer"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    {isAr ? "مسح الكاش وتحديث النسخة" : "Vider le cache et mettre à jour"}
+                  </button>
 
                   <button
                     type="button"
