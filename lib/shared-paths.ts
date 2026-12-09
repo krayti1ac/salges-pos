@@ -46,10 +46,10 @@ export function getSalgesRootDir(): string {
   if (base === 'SALGES_Desktop' || base === 'SALGES_pos') {
     candidate = path.resolve(cwd, '..')
   } else if (
-    fs.existsSync(path.join(cwd, 'shared-clients-data.json')) ||
-    fs.existsSync(path.join(cwd, 'SALGES_Desktop')) ||
-    fs.existsSync(path.join(cwd, 'SALGES_pos'))
-  ) {
+  } else if (
+    fs.existsSync(path.join(/*turbopackIgnore: true*/ cwd, 'shared-clients-data.json')) ||
+    fs.existsSync(path.join(/*turbopackIgnore: true*/ cwd, 'SALGES_Desktop')) ||
+    fs.existsSync(path.join(/*turbopackIgnore: true*/ cwd, 'SALGES_pos'))
     candidate = cwd
   } else {
     candidate = path.resolve(cwd, '..')
