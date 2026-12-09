@@ -86,6 +86,9 @@ export interface ThermalReceiptData {
   casiersDelivered?: number
   casiersReturned?: number
   casiersBalance?: number
+  boxesDelivered?: number
+  boxesReturned?: number
+  boxesBalance?: number
   sellerCode: string
   sellerName: string
   date: string

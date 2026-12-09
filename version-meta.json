@@ -1,8 +1,24 @@
 {
-  "version": "3.0.355",
-  "build": 356,
+  "version": "3.0.357",
+  "build": 358,
   "updatedAt": "2026-12-09",
   "history": [
+    {
+      "version": "3.0.357",
+      "build": 358,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.356",
+      "build": 357,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.355",
       "build": 356,
@@ -106,22 +122,6 @@
       "date": "2026-12-08",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.337"
-    },
-    {
-      "version": "3.0.335",
-      "build": 336,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.334",
-      "build": 335,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
     }
   ],
   "files": {
@@ -650,8 +650,8 @@
       "lines": 2690
     },
     "lib/i18n/translations.ts": {
-      "hash": "41a184aface169e2b31a5edbf8251c7faf7e7e2bcffddba974ab71def4107a1e",
-      "lines": 551
+      "hash": "140460b61e3032ae3a592e36f69593ce323a4a54952509705d74678083534175",
+      "lines": 555
     },
     "lib/mdf-whatsapp.ts": {
       "hash": "a2a812ff519880b018657e2942eadd52c89e09137c763273d9d0ebaafbb24336",
@@ -670,8 +670,8 @@
       "lines": 243
     },
     "lib/print/thermalPrinter.ts": {
-      "hash": "b247974ad612534edc15c03bfd0c14f90eed65b96239179536dcb002e3c8394d",
-      "lines": 405
+      "hash": "4ddc519b08c12f93e5f99b09ca2f07688b88d90810e33742630f3bf224249e08",
+      "lines": 408
     },
     "lib/promotions/promotionEngine.ts": {
       "hash": "ac7e20b223a453eabd6acd8198d8b99a5929a711fc50d21c2826fc65cf8a1aa6",
