@@ -1,6 +1,6 @@
 {
   "name": "salges-mobile",
-  "version": "3.0.357",
+  "version": "3.0.359",
   "private": true,
   "scripts": {
     "prepare": "node scripts/auto-version.mjs --install-hook",

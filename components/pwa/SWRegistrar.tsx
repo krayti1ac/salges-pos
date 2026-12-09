@@ -4,7 +4,6 @@ import { useEffect } from "react"
 import { registerServiceWorker, unregisterServiceWorker } from "@/lib/pwa/registerServiceWorker"
 import { initializeOfflineData } from "@/lib/offline/syncManager"
 import { useSeller } from "@/lib/context/SellerContext"
-import { toast } from "sonner"
 import { APP_VERSION, APP_BUILD_NUMBER } from "@/lib/app-version"
 
 export default function SWRegistrar() {
@@ -20,22 +19,6 @@ export default function SWRegistrar() {
       return
     }
 
-    let updateToastShown = false
-    const showRefreshToast = (nextVer?: string) => {
-      if (updateToastShown) return
-      updateToastShown = true
-      toast.message("Mise à jour disponible", {
-        description: nextVer
-          ? `Nouvelle version v${nextVer} prête. Rechargez l'application.`
-          : "Rechargez l'application pour appliquer la nouvelle version.",
-        duration: 10000,
-        action: {
-          label: "Actualiser",
-          onClick: () => window.location.reload(),
-        },
-      })
-    }
-
     const checkServerVersionAndSW = async () => {
       try {
         if ("serviceWorker" in navigator) {
@@ -49,7 +32,7 @@ export default function SWRegistrar() {
           data?.version &&
           (data.version !== APP_VERSION || Number(data.build || 0) > APP_BUILD_NUMBER)
         ) {
-          showRefreshToast(data.version)
+          window.location.reload()
         }
       } catch {
         // ignore offline check failures
@@ -61,15 +44,28 @@ export default function SWRegistrar() {
       if (!("serviceWorker" in navigator)) return
       navigator.serviceWorker.getRegistration().then((reg) => {
         if (!reg) return
+        let reloadedForUpdate = false
+        const activateWaiting = () => {
+          const waiting = reg.waiting
+          if (waiting) waiting.postMessage({ type: "SKIP_WAITING" })
+        }
+        const reloadOnController = () => {
+          if (!reloadedForUpdate) {
+            reloadedForUpdate = true
+            window.location.reload()
+          }
+        }
         reg.addEventListener("updatefound", () => {
           const next = reg.installing
           if (!next) return
           next.addEventListener("statechange", () => {
-            if (next.state === "installed" && navigator.serviceWorker.controller) {
-              showRefreshToast()
+            if (next.state === "installed") {
+              activateWaiting()
             }
           })
         })
+        activateWaiting()
+        navigator.serviceWorker.addEventListener("controllerchange", reloadOnController)
       }).catch(() => {})
       void checkServerVersionAndSW()
     })

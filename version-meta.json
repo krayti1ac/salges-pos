@@ -1,8 +1,16 @@
 {
-  "version": "3.0.357",
-  "build": 358,
+  "version": "3.0.359",
+  "build": 360,
   "updatedAt": "2026-12-09",
   "history": [
+    {
+      "version": "3.0.359",
+      "build": 360,
+      "bumpType": "patch",
+      "date": "2026-12-09",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.357",
       "build": 358,
@@ -114,14 +122,6 @@
       "date": "2026-12-08",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
-    },
-    {
-      "version": "3.0.337",
-      "build": 338,
-      "bumpType": "patch",
-      "date": "2026-12-08",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.337"
     }
   ],
   "files": {
@@ -486,8 +486,8 @@
       "lines": 114
     },
     "components/pwa/SWRegistrar.tsx": {
-      "hash": "2afdbe372a7923d27f38c9591f5fa8263a12b34292f76da2721855e37699402b",
-      "lines": 90
+      "hash": "8568a6d203167f97bdba9decb98cf5cc8de4ce8023fe92f134cf5e91eac0b89a",
+      "lines": 87
     },
     "components/qr-scanner.tsx": {
       "hash": "3fe81844180117e333c01352d23832b338a9be6e4ac60a2f0ee8b82558bc917b",
