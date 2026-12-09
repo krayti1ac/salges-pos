@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import withPWA from "next-pwa";
 
 const isDev = process.env.NODE_ENV !== "production";
 const extraImageHosts = (process.env.NEXT_PUBLIC_IMAGE_HOSTS || "")
@@ -35,4 +36,35 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const pwaConfig = {
+  dest: "public",
+  register: false,
+  skipWaiting: true,
+  disable: isDev,
+  runtimeCaching: [
+    {
+      urlPattern: /^https?.*\/api\/.*/i,
+      handler: "NetworkFirst",
+      options: {
+        cacheName: "api-cache",
+        expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 },
+        networkTimeoutSeconds: 4,
+      },
+    },
+    {
+      urlPattern: /^https?.*\/_next\/static\/.*/i,
+      handler: "StaleWhileRevalidate",
+      options: { cacheName: "next-static" },
+    },
+    {
+      urlPattern: /\.(?:png|jpg|jpeg|svg|webp|ico|woff2?|ttf|otf)$/i,
+      handler: "CacheFirst",
+      options: {
+        cacheName: "images-cache",
+        expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 7 },
+      },
+    },
+  ],
+};
+
+export default withPWA(pwaConfig)(nextConfig);

@@ -1,31 +1,98 @@
 ﻿{
-    "display":  "standalone",
-    "orientation":  "portrait",
-    "lang":  "fr",
-    "icons":  [
-                  {
-                      "purpose":  "any maskable",
-                      "type":  "image/png",
-                      "sizes":  "192x192",
-                      "src":  "/icon-192.png"
-                  },
-                  {
-                      "purpose":  "any maskable",
-                      "type":  "image/png",
-                      "sizes":  "512x512",
-                      "src":  "/icon-512.png"
-                  }
-              ],
-    "dir":  "rtl",
-    "background_color":  "#1e3a8a",
-    "name":  "SALGES Mobile",
-    "theme_color":  "#1e3a8a",
-    "description":  "SALGES — Système intelligent de gestion des ventes et distribution",
-    "start_url":  "/",
-    "prefer_related_applications":  false,
-    "categories":  [
-                       "business",
-                       "productivity"
-                   ],
-    "short_name":  "SALGES"
+  "id": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "fr",
+  "dir": "rtl",
+  "background_color": "#1e3a8a",
+  "theme_color": "#1e3a8a",
+  "name": "SALGES Mobile",
+  "short_name": "SALGES",
+  "description": "SALGES — Système intelligent de gestion des ventes et distribution",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "purpose": "any maskable",
+      "type": "image/png",
+      "sizes": "72x72",
+      "src": "/icon-72.png"
+    },
+    {
+      "purpose": "any maskable",
+      "type": "image/png",
+      "sizes": "96x96",
+      "src": "/icon-96.png"
+    },
+    {
+      "purpose": "any maskable",
+      "type": "image/png",
+      "sizes": "128x128",
+      "src": "/icon-128.png"
+    },
+    {
+      "purpose": "any maskable",
+      "type": "image/png",
+      "sizes": "144x144",
+      "src": "/icon-144.png"
+    },
+    {
+      "purpose": "any maskable",
+      "type": "image/png",
+      "sizes": "152x152",
+      "src": "/icon-152.png"
+    },
+    {
+      "purpose": "any maskable",
+      "type": "image/png",
+      "sizes": "192x192",
+      "src": "/icon-192.png"
+    },
+    {
+      "purpose": "any maskable",
+      "type": "image/png",
+      "sizes": "384x384",
+      "src": "/icon-384.png"
+    },
+    {
+      "purpose": "any maskable",
+      "type": "image/png",
+      "sizes": "512x512",
+      "src": "/icon-512.png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "بيع مباشر",
+      "short_name": "البيع",
+      "description": "فتح شاشة البيع المباشر للزبون",
+      "url": "/bl",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "قائمة الزبناء",
+      "short_name": "الزبناء",
+      "description": "عرض قائمة الزبناء والعملاء",
+      "url": "/clients",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "شاشة البيع المباشر"
+    },
+    {
+      "src": "/screenshot-desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "الشاشة الرئيسية على سطح المكتب"
+    }
+  ]
 }

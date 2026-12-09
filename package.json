@@ -1,6 +1,6 @@
 {
   "name": "salges-mobile",
-  "version": "3.0.382",
+  "version": "3.0.383",
   "private": true,
   "scripts": {
     "prepare": "node scripts/auto-version.mjs --install-hook",
@@ -64,6 +64,7 @@
     "cross-env": "^10.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.3.3",
+    "next-pwa": "^5.6.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
