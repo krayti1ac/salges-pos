@@ -1,8 +1,16 @@
 {
-  "version": "3.0.406",
-  "build": 407,
+  "version": "3.0.407",
+  "build": 408,
   "updatedAt": "2026-12-11",
   "history": [
+    {
+      "version": "3.0.407",
+      "build": 408,
+      "bumpType": "patch",
+      "date": "2026-12-11",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.406",
       "build": 407,
@@ -114,14 +122,6 @@
       "date": "2026-12-09",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.380"
-    },
-    {
-      "version": "3.0.379",
-      "build": 380,
-      "bumpType": "patch",
-      "date": "2026-12-09",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.379"
     }
   ],
   "files": {
@@ -714,8 +714,8 @@
       "lines": 399
     },
     "lib/shared-truck-store.ts": {
-      "hash": "564194a56991dd66bb67b704a881bd190d82bba4d6fb1821dcda4f7e6e509c58",
-      "lines": 904
+      "hash": "1955da373b16b48a6ae7282bb718a6e1f347cb4a46351a7938828bafdd24bf26",
+      "lines": 903
     },
     "lib/smart-alerts.ts": {
       "hash": "429878af1cd45a0488926ea38c4502a6499e5edc08177167b70795c319429cfc",

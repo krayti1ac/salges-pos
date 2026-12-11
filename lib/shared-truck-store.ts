@@ -191,8 +191,6 @@ export function resolvePosArticleMeta(codeOrId: string, designationHint?: string
   }
 
 export interface PosYocomCatalogItem {
-
-export interface PosYocomCatalogItem {
   code: string
   ref: string
   designation: string
