@@ -42,6 +42,7 @@ type Product = {
   code: string
   designation: string
   pu: number
+  optionCommande?: boolean
 }
 
 export default function NewReturnPage() {
@@ -178,6 +179,14 @@ export default function NewReturnPage() {
     }
     if (!productId) {
       toast.error("يرجى اختيار المنتج");
+      return;
+    }
+    if (selectedProduct?.optionCommande) {
+      toast.error(
+        isAr
+          ? "هذا المنتوج مرهون بأمر توريد أو إبدال (Option Commande / Change) ولا يمكن إرجاعه مباشرة."
+          : "Ce produit est sous option commande / échange et ne peut être retourné directement."
+      );
       return;
     }
     if (quantity <= 0) {

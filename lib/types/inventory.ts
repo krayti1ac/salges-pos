@@ -13,6 +13,7 @@ export interface Product {
   agency_id: string | null
   created_at: string
   updated_at: string
+  optionCommande?: boolean
 }
 
 export type StockMovementType =

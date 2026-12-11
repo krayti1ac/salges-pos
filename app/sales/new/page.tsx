@@ -1927,6 +1927,14 @@ function VenteClientInner() {
 
   const handleAddToCart = useCallback(
     (item: TruckInventoryItem, qty: number, discount: number) => {
+      if (item.product.optionCommande) {
+        toast.error(
+          isAr
+            ? "هذا المنتوج مرهون بأمر توريد (Option Commande) ولا يمكن إضافته مباشرة إلى السلة."
+            : "Ce produit est sous option commande et ne peut être ajouté directement au panier."
+        );
+        return;
+      }
       if (!requireSelectedClient()) return;
       setCart((prev) => {
         const existing = prev.find((l) => l.product.id === item.product.id && !l.isPromo);

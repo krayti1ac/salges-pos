@@ -17,6 +17,7 @@ export interface Translations {
   addClient: string
   transfersList: string
   expenses: string
+  salesByProduct: string
   back: string
   newTransfer: string
   transferType: string
@@ -202,6 +203,7 @@ export const translations: Record<Language, Translations> = {
     addClient: "إضافة زبون",
     transfersList: "التحويل الى بائع اخر",
     expenses: "المصروفات",
+    salesByProduct: "مبيعات حسب المنتوج",
     back: "رجوع",
     newTransfer: "تحويل جديد",
     transferType: "نوع التحويل",
@@ -385,6 +387,7 @@ export const translations: Record<Language, Translations> = {
     addClient: "Ajouter Client",
     transfersList: "Liste Transferts",
     expenses: "Dépenses",
+    salesByProduct: "Ventes par Produit",
     back: "Retour",
     newTransfer: "Nouveau Transfert",
     transferType: "Type de Transfert",

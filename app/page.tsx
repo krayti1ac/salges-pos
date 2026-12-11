@@ -81,6 +81,7 @@ const menuItems: MenuItem[] = [
   { arLabel: "تفريغ الستوك", frLabel: "Déchargement Stock", href: "/inventory/unload", icon: ClipboardList, variant: "tealStock", section: "stock" },
   { arLabel: "حالة الصناديق (ممتلئة/فارغة)", frLabel: "État des Caisses (Plein/Vide)", href: "/crates", icon: Package, variant: "tealStock", section: "stock" },
   { labelKey: "transfersList", href: "/transfers", icon: ArrowLeftRight, variant: "brightOrangeTransfer", section: "stock" },
+  { labelKey: "salesByProduct", href: "/sales/by-product", icon: BarChart3, variant: "tealStock", section: "stock" },
 
   // Section: التبديلات والتوالف
   { labelKey: "change", href: "/exchanges", icon: RefreshCw, variant: "darkRedExchange", section: "exchange", colSpan: 2 },

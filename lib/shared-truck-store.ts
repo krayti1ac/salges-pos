@@ -25,7 +25,6 @@ export interface SharedTruckItem {
   packagingQty: number
   category: string
   stockMatin: number
-  stock: number
   soldQty: number
   returnedHealthyQty: number
   damagedChangeQty: number
@@ -93,8 +92,8 @@ export const DEFAULT_TRUCK_CATALOG: Array<{
   pu: number
   packaging_qty: number
   category: string
-  stock: number
   altRefs?: string[]
+  option_commande?: boolean
 }> = [
   { code: '1010', ref: 'C1035', altRefs: ['C103', 'C1031'], designation: 'LP SALIM ELO 47CL', pu: 3.7, packaging_qty: 24, category: 'LAIT', stock: 287 },
   { code: '1011', ref: 'C1102', altRefs: ['C110', 'C1104'], designation: 'LAIT DEMI-ECREME 200ML', pu: 2.25, packaging_qty: 24, category: 'LAIT', stock: 144 },
@@ -200,8 +199,7 @@ export interface PosYocomCatalogItem {
   pu: number
   packaging_qty: number
   category: string
-  stock: number
-}
+  option_commande?: boolean
 
 interface RawYocomCatalogEntry {
   code: string

@@ -2230,11 +2230,12 @@ export async function findClientByScanCode(scanned: string): Promise<Client | nu
   try {
     const { clients } = await getSharedClientsAndAffectations()
     const list = Array.isArray(clients) ? clients : []
-    // 1) QR / barcode fields first (most specific), 2) client code, 3) internal id
+    // 1) QR / barcode fields first (most specific), 2) client code, 3) internal id, 4) fridge number
     const fieldsByPriority: string[][] = [
       ['qrCode', 'qr_code', 'codeBarre', 'barcode'],
       ['code'],
       ['id'],
+      ['fridge_number'],
     ]
     for (const fields of fieldsByPriority) {
       const found = list.find((c) =>
@@ -2253,9 +2254,9 @@ export async function findClientByScanCode(scanned: string): Promise<Client | nu
   // 2) Fallback: Search Supabase (covers clients created/edited on mobile)
   try {
     const supabase = await createClient()
-    // Build OR query for all possible QR/code/id fields
+    // Build OR query for all possible QR/code/id/fridge_number fields
     const orConditions = tokens
-      .map((t) => `qr_code.ilike.${t},code.ilike.${t},id.ilike.${t}`)
+      .map((t) => `qr_code.ilike.${t},code.ilike.${t},id.ilike.${t},fridge_number.ilike.${t}`)
       .join(',')
     
     const { data, error } = await supabase
@@ -2268,7 +2269,7 @@ export async function findClientByScanCode(scanned: string): Promise<Client | nu
       // Find best match
       for (const token of tokens) {
         const exact = data.find((c) => 
-          norm(c.qr_code) === token || norm(c.code) === token || norm(c.id) === token
+          norm(c.qr_code) === token || norm(c.code) === token || norm(c.id) === token || norm(c.fridge_number) === token
         )
         if (exact) return exact as Client
       }

@@ -855,7 +855,7 @@ export async function getProductsForSelect() {
         const supabase = await createClient()
         const { data, error } = await supabase
           .from('products')
-          .select('id, code, designation, pu, packaging_qty')
+          .select('id, code, designation, pu, packaging_qty, option_commande')
           .order('code', { ascending: true })
         if (error) return null
         return data || []
@@ -882,6 +882,7 @@ export async function getProductsForSelect() {
         designation: p.designation,
         pu: p.pu,
         packaging_qty: p.packaging_qty || 12,
+        optionCommande: p.option_commande ?? false,
       }))
     }
   } catch {}
@@ -892,6 +893,7 @@ export async function getProductsForSelect() {
     designation: p.designation,
     pu: p.pu,
     packaging_qty: p.packaging_qty,
+    optionCommande: p.option_commande ?? false,
   }))
 }
 
