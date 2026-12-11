@@ -28,6 +28,7 @@ export interface SharedTruckItem {
   soldQty: number
   returnedHealthyQty: number
   damagedChangeQty: number
+  stock: number
 }
 
 export interface SharedTruckSellerLedger {
@@ -85,7 +86,7 @@ export interface PosOperationRecord {
   payload?: Record<string, any>
 }
 
-export const DEFAULT_TRUCK_CATALOG: Array<{
+export interface DefaultTruckCatalogItem {
   code: string
   ref: string
   designation: string
@@ -94,7 +95,10 @@ export const DEFAULT_TRUCK_CATALOG: Array<{
   category: string
   altRefs?: string[]
   option_commande?: boolean
-}> = [
+  stock: number
+}
+
+export const DEFAULT_TRUCK_CATALOG: Array<DefaultTruckCatalogItem> = [
   { code: '1010', ref: 'C1035', altRefs: ['C103', 'C1031'], designation: 'LP SALIM ELO 47CL', pu: 3.7, packaging_qty: 24, category: 'LAIT', stock: 287 },
   { code: '1011', ref: 'C1102', altRefs: ['C110', 'C1104'], designation: 'LAIT DEMI-ECREME 200ML', pu: 2.25, packaging_qty: 24, category: 'LAIT', stock: 144 },
   { code: '1022', ref: 'C1180', altRefs: ['C118', 'C1182'], designation: 'CENTRALE JIBI *24', pu: 3.55, packaging_qty: 24, category: 'LAIT', stock: 239 },
@@ -199,6 +203,8 @@ export interface PosYocomCatalogItem {
   packaging_qty: number
   category: string
   option_commande?: boolean
+  stock: number
+}
 
 interface RawYocomCatalogEntry {
   code: string
