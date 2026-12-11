@@ -8,11 +8,27 @@ export interface AppVersionHistoryEntry {
   summary: string
 }
 
-export const APP_VERSION = "3.0.402"
-export const APP_BUILD_NUMBER = 403
+export const APP_VERSION = "3.0.404"
+export const APP_BUILD_NUMBER = 405
 export const APP_VERSION_UPDATED_AT = "2026-12-11"
 export const APP_DEPLOY_ID = "local"
 export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
+  {
+    "version": "3.0.404",
+    "build": 405,
+    "bumpType": "patch",
+    "date": "2026-12-11",
+    "deployId": "local",
+    "summary": "تحديث تلقائي مع تغييرات محلية"
+  },
+  {
+    "version": "3.0.403",
+    "build": 404,
+    "bumpType": "patch",
+    "date": "2026-12-11",
+    "deployId": "local",
+    "summary": "ترقية محلية (patch) إلى v3.0.403"
+  },
   {
     "version": "3.0.402",
     "build": 403,
@@ -76,21 +92,5 @@ export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
     "date": "2026-12-09",
     "deployId": "local",
     "summary": "تحديث تلقائي مع تغييرات محلية"
-  },
-  {
-    "version": "3.0.381",
-    "build": 382,
-    "bumpType": "patch",
-    "date": "2026-12-09",
-    "deployId": "local",
-    "summary": "ترقية محلية (patch) إلى v3.0.381"
-  },
-  {
-    "version": "3.0.380",
-    "build": 381,
-    "bumpType": "patch",
-    "date": "2026-12-09",
-    "deployId": "local",
-    "summary": "ترقية محلية (patch) إلى v3.0.380"
   }
 ]

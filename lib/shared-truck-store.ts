@@ -187,9 +187,10 @@ export function resolvePosArticleMeta(codeOrId: string, designationHint?: string
     pu: Number(unitPriceHint) || 0,
     packaging_qty: 12,
     category: 'DANONE',
-    stock: 0,
+    stock: 0
   }
-}
+
+export interface PosYocomCatalogItem {
 
 export interface PosYocomCatalogItem {
   code: string
