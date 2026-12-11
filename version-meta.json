@@ -1,8 +1,24 @@
 {
-  "version": "3.0.404",
-  "build": 405,
+  "version": "3.0.406",
+  "build": 407,
   "updatedAt": "2026-12-11",
   "history": [
+    {
+      "version": "3.0.406",
+      "build": 407,
+      "bumpType": "patch",
+      "date": "2026-12-11",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.406"
+    },
+    {
+      "version": "3.0.405",
+      "build": 406,
+      "bumpType": "patch",
+      "date": "2026-12-11",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.405"
+    },
     {
       "version": "3.0.404",
       "build": 405,
@@ -106,22 +122,6 @@
       "date": "2026-12-09",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.379"
-    },
-    {
-      "version": "3.0.378",
-      "build": 379,
-      "bumpType": "patch",
-      "date": "2026-12-09",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.378"
-    },
-    {
-      "version": "3.0.377",
-      "build": 378,
-      "bumpType": "patch",
-      "date": "2026-12-09",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
