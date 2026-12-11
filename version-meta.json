@@ -1,8 +1,16 @@
 {
-  "version": "3.0.401",
-  "build": 402,
+  "version": "3.0.402",
+  "build": 403,
   "updatedAt": "2026-12-11",
   "history": [
+    {
+      "version": "3.0.402",
+      "build": 403,
+      "bumpType": "patch",
+      "date": "2026-12-11",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.401",
       "build": 402,
@@ -114,14 +122,6 @@
       "date": "2026-12-09",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.372",
-      "build": 373,
-      "bumpType": "patch",
-      "date": "2026-12-09",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.372"
     }
   ],
   "files": {
@@ -778,8 +778,8 @@
       "lines": 220
     },
     "next.config.ts": {
-      "hash": "f89fcd7af228c788ff5c4ee1a6877cadd83325f054edb713ed2ccb081284f37e",
-      "lines": 66
+      "hash": "068a970b65867cf5617c66d8ebdc3fd0d2af2d0df0a3f9886e1276d5ac7f1062",
+      "lines": 67
     },
     "postcss.config.mjs": {
       "hash": "bfa0dbdfab51712eb2b9108e3cc7e3f8aaeed0bad3f91bfe2615410c1e143222",
