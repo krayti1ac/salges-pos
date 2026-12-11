@@ -193,6 +193,7 @@ export function resolvePosArticleMeta(codeOrId: string, designationHint?: string
     category: 'DANONE',
     stock: 0
   }
+}
 
 export interface PosYocomCatalogItem {
   code: string
