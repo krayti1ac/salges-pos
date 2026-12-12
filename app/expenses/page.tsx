@@ -11,6 +11,7 @@ import {
   History,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
+import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { useSeller } from "@/lib/context/SellerContext";
 import { createExpense, getExpenses, savePosOdometerLog } from "@/lib/actions/operations";
@@ -65,13 +66,15 @@ export default function ExpensesPage() {
   const [description, setDescription] = useState("");
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [dynamicCategories, setDynamicCategories] = useState<ChargeCategoryOption[]>(EXPENSE_CATEGORIES);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+      const [loading, setLoading] = useState(true);
+      const [submitting, setSubmitting] = useState(false);
 
-  // Phase 13: Truck Odometer & Mileage State
-  const [kmDepart, setKmDepart] = useState<string>("142500");
-  const [kmRetour, setKmRetour] = useState<string>("142620");
-  const [truckMatricule, setTruckMatricule] = useState<string>("45821-A-50");
+      // Phase 13: Truck Odometer & Mileage State
+      const [kmDepart, setKmDepart] = useState<string>("142500");
+      const [kmRetour, setKmRetour] = useState<string>("142620");
+      const [truckMatricule, setTruckMatricule] = useState<string>("45821-A-50");
+
+      const [viewMode, toggleViewMode] = useViewMode("expenses", "table");
 
   useEffect(() => {
     loadExpenses();
@@ -310,18 +313,21 @@ export default function ExpensesPage() {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
-      <PdaHeader
-        subtitle={`${t("today")}: ${formatAmount(todayTotal)} DH • ${t("cumulative")}: ${formatAmount(cumulativeTotal)} DH`}
-        actions={
-          <Link
-            href="/expenses/history"
-            className="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-1"
-          >
-            <History className="w-3.5 h-3.5" />
-            <span>{isAr ? "سجل المصروفات" : "Historique"}</span>
-          </Link>
-        }
-      />
+          <PdaHeader
+            subtitle={`${t("today")}: ${formatAmount(todayTotal)} DH • ${t("cumulative")}: ${formatAmount(cumulativeTotal)} DH`}
+            actions={
+              <>
+                <Link
+                  href="/expenses/history"
+                  className="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-1"
+                >
+                  <History className="w-3.5 h-3.5" />
+                  <span>{isAr ? "سجل المصروفات" : "Historique"}</span>
+                </Link>
+                <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+              </>
+            }
+          />
       <main className="flex-1 p-3.5 pb-16">
         <div className="mx-auto max-w-lg space-y-3.5">
 
