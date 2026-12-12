@@ -1,8 +1,16 @@
 {
-  "version": "3.0.412",
-  "build": 413,
+  "version": "3.0.413",
+  "build": 414,
   "updatedAt": "2026-12-12",
   "history": [
+    {
+      "version": "3.0.413",
+      "build": 414,
+      "bumpType": "patch",
+      "date": "2026-12-12",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.413"
+    },
     {
       "version": "3.0.412",
       "build": 413,
@@ -112,14 +120,6 @@
       "build": 397,
       "bumpType": "patch",
       "date": "2026-12-11",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
-    },
-    {
-      "version": "3.0.395",
-      "build": 396,
-      "bumpType": "patch",
-      "date": "2026-12-10",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
     }
@@ -346,8 +346,8 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "62a3b7f52e80409d1d1c143282de67e99a0cf6deaa4df9beaf06f992d82161b2",
-      "lines": 185
+      "hash": "625367818628b94e64791d0f739f41f4d6c4015020abb0e8a38b6512fae976df",
+      "lines": 219
     },
     "app/pos-map/page.tsx": {
       "hash": "2f57a61689e6551b72662e98c8f8626395a916c335006a6a9b3bf928c0a1cc66",

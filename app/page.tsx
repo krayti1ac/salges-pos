@@ -27,7 +27,8 @@ import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import PdaHeader from "@/components/layout/PdaHeader";
 import type { Translations } from "@/lib/i18n/translations";
-import { APP_VERSION } from "@/lib/app-version";
+import { APP_VERSION, APP_BUILD_NUMBER } from "@/lib/app-version";
+import { getUserAuthorizedAgenciesList, getCurrentUsername } from "@/lib/user-agencies";
 
 type TranslationKey = keyof Translations;
 
@@ -136,6 +137,9 @@ export default function DashboardPage() {
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
 
+  const username = getCurrentUsername();
+  const authorizedAgencies = getUserAuthorizedAgenciesList(username);
+
   if (!isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8] dark:from-[#090d16] dark:to-[#0f172a]">
@@ -201,15 +205,46 @@ export default function DashboardPage() {
           );
         }        )}
 
-        <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {agency?.name || "Depositaire Centrale Danone"} • Code #{seller?.seller_code}
-            </p>
+        <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 px-3.5 py-3 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">
+                SALGES — {seller?.full_name || "-"}
+              </p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                رمز المستخدم: #{seller?.seller_code} — الوكالة الحالية: {agency?.name || "-"}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2.5 py-1 text-[10px] font-extrabold text-[#0059b3] dark:text-sky-300 font-mono">
+              SALGES Mobile v{APP_VERSION}
+            </span>
           </div>
-          <span className="shrink-0 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2.5 py-1 text-[10px] font-extrabold text-[#0059b3] dark:text-sky-300 font-mono">
-            Mobile v{APP_VERSION}
-          </span>
+          {authorizedAgencies.length > 0 && (
+            <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/50">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                الوكالات المصرحة (من شاشة الدخول)
+              </p>
+              <div className="grid grid-cols-1 gap-1">
+                {authorizedAgencies.map((raw) => {
+                  const sep = raw.indexOf(":");
+                  const code = sep === -1 ? raw : raw.slice(0, sep);
+                  const name = sep === -1 ? "" : raw.slice(sep + 1);
+                  return (
+                    <Link
+                      key={code}
+                      href="/clients"
+                      className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/60 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors"
+                    >
+                      <span className="flex items-center gap-1">
+                        <span className="font-mono text-[10px]">{code}</span>: {name}
+                      </span>
+                      <span className="text-[9px] text-sky-600 dark:text-sky-400">حسابات {name || code}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </div>
