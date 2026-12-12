@@ -214,7 +214,7 @@ function isManagedSharedFile(filePath: string): boolean {
   if (!getBlobReadWriteToken()) return false
   const basename = path.basename(filePath)
   if (!SHARED_FILES_SET.has(basename)) return false
-  const rootDir = path.resolve(getSalgesRootDir())
+  const rootDir = path.resolve(/*turbopackIgnore: true*/ getSalgesRootDir())
   const fileDir = path.resolve(path.dirname(filePath))
   return fileDir === rootDir
 }
