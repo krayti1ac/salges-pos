@@ -28,7 +28,6 @@ import { useLanguage } from "@/lib/context/LanguageContext";
 import PdaHeader from "@/components/layout/PdaHeader";
 import type { Translations } from "@/lib/i18n/translations";
 import { APP_VERSION, APP_BUILD_NUMBER } from "@/lib/app-version";
-import { getUserAuthorizedAgenciesList, getCurrentUsername } from "@/lib/user-agencies";
 
 type TranslationKey = keyof Translations;
 
@@ -137,9 +136,6 @@ export default function DashboardPage() {
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
 
-  const username = getCurrentUsername();
-  const authorizedAgencies = getUserAuthorizedAgenciesList(username);
-
   if (!isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8] dark:from-[#090d16] dark:to-[#0f172a]">
@@ -219,32 +215,6 @@ export default function DashboardPage() {
               SALGES Mobile v{APP_VERSION}
             </span>
           </div>
-          {authorizedAgencies.length > 0 && (
-            <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/50">
-              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                الوكالات المصرحة (من شاشة الدخول)
-              </p>
-              <div className="grid grid-cols-1 gap-1">
-                {authorizedAgencies.map((raw) => {
-                  const sep = raw.indexOf(":");
-                  const code = sep === -1 ? raw : raw.slice(0, sep);
-                  const name = sep === -1 ? "" : raw.slice(sep + 1);
-                  return (
-                    <Link
-                      key={code}
-                      href="/clients"
-                      className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/60 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors"
-                    >
-                      <span className="flex items-center gap-1">
-                        <span className="font-mono text-[10px]">{code}</span>: {name}
-                      </span>
-                      <span className="text-[9px] text-sky-600 dark:text-sky-400">حسابات {name || code}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       </main>
     </div>
