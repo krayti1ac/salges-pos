@@ -1,8 +1,16 @@
 {
-  "version": "3.0.415",
-  "build": 416,
+  "version": "3.0.416",
+  "build": 417,
   "updatedAt": "2026-12-13",
   "history": [
+    {
+      "version": "3.0.416",
+      "build": 417,
+      "bumpType": "patch",
+      "date": "2026-12-13",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.416"
+    },
     {
       "version": "3.0.415",
       "build": 416,
@@ -114,14 +122,6 @@
       "date": "2026-12-11",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.401",
-      "build": 402,
-      "bumpType": "patch",
-      "date": "2026-12-11",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.401"
     }
   ],
   "files": {
