@@ -513,37 +513,40 @@ export function getUserAuthorizedAgenciesMap(username: string): Record<string, b
     return adminMap
   }
 
-  // Non-admin user: check localStorage for any variant of the username
-  if (typeof window !== 'undefined') {
-    try {
-      const variants = getUserIdentifierVariants(clean)
-      for (const v of variants) {
-        const saved = localStorage.getItem('salges_user_agencies_' + v)
-        if (saved) {
-          const parsed = JSON.parse(saved)
-          if (parsed && typeof parsed === 'object') {
-            const res: Record<string, boolean> = {}
-            allAgencies.forEach((ag) => {
-              const code = ag.split(':')[0]?.trim()
-              // Check direct key, code key, or matching agency
-              let isAuth = Boolean(parsed[ag])
-              if (!isAuth && code && parsed[code] !== undefined) {
-                isAuth = Boolean(parsed[code])
+      // Non-admin user: check localStorage for any variant of the username
+      if (typeof window !== 'undefined') {
+        try {
+          const variants = getUserIdentifierVariants(clean)
+          const mergedMap: Record<string, boolean> = {}
+          let foundAny = false
+          for (const v of variants) {
+            const saved = localStorage.getItem('salges_user_agencies_' + v)
+            if (saved) {
+              const parsed = JSON.parse(saved)
+              if (parsed && typeof parsed === 'object') {
+                allAgencies.forEach((ag) => {
+                  const code = ag.split(':')[0]?.trim()
+                  // Check direct key, code key, or matching agency
+                  let isAuth = Boolean(parsed[ag])
+                  if (!isAuth && code && parsed[code] !== undefined) {
+                    isAuth = Boolean(parsed[code])
+                  }
+                  if (!isAuth) {
+                    const matchedKey = Object.keys(parsed).find((k) => isAgencyMatch(k, ag))
+                    if (matchedKey) isAuth = Boolean(parsed[matchedKey])
+                  }
+                  if (isAuth) {
+                    mergedMap[ag] = true
+                    foundAny = true
+                  }
+                })
               }
-              if (!isAuth) {
-                const matchedKey = Object.keys(parsed).find((k) => isAgencyMatch(k, ag))
-                if (matchedKey) isAuth = Boolean(parsed[matchedKey])
-              }
-              res[ag] = isAuth
-            })
-            // If at least one agency is authorized, return this resolved map
-            if (Object.values(res).some(Boolean)) {
-              return res
             }
           }
-        }
-      }
-    } catch {}
+          if (foundAny) {
+            return mergedMap
+          }
+        } catch {}
   }
 
   // Check DEFAULT_USER_AGENCIES for any variant

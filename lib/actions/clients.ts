@@ -133,11 +133,20 @@ export async function getAuthorizedAgenciesForUser(username: string): Promise<{ 
 
   let userAgMap: Record<string, boolean> | null = null
   if (sharedMap && typeof sharedMap === 'object') {
+    const mergedMap: Record<string, boolean> = {}
+    let foundAny = false
     for (const v of variants) {
       if (sharedMap[v]) {
-        userAgMap = sharedMap[v]
-        break
+        Object.entries(sharedMap[v]).forEach(([k, val]) => {
+          if (Boolean(val)) {
+            mergedMap[k] = true
+            foundAny = true
+          }
+        })
       }
+    }
+    if (foundAny) {
+      userAgMap = mergedMap
     }
   }
 
