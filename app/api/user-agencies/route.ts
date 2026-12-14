@@ -55,22 +55,37 @@ export async function GET(req: Request) {
       })
     }
 
-    // For non-admin users, get the user's default agency from profiles
-    const defaultAgencyId = profile.agency_id
+    // For non-admin users, fetch ALL agencies assigned to this user from user_agencies table
+    const { data: userAgencies, error: userAgenciesError } = await supabase
+      .from('user_agencies')
+      .select('agency_id, can_edit, can_view')
+      .eq('user_id', profile.id)
 
+    if (userAgenciesError) {
+      return NextResponse.json(
+        { error: userAgenciesError.message },
+        { status: 500 }
+      )
+    }
+
+    // Fetch agency details for all assigned agencies
+    const agencyIds = userAgencies?.map((ua: any) => ua.agency_id) || []
+    
     let agencies: any[] = []
-
-    if (defaultAgencyId) {
-      // Fetch the agency details
-      const { data: agency, error: agencyError } = await supabase
+    if (agencyIds.length > 0) {
+      const { data: agencyDetails, error: agencyDetailsError } = await supabase
         .from('agencies')
         .select('id, code, name, active')
-        .eq('id', defaultAgencyId)
-        .single()
+        .in('id', agencyIds)
 
-      if (!agencyError && agency) {
-        agencies = [agency]
+      if (agencyDetailsError) {
+        return NextResponse.json(
+          { error: agencyDetailsError.message },
+          { status: 500 }
+        )
       }
+
+      agencies = agencyDetails || []
     }
 
     return NextResponse.json({
