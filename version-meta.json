@@ -1,8 +1,16 @@
 {
-  "version": "3.0.430",
-  "build": 431,
+  "version": "3.0.431",
+  "build": 432,
   "updatedAt": "2026-12-15",
   "history": [
+    {
+      "version": "3.0.431",
+      "build": 432,
+      "bumpType": "patch",
+      "date": "2026-12-15",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.430",
       "build": 431,
@@ -114,14 +122,6 @@
       "date": "2026-12-11",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.406",
-      "build": 407,
-      "bumpType": "patch",
-      "date": "2026-12-11",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.406"
     }
   ],
   "files": {
@@ -410,8 +410,8 @@
       "lines": 219
     },
     "components/auth/LoginView.tsx": {
-      "hash": "5656d1f31eb2db669a1ce5e82e1dde6d181f9f6ee3aedd83a50e506b759efa7f",
-      "lines": 536
+      "hash": "f1eccdca1fe05f255ad8c6ee4c2ea0d938132c170181c2794c8d0be88756fe17",
+      "lines": 537
     },
     "components/client-account-statement-print.tsx": {
       "hash": "91ca5386c44f1fa4b50626fdc0afc8eccc8b619eea6fc8f77d274e222df33f7b",

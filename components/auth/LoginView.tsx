@@ -4,6 +4,7 @@ const SELLER_STORAGE_KEY = "seller_session";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { X, Settings, Smartphone, User, Eye, EyeOff, Search, Check } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { NoSavePasswordInput } from "@/components/common/NoSavePasswordInput";
