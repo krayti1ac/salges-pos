@@ -1,8 +1,16 @@
 {
-  "version": "3.0.418",
-  "build": 419,
-  "updatedAt": "2026-12-14",
+  "version": "3.0.427",
+  "build": 428,
+  "updatedAt": "2026-12-15",
   "history": [
+    {
+      "version": "3.0.427",
+      "build": 428,
+      "bumpType": "patch",
+      "date": "2026-12-15",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.427"
+    },
     {
       "version": "3.0.418",
       "build": 419,
@@ -114,14 +122,6 @@
       "date": "2026-12-11",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.405"
-    },
-    {
-      "version": "3.0.404",
-      "build": 405,
-      "bumpType": "patch",
-      "date": "2026-12-11",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
     }
   ],
   "files": {
@@ -232,6 +232,10 @@
     "app/api/telegram/alert/route.ts": {
       "hash": "b0177354a0f2d977f1b24284a37c368120c1763d2ba72b1b8a5d7d57fb256a37",
       "lines": 80
+    },
+    "app/api/user-agencies/route.ts": {
+      "hash": "f7de70df0bd26e80fda60fdbd8ba8783fb15c39b5ceeb0f96989d4ef33da5f6a",
+      "lines": 83
     },
     "app/api/version/route.ts": {
       "hash": "1e71d164ac3c9e0a03a051ce3ca4a730524b0da92b7f983dccab8b3e07fd00ce",
@@ -406,8 +410,8 @@
       "lines": 219
     },
     "components/auth/LoginView.tsx": {
-      "hash": "46e393ba4b84b464156d0710cdb8029db2a22fdcdf6da1f795b51adffa02a1af",
-      "lines": 527
+      "hash": "5656d1f31eb2db669a1ce5e82e1dde6d181f9f6ee3aedd83a50e506b759efa7f",
+      "lines": 536
     },
     "components/client-account-statement-print.tsx": {
       "hash": "91ca5386c44f1fa4b50626fdc0afc8eccc8b619eea6fc8f77d274e222df33f7b",
@@ -562,8 +566,8 @@
       "lines": 6
     },
     "lib/actions/clients.ts": {
-      "hash": "5f4a4c411cb3fbdcb5f1d19366da40a13cd2edbbe415d7a8a0ab126841d3f417",
-      "lines": 2107
+      "hash": "89a61a6c3eca60e45893d977e84e622b527a0d4a54f7650c4085b581dd15f0c6",
+      "lines": 2116
     },
     "lib/actions/import-clients.ts": {
       "hash": "0d326493d4ab79ab8cd528b608d4df518da71b91437e32547ce71dbb2ca29c7b",
@@ -754,8 +758,8 @@
       "lines": 237
     },
     "lib/user-agencies.ts": {
-      "hash": "d72b0a5f30cf9ddd961126f543eb43b4cacde35b821e1d121efa6c81147c9e5c",
-      "lines": 616
+      "hash": "37e931b3f30c6ce8821548ffcef74b51209dc9d4a6de3d1bf95598556bd3d986",
+      "lines": 620
     },
     "lib/user-credentials-store.ts": {
       "hash": "5afa272ebd4bf8a0e5c15d65ea41c74e8effc0501d1a86e4d438c08ed166905d",
