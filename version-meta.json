@@ -1,8 +1,24 @@
 {
-  "version": "3.0.432",
-  "build": 433,
-  "updatedAt": "2026-12-15",
+  "version": "3.0.434",
+  "build": 435,
+  "updatedAt": "2026-12-19",
   "history": [
+    {
+      "version": "3.0.434",
+      "build": 435,
+      "bumpType": "patch",
+      "date": "2026-12-19",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
+    },
+    {
+      "version": "3.0.433",
+      "build": 434,
+      "bumpType": "patch",
+      "date": "2026-12-19",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.432",
       "build": 433,
@@ -106,22 +122,6 @@
       "date": "2026-12-12",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.410"
-    },
-    {
-      "version": "3.0.409",
-      "build": 410,
-      "bumpType": "patch",
-      "date": "2026-12-12",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.409"
-    },
-    {
-      "version": "3.0.408",
-      "build": 409,
-      "bumpType": "patch",
-      "date": "2026-12-11",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
     }
   ],
   "files": {
@@ -174,8 +174,8 @@
       "lines": 67
     },
     "app/api/sales/sync/route.ts": {
-      "hash": "38fed882df9ae5ba1c8aef682f6ea3162f9a37cc79fa2cfb00b14f1af67eb5c9",
-      "lines": 170
+      "hash": "e427a6890f5cd890c37d6412859a7c2390d7d34ae55f8be55e8400be23a65bfb",
+      "lines": 174
     },
     "app/api/sector-polygons/assign/route.ts": {
       "hash": "6e3ff0b95eaea21d74f09631ab1f270f6bf716aab1c88011be5b130a87729c6d",
@@ -250,8 +250,8 @@
       "lines": 18
     },
     "app/caisse/collection/page.tsx": {
-      "hash": "90d094e8f8f0b6b385b6803bd09ebe28f329bddff4514ceec3cc1b15a304bbe9",
-      "lines": 791
+      "hash": "43aa85a9618c92dc830aecf9b5a9356a6184823f63be10158250e50d38f09609",
+      "lines": 852
     },
     "app/caisse/movements/page.tsx": {
       "hash": "1dcc828eda542b24965246c608f4a680e93ee8e8b92dba2db1ed5079b1bad025",
@@ -357,6 +357,10 @@
       "hash": "2f57a61689e6551b72662e98c8f8626395a916c335006a6a9b3bf928c0a1cc66",
       "lines": 401
     },
+    "app/purchases/quick/page.tsx": {
+      "hash": "d29f098f2f24e2699bd7bba391446e00a97edccef96779ef0dd9dcbab92ee065",
+      "lines": 278
+    },
     "app/returns/history/page.tsx": {
       "hash": "756745ac5de5ed7093d43a6edd452fe4d6e300ec47564c4887c00209b870b30f",
       "lines": 240
@@ -410,8 +414,8 @@
       "lines": 219
     },
     "components/auth/LoginView.tsx": {
-      "hash": "f1eccdca1fe05f255ad8c6ee4c2ea0d938132c170181c2794c8d0be88756fe17",
-      "lines": 537
+      "hash": "450027baf6a96566da200e09590da1a27ac5007589a84ff26b9cee038bdc85e4",
+      "lines": 526
     },
     "components/client-account-statement-print.tsx": {
       "hash": "91ca5386c44f1fa4b50626fdc0afc8eccc8b619eea6fc8f77d274e222df33f7b",
@@ -486,8 +490,8 @@
       "lines": 1
     },
     "components/print/ThermalReceipt.tsx": {
-      "hash": "340de5117afe04828de247e902a667452ba97cc3f2d2721ec12a13ccb220dd0e",
-      "lines": 293
+      "hash": "413fdae5778d4cce0993931babfd16ec07966420daa153e9ebc94dd468bd6717",
+      "lines": 302
     },
     "components/promotions/ActivePromotionsModal.tsx": {
       "hash": "dba2dad04206f79e195538b817bf93a57c81ef8d05c1a3db1789819c82f10acd",
@@ -598,8 +602,8 @@
       "lines": 108
     },
     "lib/actions/sales.ts": {
-      "hash": "d3772c4b4054b7a48e1d2566b00717825738ee475bdc42614d50ff62e30fb440",
-      "lines": 1218
+      "hash": "2039ce9e8d798032d468f423216b79702f1fa5e18a1be8b1d736b769d8e35009",
+      "lines": 1215
     },
     "lib/auth/require-seller-session.ts": {
       "hash": "ccd6ccad395313ef06072f1a0c35dc228d0e4475247ecf2835253a22b104b910",
@@ -677,6 +681,10 @@
       "hash": "9b5a2aaa4f8d2edd5949841eae3a31f1c3682404576fe29a5c35a9a3d35e0aa5",
       "lines": 243
     },
+    "lib/print/pdfGenerator.ts": {
+      "hash": "aacae0a55286f0ab942d1716ee7bb8fb13923b58ac4a0973fbe1c4685346f8fa",
+      "lines": 139
+    },
     "lib/print/thermalPrinter.ts": {
       "hash": "4ddc519b08c12f93e5f99b09ca2f07688b88d90810e33742630f3bf224249e08",
       "lines": 408
@@ -718,8 +726,8 @@
       "lines": 399
     },
     "lib/shared-truck-store.ts": {
-      "hash": "b9c10413e7017e463e194d767cc260a5fc6e07549cecf5ed3de1e9b5d53e6194",
-      "lines": 909
+      "hash": "c0225b6733250226ed2034e32628540390b252580bab12ccd6be30dcebb415d7",
+      "lines": 913
     },
     "lib/smart-alerts.ts": {
       "hash": "429878af1cd45a0488926ea38c4502a6499e5edc08177167b70795c319429cfc",
@@ -738,8 +746,8 @@
       "lines": 9
     },
     "lib/supabase/pos-sync.ts": {
-      "hash": "9618cf819f044058ac6e4f4a3a96c70bb450f6cd67cc6b9da8ff2f35d4b1bf68",
-      "lines": 166
+      "hash": "dff10db7da33efc48664cd69eba2b4de6372ef1accb13d9cbded3a4fbdac3381",
+      "lines": 167
     },
     "lib/supabase/server.ts": {
       "hash": "55fb7344d8254a2659fc9248e34f178fdc7a9abb4d389d750d4bb6d41a31148f",
@@ -754,8 +762,8 @@
       "lines": 67
     },
     "lib/types/sales.ts": {
-      "hash": "c1d41219a4dc2f233a8fdfa2e5924369845b138a97d4745f2fac293043c6c200",
-      "lines": 237
+      "hash": "6082b76156fe93273166cfae877dc6895e432a0dc48daf4c97803d76d69811b1",
+      "lines": 241
     },
     "lib/user-agencies.ts": {
       "hash": "37e931b3f30c6ce8821548ffcef74b51209dc9d4a6de3d1bf95598556bd3d986",

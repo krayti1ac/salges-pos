@@ -87,6 +87,7 @@ export interface SaleItemInput {
   unitPrice: number
   discount: number
   totalLine: number
+  costPrice?: number
 }
 
 export interface SaleItem {
@@ -97,6 +98,7 @@ export interface SaleItem {
   unit_price: number
   discount: number
   total: number
+  cost_price?: number
   product?: {
     code: string
     designation: string
@@ -178,6 +180,7 @@ export interface CreateSaleInput {
   dueDate?: string | null
   idempotencyKey?: string | null
   temporaryInvoiceNumber?: string | null
+  clientTxId?: string | null
   signature?: string | null
   casiersDelivered?: number
   casiersReturned?: number
@@ -201,6 +204,7 @@ export interface Sale {
   checkNumber: string | null
   dueDate: string | null
   signature?: string | null
+  clientTxId?: string | null
   createdAt: string
 }
 

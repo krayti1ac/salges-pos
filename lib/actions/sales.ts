@@ -68,6 +68,7 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
   }
 
   const sellerId = input.sellerId || '11111111-1111-1111-1111-111111111105'
+  const clientTxId = input.clientTxId || null
   const rawExchangeItems: SaleExchangeItemInput[] = Array.isArray(input.exchangeItems)
     ? input.exchangeItems.filter((x) => toNum(x.quantity) > 0)
     : []
@@ -229,6 +230,7 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
       unitPrice: toNum(item.unitPrice),
       discount: toNum(item.discount, 0),
       totalLine: toNum(item.totalLine, item.quantity * item.unitPrice),
+      costPrice: toNum(item.costPrice, 0),
     }))
 
     const { data: result, error: rpcError } = await supabase.rpc('create_pda_sale', {
@@ -239,7 +241,8 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
       p_items: pItems,
       p_discount: baseDiscount + exchangeTotal,
       p_check_number: input.checkNumber || null,
-      p_due_date: input.dueDate || null,
+      p_due_date: input.due_date || null,
+      p_client_tx_id: clientTxId,
     })
 
     if (!rpcError && result) {
@@ -380,6 +383,7 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
           check_number: asString(sale.check_number) || null,
           due_date: asString(sale.due_date) || null,
           signature: input.signature || ((sale as any).signature as string) || null,
+          clientTxId: asString((sale as any).client_tx_id || clientTxId) || null,
           casiers_delivered: input.casiersDelivered ?? 0,
           casiers_returned: input.casiersReturned ?? 0,
           casiers_balance_after: (mappedClient.casiers_balance ?? 0) + ((input.casiersDelivered ?? 0) - (input.casiersReturned ?? 0)),
@@ -391,20 +395,13 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
           PROCESSED_IDEMPOTENCY_MAP.set(key, { invoice, timestamp: Date.now() })
         }
 
-        await deductSharedTruckStockForSale(
-          sellerCtx.sellerCode,
-          mappedItems.map((mi) => ({
-            productId: mi.product_id,
-            code: mi.product?.code,
-            designation: mi.product?.designation,
-            unitPrice: mi.unit_price,
-            quantity: mi.quantity,
-          }))
-        )
+        // Stock deduction already performed atomically inside create_pda_sale RPC;
+        // no separate deductSharedTruckStockForSale call needed here (avoid double deduction).
         await recordSharedPosSaleAndClientBalance({
           saleId: invoice.id,
           invoiceNumber: invoice.invoice_number,
           idempotencyKey: key || null,
+          clientTxId: clientTxId,
           sellerCode: mappedSeller.seller_code || sellerCtx.sellerCode,
           sellerName: mappedSeller.full_name || sellerCtx.sellerName,
           clientId: mappedClient.id,
@@ -525,6 +522,7 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
       unit_price: it.unitPrice,
       discount: it.discount,
       total: it.totalLine || it.quantity * it.unitPrice,
+      cost_price: it.costPrice || 0,
       product: {
         code: meta.code,
         designation: meta.designation,
@@ -609,6 +607,7 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
     discount,
     gross_total: grossTotal,
     exchange_total: exchangeTotal,
+    client_tx_id: clientTxId,
     exchange_items: mappedExchanges.map((ex) => ({
       code: ex.code,
       ref: ex.ref || null,

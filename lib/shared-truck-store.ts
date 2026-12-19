@@ -705,6 +705,7 @@ export async function recordSharedPosSaleAndClientBalance(input: {
   saleId: string
   invoiceNumber: string
   idempotencyKey?: string | null
+  clientTxId?: string | null
   sellerCode: string
   sellerName: string
   clientId: string
@@ -748,6 +749,7 @@ export async function recordSharedPosSaleAndClientBalance(input: {
         id: input.invoiceNumber || input.saleId,
         saleId: input.saleId,
         idempotencyKey: input.idempotencyKey || null,
+        clientTxId: input.clientTxId || null,
         sellerCode: input.sellerCode,
         agency: `${input.sellerCode}:${input.sellerName}`,
         clientId: input.clientCode || input.clientId || '999',
@@ -773,7 +775,8 @@ export async function recordSharedPosSaleAndClientBalance(input: {
         (it) =>
           it?.id !== ticket.id &&
           it?.saleId !== ticket.saleId &&
-          (!input.idempotencyKey || it?.idempotencyKey !== input.idempotencyKey)
+          (!input.idempotencyKey || it?.idempotencyKey !== input.idempotencyKey) &&
+          (!input.clientTxId || it?.clientTxId !== input.clientTxId)
       )
       return [ticket, ...filtered].slice(0, 1000)
     })
@@ -830,6 +833,7 @@ export async function recordSharedPosSaleAndClientBalance(input: {
             item: {
               id: input.invoiceNumber || input.saleId,
               saleId: input.saleId,
+              clientTxId: input.clientTxId || null,
               sellerCode: input.sellerCode,
               agency: `${input.sellerCode}:${input.sellerName}`,
               clientId: input.clientCode || input.clientId,

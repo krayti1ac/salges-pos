@@ -24,6 +24,7 @@ export async function POST(req: Request) {
       checkNumber,
       dueDate,
       temporaryInvoiceNumber,
+      client_tx_id,
       signature,
       casiersDelivered,
       casiersReturned,
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
       const quantity = Number(it.quantity)
       const unitPrice = Number(it.unitPrice)
       const discount = Number(it.discount) || 0
+      const costPrice = Number(it.costPrice) || 0
       if (!it.productId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0) {
         throw new Error('INVALID_SALE_ITEM')
       }
@@ -46,6 +48,7 @@ export async function POST(req: Request) {
         packageCount: Number(it.packageCount) || 1,
         unitPrice,
         discount,
+        costPrice,
         totalLine:
           Number.isFinite(Number(it.totalLine))
             ? Number(it.totalLine)
@@ -90,6 +93,7 @@ export async function POST(req: Request) {
       dueDate: dueDate || null,
       idempotencyKey,
       temporaryInvoiceNumber: temporaryInvoiceNumber || null,
+      clientTxId: client_tx_id || null,
       signature: signature || null,
       casiersDelivered: Number(casiersDelivered) || 0,
       casiersReturned: Number(casiersReturned) || 0,

@@ -103,6 +103,7 @@ export interface PosSaleSyncPayload {
   casiers_returned?: number
   status?: string
   created_at?: string
+  client_tx_id?: string | null
   items: Array<{
     productId?: string
     code?: string

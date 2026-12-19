@@ -2,12 +2,13 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { Printer, Bluetooth, X, Share2 } from "lucide-react"
+import { Printer, Bluetooth, X, Share2, FileText } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { formatAmount } from "@/lib/utils"
 import type { ThermalReceiptData } from "@/lib/print/thermalPrinter"
 import { generateReceiptText, printViaWebBluetooth } from "@/lib/print/thermalPrinter"
+import { printInvoiceToPDF } from "@/lib/print/pdfGenerator"
 import { getWhatsAppUrl } from "@/lib/whatsapp"
 import WhatsAppIcon from "@/components/common/WhatsAppIcon"
 import { useLanguage } from "@/lib/context/LanguageContext"
@@ -298,6 +299,14 @@ export default function ThermalReceipt({ open, onOpenChange, data }: ThermalRece
           >
             <Printer className="h-4 w-4" />
             {isAr ? "طباعة" : "Imprimer"}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => printInvoiceToPDF(data, isAr)}
+            className="flex-1 bg-[#0059b3] hover:bg-[#0073e6] text-white font-bold text-xs shadow-2xs"
+          >
+            <FileText className="h-4 w-4" />
+            {isAr ? "حفظ كـ PDF" : "Enregistrer PDF"}
           </Button>
         </DialogFooter>
       </DialogContent>

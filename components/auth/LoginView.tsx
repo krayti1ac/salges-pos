@@ -44,28 +44,19 @@ export default function LoginView() {
 
   useEffect(() => {
     setMounted(true);
-    const stored = localStorage.getItem(SELLER_STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        if (parsed && parsed.seller) {
-          login(
-            {
-              id: parsed.seller.id,
-              full_name: parsed.seller.full_name,
-              seller_code: parsed.seller.seller_code,
-            },
-            {
-              id: parsed.agency?.id,
-              code: parsed.agency?.code,
-              name: parsed.agency?.name,
-            }
-          );
-          router.push("/");
-        }
-      } catch {
-        // ignore
+    try {
+      const savedDevId = localStorage.getItem("salges_pos_device_id");
+      if (savedDevId) {
+        setDeviceId(savedDevId);
+      } else {
+        safeLocalStorageSetItem("salges_pos_device_id", DEFAULT_DEVICE_ID);
       }
+      // Reaching /login via proxy.ts means there is no valid seller_session cookie,
+      // so do not auto-redirect based on stale localStorage (avoids /login <-> / loop).
+      localStorage.removeItem(SELLER_STORAGE_KEY);
+      sessionStorage.removeItem(SELLER_STORAGE_KEY);
+    } catch {
+      // ignore
     }
   }, []);
 
@@ -220,7 +211,7 @@ export default function LoginView() {
             name: targetAgency.name || result.agency.name,
           }
         );
-        router.push("/");
+        window.location.assign("/");
       }, 450);
     } catch {
       setError(isAr ? "خطأ في الاتصال بالنظام" : "Erreur de connexion");

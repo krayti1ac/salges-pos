@@ -15,6 +15,7 @@ import {
   MapPin,
   Wallet,
   History,
+  Clock,
 } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
@@ -30,7 +31,7 @@ import { getCreditSales } from "@/lib/actions/sales";
 import { getAllSyncQueueItems } from "@/lib/offline/db";
 import type { Client } from "@/lib/types/sales";
 import { formatAmount, formatPhone } from "@/lib/utils";
-import { getWhatsAppUrl } from "@/lib/whatsapp";
+import { getWhatsAppUrl, buildClientBalanceWhatsAppMessage } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import ThermalReceipt from "@/components/print/ThermalReceipt";
 import SignaturePad from "@/components/common/SignaturePad";
@@ -78,6 +79,7 @@ export default function DebtCollectionPage() {
   const [loadingClients, setLoadingClients] = useState(true);
   const [clientSearch, setClientSearch] = useState("");
   const todayDate = getTodayLocalDate();
+  const [overdueFilter, setOverdueFilter] = useState(false);
 
   // Active client payment screen state
   const [selectedClientId, setSelectedClientId] = useState<string>("");
@@ -160,6 +162,19 @@ export default function DebtCollectionPage() {
     return Array.from(map.values());
   }, [offlineItems, todayCreditSales]);
 
+  const overdueClientIds = useMemo(() => {
+    const overdue = new Set<string>();
+    const todayOnly = todayDate;
+    for (const s of mergedTodayCreditSales) {
+      const saleDate = new Date(s.created_at).toISOString().slice(0, 10);
+      const remaining = Number(s.total) - (Number(s.reg_amount) || 0);
+      if (saleDate < todayOnly && remaining > 0 && s.client?.id) {
+        overdue.add(String(s.client.id));
+      }
+    }
+    return overdue;
+  }, [mergedTodayCreditSales, todayDate]);
+
   const allOldCreditEntries = useMemo(
     () =>
       filterOldCreditClients(clients, mergedTodayCreditSales, {
@@ -176,15 +191,17 @@ export default function DebtCollectionPage() {
     [allOldCreditEntries]
   );
 
-  const filteredEntries = useMemo(
-    () =>
-      filterOldCreditClients(clients, mergedTodayCreditSales, {
-        todayDate,
-        settlements,
-        searchQuery: clientSearch,
-      }),
-    [clients, mergedTodayCreditSales, todayDate, settlements, clientSearch]
-  );
+  const filteredEntries = useMemo(() => {
+    const base = filterOldCreditClients(clients, mergedTodayCreditSales, {
+      todayDate,
+      settlements,
+      searchQuery: clientSearch,
+    });
+    if (!overdueFilter) return base;
+    return base.filter(
+      ({ client: c }) => c.id && overdueClientIds.has(String(c.id))
+    );
+  }, [clients, mergedTodayCreditSales, todayDate, settlements, clientSearch, overdueFilter, overdueClientIds]);
 
   const selectedClient = useMemo(
     () => clients.find((c) => c.id === selectedClientId) || null,
@@ -214,6 +231,20 @@ export default function DebtCollectionPage() {
     setCheckNumber("");
     setNotes("");
     setSignature(null);
+  };
+
+  const sendClientBalanceReminder = (c: Client) => {
+    if (!c.phone) {
+      toast.warning(isAr ? "لا يوجد رقم هاتف لهذا الزبون" : "Aucun numéro de téléphone pour ce client");
+      return;
+    }
+    const msg = buildClientBalanceWhatsAppMessage(
+      { name: c.name, code: c.code, balance: c.balance ?? 0 },
+      seller?.full_name,
+      isAr
+    );
+    const url = getWhatsAppUrl(c.phone, msg);
+    window.open(url, "_blank");
   };
 
   const buildQuittanceWhatsAppMessage = (q: LocalQuittanceRecord) => {
@@ -386,8 +417,19 @@ export default function DebtCollectionPage() {
                       <VisitDelayBadge client={selectedClient} isAr={isAr} compact />
                     </div>
                     {selectedClient.phone && (
-                      <span className="text-[11px] font-mono text-zinc-500 shrink-0">
-                        {formatPhone(selectedClient.phone)}
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[11px] font-mono text-zinc-500">
+                          {formatPhone(selectedClient.phone)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => sendClientBalanceReminder(selectedClient)}
+                          className="h-6 w-6 rounded-lg border border-zinc-300 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 flex items-center justify-center text-xs transition"
+                          title={isAr ? "إرسال تذكير بالرصيد عبر واتساب" : "Envoyer rappel solde WhatsApp"}
+                          aria-label={isAr ? "تذكير واتساب" : "WhatsApp reminder"}
+                        >
+                          <WhatsAppIcon className="h-3.5 w-3.5" />
+                        </button>
                       </span>
                     )}
                   </div>
@@ -583,7 +625,11 @@ export default function DebtCollectionPage() {
           <PdaHeader
             title={isAr ? "تحصيل الكريدي" : "Recouvrement des Crédits"}
             subtitle={
-              isAr
+              overdueFilter
+                ? isAr
+                  ? `${overdueClientIds.size} زبون متأخر عن السداد`
+                  : `${overdueClientIds.size} client en retard`
+                : isAr
                 ? `${debtorsCount} زبون عليه كريدي • ${formatAmount(totalDebtAmount)} DH`
                 : `${debtorsCount} débiteurs • ${formatAmount(totalDebtAmount)} DH`
             }
@@ -593,6 +639,19 @@ export default function DebtCollectionPage() {
             actions={
               <>
                 <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
+                <button
+                  type="button"
+                  onClick={() => setOverdueFilter((prev) => !prev)}
+                  className={`h-8 w-8 rounded-xl border flex items-center justify-center text-xs transition ${
+                    overdueFilter
+                      ? "bg-rose-600 border-rose-600 text-white shadow-sm"
+                      : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                  }`}
+                  title={isAr ? "عرض المتأخرين عن السداد فقط" : "Afficher les retards de paiement uniquement"}
+                  aria-pressed={overdueFilter}
+                >
+                  <Clock className={`h-4 w-4 ${overdueFilter ? "text-white" : "text-current"}`} />
+                </button>
                 <button
                   type="button"
                   onClick={loadClients}
@@ -675,7 +734,11 @@ export default function DebtCollectionPage() {
                 </div>
               ) : filteredEntries.length === 0 ? (
                 <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-500">
-                  {clientSearch.trim()
+                  {overdueFilter
+                    ? isAr
+                      ? "لا يوجد زبناء متأخرون عن السداد حالياً"
+                      : "Aucun client en retard de paiement actuellement"
+                    : clientSearch.trim()
                     ? isAr
                       ? "لا يوجد زبناء مطابقون للبحث برصيد كريدي قديم"
                       : "Aucun client trouvé avec un ancien crédit"
