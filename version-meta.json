@@ -1,8 +1,16 @@
 {
-  "version": "3.0.435",
-  "build": 436,
+  "version": "3.0.436",
+  "build": 437,
   "updatedAt": "2026-12-19",
   "history": [
+    {
+      "version": "3.0.436",
+      "build": 437,
+      "bumpType": "patch",
+      "date": "2026-12-19",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+    },
     {
       "version": "3.0.435",
       "build": 436,
@@ -114,14 +122,6 @@
       "date": "2026-12-12",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.412"
-    },
-    {
-      "version": "3.0.411",
-      "build": 412,
-      "bumpType": "patch",
-      "date": "2026-12-12",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.411"
     }
   ],
   "files": {
@@ -602,7 +602,7 @@
       "lines": 108
     },
     "lib/actions/sales.ts": {
-      "hash": "2039ce9e8d798032d468f423216b79702f1fa5e18a1be8b1d736b769d8e35009",
+      "hash": "87f9a7fce169108e5d1d505f9938b25148787b63b56f26418d6e7abe0b3629e8",
       "lines": 1215
     },
     "lib/auth/require-seller-session.ts": {
@@ -682,7 +682,7 @@
       "lines": 243
     },
     "lib/print/pdfGenerator.ts": {
-      "hash": "aacae0a55286f0ab942d1716ee7bb8fb13923b58ac4a0973fbe1c4685346f8fa",
+      "hash": "5a20e0d863e2d247ba1ef1d5fc862960f90ff1a083b8d20a52f200f85437ed55",
       "lines": 139
     },
     "lib/print/thermalPrinter.ts": {
@@ -762,8 +762,8 @@
       "lines": 67
     },
     "lib/types/sales.ts": {
-      "hash": "6082b76156fe93273166cfae877dc6895e432a0dc48daf4c97803d76d69811b1",
-      "lines": 241
+      "hash": "031218a72241008d787bf246781684604723f8494af6ee8b96129cb94deedcd3",
+      "lines": 242
     },
     "lib/user-agencies.ts": {
       "hash": "37e931b3f30c6ce8821548ffcef74b51209dc9d4a6de3d1bf95598556bd3d986",

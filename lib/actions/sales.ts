@@ -241,7 +241,7 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
       p_items: pItems,
       p_discount: baseDiscount + exchangeTotal,
       p_check_number: input.checkNumber || null,
-      p_due_date: input.due_date || null,
+      p_due_date: input.dueDate || null,
       p_client_tx_id: clientTxId,
     })
 

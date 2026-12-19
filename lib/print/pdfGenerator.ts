@@ -20,7 +20,7 @@ export function generateInvoicePDFHtml(data: ThermalReceiptData, isAr: boolean =
 
   const exchangeHtml = (data.exchangeItems && data.exchangeItems.length > 0) ? `
     <table class="exchange-table" style="width:100%;border-collapse:collapse;margin:8px 0;font-size:10px;">
-      <thead><tr style="border-bottom:1px solid #ccc;"><th style="text-align:left;padding:3px;">${isAr ? 'الرقم' : 'Code'}</th><th style="text-align:left;padding:3px;">${isAr ? 'التسمية' : 'Désignation'}</th><th style="text-align:right;padding:3px;">${isAr << 0 ? '' : ''}Qté</th><th style="text-align:right;padding:3px;">PU</th><th style="text-align:right;padding:3px;">Total</th></tr></thead>
+      <thead><tr style="border-bottom:1px solid #ccc;"><th style="text-align:left;padding:3px;">${isAr ? 'الرقم' : 'Code'}</th><th style="text-align:left;padding:3px;">${isAr ? 'التسمية' : 'Désignation'}</th><th style="text-align:right;padding:3px;">${isAr ? 'الكمية' : 'Qté'}</th><th style="text-align:right;padding:3px;">PU</th><th style="text-align:right;padding:3px;">Total</th></tr></thead>
       <tbody>
         ${data.exchangeItems.map((ex) => `
           <tr>

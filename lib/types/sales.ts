@@ -159,6 +159,7 @@ export interface Invoice {
   check_number: string | null
   due_date: string | null
   signature?: string | null
+  clientTxId?: string | null
   casiers_delivered?: number
   casiers_returned?: number
   casiers_balance_after?: number
