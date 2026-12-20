@@ -19,6 +19,7 @@ import {
   updateOfflineProductTruckStock,
   updateOfflineClientBalance,
 } from "@/lib/offline/db"
+import { reportPosSyncHealth } from "@/lib/offline/syncHealthReporter"
 import { toast } from "sonner"
 
 const MAX_RETRIES = 3
@@ -392,10 +393,17 @@ export async function syncPendingSales(): Promise<{
       }
 
       const remainingPending = await getPendingSales()
+      const syncedAt = new Date().toISOString()
       setStatus({
         isSyncing: false,
         pendingCount: remainingPending.length,
-        lastSyncAt: new Date().toISOString(),
+        lastSyncAt: syncedAt,
+      })
+
+      void reportPosSyncHealth({
+        reason: errors.length > 0 || failed > 0 ? "sync_error" : "sync_complete",
+        lastSyncAt: syncedAt,
+        lastError: errors.length > 0 ? errors[0] : null,
       })
 
       if (synced > 0) {
@@ -411,6 +419,10 @@ export async function syncPendingSales(): Promise<{
       return { synced, failed, errors }
     } catch {
       setStatus({ isSyncing: false, error: "Erreur lors de la synchronisation" })
+      void reportPosSyncHealth({
+        reason: "sync_error",
+        lastError: "Erreur lors de la synchronisation",
+      })
       return { synced: 0, failed: 0, errors: ["Erreur inattendue"] }
     } finally {
       activeSyncPromise = null

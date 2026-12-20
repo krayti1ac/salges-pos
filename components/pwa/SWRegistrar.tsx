@@ -9,6 +9,7 @@ import {
   initializeOfflineData,
   subscribeToSyncStatus,
 } from "@/lib/offline/syncManager"
+import { startSyncHealthHeartbeatLoop } from "@/lib/offline/syncHealthReporter"
 import { useSeller } from "@/lib/context/SellerContext"
 import { APP_VERSION, APP_BUILD_NUMBER } from "@/lib/app-version"
 
@@ -122,6 +123,11 @@ export default function SWRegistrar() {
     if (seller?.id && agency?.id) {
       void initializeOfflineData(seller.id, agency.id)
     }
+  }, [seller?.id, agency?.id])
+
+  useEffect(() => {
+    if (!seller?.id) return
+    return startSyncHealthHeartbeatLoop()
   }, [seller?.id, agency?.id])
 
   return null

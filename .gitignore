@@ -57,6 +57,7 @@ replace.py
 # operational output / large data (keep locally, not in Git)
 shared-article-images.json
 public/shared-article-images.json
+shared-sync-health.json
 shared-clients-data.json
 shared-clients-data.json.bak
 shared-user-credentials.json
