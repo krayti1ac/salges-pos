@@ -90,7 +90,10 @@ test('POS server actions and mobile screens wire return policy enforcement', () 
   const salesSrc = fs.readFileSync(path.resolve(process.cwd(), 'lib/actions/sales.ts'), 'utf8')
   const newReturnSrc = fs.readFileSync(path.resolve(process.cwd(), 'app/returns/new/page.tsx'), 'utf8')
   const exchangesSrc = fs.readFileSync(path.resolve(process.cwd(), 'app/exchanges/page.tsx'), 'utf8')
-  const salesNewSrc = fs.readFileSync(path.resolve(process.cwd(), 'app/sales/new/page.tsx'), 'utf8')
+  const salesNewSrc = [
+    fs.readFileSync(path.resolve(process.cwd(), 'app/sales/new/page.tsx'), 'utf8'),
+    fs.readFileSync(path.resolve(process.cwd(), 'hooks/useNewSaleController.ts'), 'utf8'),
+  ].join('\n')
 
   assert.ok(opsSrc.includes('validateReturnAgainstPolicy'))
   assert.ok(salesSrc.includes('validateReturnAgainstPolicy'))

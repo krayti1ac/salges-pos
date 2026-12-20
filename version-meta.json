@@ -1,8 +1,16 @@
 {
-  "version": "3.0.455",
-  "build": 455,
+  "version": "3.0.456",
+  "build": 456,
   "updatedAt": "2026-12-20",
   "history": [
+    {
+      "version": "3.0.456",
+      "build": 456,
+      "bumpType": "patch",
+      "date": "2026-12-20",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (11 ملف)"
+    },
     {
       "version": "3.0.455",
       "build": 455,
@@ -114,14 +122,6 @@
       "date": "2026-12-19",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
-    },
-    {
-      "version": "3.0.435",
-      "build": 436,
-      "bumpType": "patch",
-      "date": "2026-12-19",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -382,8 +382,8 @@
       "lines": 805
     },
     "app/sales/new/page.tsx": {
-      "hash": "ab23dc07871494814d5247a6c8edba5021d991cb9744fbd748fe893e4a3129aa",
-      "lines": 4731
+      "hash": "b68ec7d5d135e4b74756f20a03ad995ce081ce4aa8012160632ac709b3b507f6",
+      "lines": 387
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "14e0fd17b3eac7585d64f6bc0550898ab60bb573efc3c2fe4d57c1260f3f4163",
@@ -508,6 +508,42 @@
     "components/returns/ReturnPolicyBanner.tsx": {
       "hash": "77627eff672187a844a13b444ef8fe14fe09a44c8fae5c17dc1d1e59d465103b",
       "lines": 128
+    },
+    "components/sales/ProductIllustration.tsx": {
+      "hash": "71ce04372d9cf82665d4bac9c6ac3a35bbe4654a33893dc8c42e696e83201ed5",
+      "lines": 152
+    },
+    "components/sales/sale-types.ts": {
+      "hash": "199863050cdb80cde3db5d60cdaae7cf165b82e54a7df1ec6c776c4b664e9146",
+      "lines": 61
+    },
+    "components/sales/SaleCheckoutPanel.tsx": {
+      "hash": "506911b801f6d41fdd7930d9f43c3ef4a9e2b4f0174107f955adfacfa78b31be",
+      "lines": 1026
+    },
+    "components/sales/SaleClientBar.tsx": {
+      "hash": "48a423eeb6bbfd9a19f0d38723f7dd19c13c9e3c0a2f203f2ffcb517f91c7acd",
+      "lines": 156
+    },
+    "components/sales/SaleClientsView.tsx": {
+      "hash": "e9afb260b0a02a31dc2d1a8b68c0a5afbd64271bf92324818b55100c5bbe59c9",
+      "lines": 364
+    },
+    "components/sales/SaleClientVisitModal.tsx": {
+      "hash": "04aef885b19c3f181ff83600e75662586653a85fab2308c7e393e777951fe50d",
+      "lines": 430
+    },
+    "components/sales/SaleProductCatalog.tsx": {
+      "hash": "4a4d24202d7d3ac8e487eb7f55f2f18ed5b8aadfea092097b02f7396ce2df856",
+      "lines": 690
+    },
+    "components/sales/SaleQuantityModal.tsx": {
+      "hash": "2f810459efd2b28c000044d3ca0503f4d1723f042d56c44fed91ddc85a6fd4f5",
+      "lines": 604
+    },
+    "components/sales/SaleReceiptModal.tsx": {
+      "hash": "1f8c77d520d18034e90af41d7370e4ebcff1d72624afdd3a34968c0434006904",
+      "lines": 292
     },
     "components/summary/BilletageModal.tsx": {
       "hash": "cd1414bec888c6b5b8f4219032884084b7255bf19b39216295a0817c844d4701",
@@ -724,6 +760,10 @@
     "lib/safe-storage.ts": {
       "hash": "5060ad7ffeae1199cf946cda0ca63be23778a624863a3ef8f94d84a491ea7aad",
       "lines": 63
+    },
+    "lib/sales/sale-calculations.ts": {
+      "hash": "ba36754ed3e04b799c11cad622ca85f8877ae054fcf4341db703173b8906994c",
+      "lines": 204
     },
     "lib/sales/suggestedOrderEngine.ts": {
       "hash": "ea11a80f100e1598d8c30f4dc402a7cbbfe6bcb3c9e0441fbeb10466774f3a83",

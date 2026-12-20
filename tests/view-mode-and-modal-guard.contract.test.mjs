@@ -52,7 +52,13 @@ test('all POS list screens provide a list/table view mode toggle', async () => {
     )
   }
 
-  const salesNewSrc = await readRepoFile('app/sales/new/page.tsx')
+  const salesNewSrc = (
+    await Promise.all([
+      readRepoFile('app/sales/new/page.tsx'),
+      readRepoFile('hooks/useNewSaleController.ts'),
+      readRepoFile('components/sales/SaleProductCatalog.tsx'),
+    ])
+  ).join('\n')
   assert.match(salesNewSrc, /"list"\s*\|\s*"table"\s*\|\s*"grid"|viewMode\s*===\s*"table"/)
 })
 

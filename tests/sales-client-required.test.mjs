@@ -3,10 +3,15 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const SALES_PAGE_PATH = path.resolve(process.cwd(), 'app/sales/new/page.tsx')
+const SALES_MODULE_PATHS = [
+  'app/sales/new/page.tsx',
+  'components/sales/sale-types.ts',
+  'hooks/useNewSaleController.ts',
+  'components/sales/SaleProductCatalog.tsx',
+].map((rel) => path.resolve(process.cwd(), rel))
 
 test('Sales screen requires selecting a client before selecting or adding any product', () => {
-  const source = fs.readFileSync(SALES_PAGE_PATH, 'utf8')
+  const source = SALES_MODULE_PATHS.map((p) => fs.readFileSync(p, 'utf8')).join('\n')
 
   assert.match(source, /const EMPTY_CLIENT:\s*Client\s*=\s*\{[\s\S]*?id:\s*""[\s\S]*?name:\s*""/)
   assert.ok(source.includes('const [client, setClient] = useState<Client>(EMPTY_CLIENT)'))
