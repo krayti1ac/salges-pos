@@ -184,6 +184,11 @@ export async function getPendingSyncCount(): Promise<number> {
   return index.count("pending")
 }
 
+export async function getUnsyncedSalesCount(): Promise<number> {
+  const items = await getAllSyncQueueItems()
+  return items.filter((item) => item.status !== "completed").length
+}
+
 export async function addSaleToSyncQueue(item: Omit<OfflineSaleQueueItem, "id" | "created_at" | "updated_at" | "retry_count" | "status" | "error_message">): Promise<string> {
   const db = await getDB()
   const now = new Date().toISOString()

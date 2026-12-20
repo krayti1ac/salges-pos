@@ -1,5 +1,5 @@
 // SALGES Mobile - Production Offline Service Worker v4.0
-const CACHE_NAME = 'salges-pos-v3.0.446-b447';
+const CACHE_NAME = 'salges-pos-v3.0.450-b450';
 const TILE_CACHE = 'salges-tiles-v1';
 const TILE_HOSTS = ['tile.openstreetmap.org'];
 const OFFLINE_URL = '/offline.html';
@@ -21,7 +21,7 @@ self.addEventListener('install', (event) => {
       });
     })
   );
-  self.skipWaiting();
+  // Wait for explicit SKIP_WAITING from SWRegistrar once sales_sync_queue is empty
 });
 
 self.addEventListener('activate', (event) => {
