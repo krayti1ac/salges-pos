@@ -1,8 +1,16 @@
 {
-  "version": "3.0.450",
-  "build": 450,
+  "version": "3.0.451",
+  "build": 451,
   "updatedAt": "2026-12-20",
   "history": [
+    {
+      "version": "3.0.451",
+      "build": 451,
+      "bumpType": "patch",
+      "date": "2026-12-20",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
     {
       "version": "3.0.450",
       "build": 450,
@@ -114,14 +122,6 @@
       "date": "2026-12-15",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.430",
-      "build": 431,
-      "bumpType": "patch",
-      "date": "2026-12-15",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
     }
   ],
   "files": {

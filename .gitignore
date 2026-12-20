@@ -55,6 +55,8 @@ replace.js
 replace.py
 
 # operational output / large data (keep locally, not in Git)
+shared-article-images.json
+public/shared-article-images.json
 shared-clients-data.json
 shared-clients-data.json.bak
 shared-user-credentials.json
@@ -73,3 +75,6 @@ audit_out.txt
 test_out*.txt
 typecheck_output.txt
 eslint_out.txt
+temp_fix*.js
+deploy.zip
+*.bak

@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { loadProductImageIndex, resolveProductWebpImage } from '@/lib/product-image-index'
 import {
   getCandidateFilePaths,
   getSalgesRootDir,
@@ -242,23 +243,7 @@ function loadYocomCatalogSync(): RawYocomCatalogEntry[] {
   return []
 }
 
-async function loadProductImageIndex(): Promise<Map<string, string>> {
-  const index = new Map<string, string>()
-  try {
-    const publicPath = path.join(process.cwd(), 'public', 'products', 'index.json')
-    const raw = await fs.promises.readFile(publicPath, 'utf8')
-    const parsed = JSON.parse(raw.replace(/^\uFEFF/, '').trim())
-    for (const [code, entryRaw] of Object.entries(parsed ?? {})) {
-      const entry = entryRaw as any
-      if (entry && typeof entry === 'object' && entry.path) {
-        index.set(String(entry.code || code), String(entry.path))
-        const ref = String(entry.ref || '')
-        if (ref) index.set(ref, String(entry.path))
-      }
-    }
-  } catch {}
-  return index
-}
+export { resolveProductWebpImage } from '@/lib/product-image-index'
 function extractImageUrl(
   imagesMap: Record<string, any> | null | undefined,
   code: string,
@@ -443,31 +428,26 @@ export async function getSharedSellerTruckItems(sellerId?: string, sellerCodeHin
     return null
   }
 
-  const imagesMap = await readJsonSafely<Record<string, any>>(
-    getCandidateFilePaths('shared-article-images.json'),
-    {}
-  )
-
-  if ((!imagesMap || Object.keys(imagesMap).length === 0)) {
-    try {
-      const publicPath = path.join(process.cwd(), 'public', 'shared-article-images.json')
-      const raw = await fs.promises.readFile(publicPath, 'utf8')
-      if (raw && raw.trim()) {
-        const parsed = JSON.parse(raw.replace(/^\uFEFF/, '').trim())
-        if (parsed && Object.keys(parsed).length > 0) Object.assign(imagesMap, parsed)
-      }
-    } catch {}
-  }
-
   const nowIso = ledger.updatedAt || new Date().toISOString()
   const imageIndex = await loadProductImageIndex()
+
+  // WebP-first resolution from lightweight public/products/index.json;
+  // only read local shared-article-images.json lazily if an item has no WebP match.
+  let imagesMap: Record<string, any> | null = null
+  const needsLegacyFallback = ledger.items.some(
+    (it) => !resolveProductWebpImage(imageIndex, it.code, it.ref, it.designation)
+  )
+  if (needsLegacyFallback) {
+    imagesMap = await readJsonSafely<Record<string, any>>(
+      getCandidateFilePaths('shared-article-images.json'),
+      {}
+    )
+  }
+
   return ledger.items.map((it) => {
-    let imageUrl = extractImageUrl(imagesMap, it.code, it.ref, it.designation)
-    if (!imageUrl || imageUrl.startsWith('data:')) {
-      const byCode = imageIndex.get(it.code)
-      const byRef = imageIndex.get(it.ref)
-      if (byCode) imageUrl = byCode
-      else if (byRef) imageUrl = byRef
+    let imageUrl = resolveProductWebpImage(imageIndex, it.code, it.ref, it.designation)
+    if (!imageUrl && imagesMap) {
+      imageUrl = extractImageUrl(imagesMap, it.code, it.ref, it.designation)
     }
     return {
       id: `trk-${it.code}-${ctx.sellerCode}`,

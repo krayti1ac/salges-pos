@@ -33,6 +33,40 @@ test('SALGES_pos actions wire resilient shared-truck-store for offline/hybrid ex
   assert.match(storeSrc, /shared-pos-sales\.json/)
   assert.match(storeSrc, /shared-pos-operations\.json/)
   assert.match(storeSrc, /updateJsonAtomically/)
+  assert.match(storeSrc, /resolveProductWebpImage/)
+  assert.doesNotMatch(storeSrc, /['"]public['"],\s*['"]shared-article-images\.json['"]/)
+})
+
+test('SALGES_pos WebP product index resolves code, ref, and designation without public/shared-article-images.json', async () => {
+  const { loadProductImageIndex, resolveProductWebpImage } = await import(
+    '../lib/product-image-index.ts'
+  )
+  const indexRaw = await readPosFile('public/products/index.json')
+  const indexObj = JSON.parse(indexRaw)
+  const entries = Object.values(indexObj)
+  assert.ok(entries.length >= 40, `Expected >= 40 WebP product entries, got ${entries.length}`)
+  for (const entry of entries) {
+    assert.match(entry.path, /^\/products\/.+\.webp$/)
+  }
+
+  const liveIndex = await loadProductImageIndex(rootDir)
+  assert.equal(
+    resolveProductWebpImage(liveIndex, '1010', 'C1035', '1010 LP SALIM ELO 47CL'),
+    '/products/1010.webp'
+  )
+  assert.equal(resolveProductWebpImage(liveIndex, '9999', 'c1035', ''), '/products/1010.webp')
+  assert.equal(
+    resolveProductWebpImage(liveIndex, '9999', 'C9999', '1010 LP SALIM ELO 47CL'),
+    '/products/1010.webp'
+  )
+
+  let publicJsonExists = true
+  try {
+    await fs.access(path.join(rootDir, 'public', 'shared-article-images.json'))
+  } catch {
+    publicJsonExists = false
+  }
+  assert.equal(publicJsonExists, false, 'Stale 4.2MB public/shared-article-images.json must not exist in public/')
 })
 
 test('SALGES_pos shared-paths updateJsonAtomically safely merges truck inventory & client balances', async () => {

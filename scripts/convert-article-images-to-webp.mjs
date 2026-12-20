@@ -5,7 +5,12 @@ import sharp from 'sharp'
 
 const ROOT = process.cwd()
 const PUBLIC_DIR = path.join(ROOT, 'public')
-const SRC_JSON = path.join(PUBLIC_DIR, 'shared-article-images.json')
+const CANDIDATE_SOURCES = [
+  process.argv[2] ? path.resolve(ROOT, process.argv[2]) : null,
+  path.join(ROOT, 'shared-article-images.json'),
+  path.join(PUBLIC_DIR, 'shared-article-images.json'),
+].filter(Boolean)
+const SRC_JSON = CANDIDATE_SOURCES.find((p) => fsSync.existsSync(p)) || CANDIDATE_SOURCES[0]
 const OUT_DIR = path.join(PUBLIC_DIR, 'products')
 const INDEX_JSON = path.join(OUT_DIR, 'index.json')
 
