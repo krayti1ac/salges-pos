@@ -147,12 +147,18 @@ export async function POST(request: Request) {
     );
   }
 
+  const receiptNumber = `REG-${Date.now()}`;
   const { data: payment, error: paymentError } = await supabase
     .from("payments")
     .insert({
       client_id,
+      seller_code: auth.session.seller.seller_code || null,
+      client_code: client.code || client_code || null,
       amount: numericAmount,
+      payment_method: payment_method || "cash",
+      check_number: check_number || null,
       description: description || null,
+      external_id: receiptNumber,
     })
     .select("*")
     .single();
@@ -185,9 +191,11 @@ export async function POST(request: Request) {
     .insert({
       type: "payment",
       amount: numericAmount,
+      seller_code: auth.session.seller.seller_code || null,
       description: description || `تسديد من الزبون`,
       reference_id: payment.id,
       reference_type: "payment",
+      external_id: `FIN-${receiptNumber}`,
     });
 
   if (movementError) {

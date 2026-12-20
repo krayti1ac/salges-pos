@@ -690,14 +690,14 @@ export default function RouteHistoryMapPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8]">
+      <div className="flex min-h-screen items-center justify-center bg-[#f3f6fa] dark:bg-[#0b1120]">
         <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[#0059b3]" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen flex-col bg-[#eef1f4] dark:bg-[#090d16]">
+    <div className="flex h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         title={isAr ? "سجل الجولات" : "Journal des Trajets"}
         subtitle={
@@ -707,7 +707,7 @@ export default function RouteHistoryMapPage() {
         }
         code="MAP"
         backHref="/"
-        maxWidthClass="max-w-md"
+        maxWidthClass="max-w-lg"
         actions={
           <>
             <button
@@ -725,7 +725,7 @@ export default function RouteHistoryMapPage() {
 
       <div
         dir={isAr ? "rtl" : "ltr"}
-        className="max-w-md mx-auto w-full flex-1 flex flex-col min-h-0"
+        className="max-w-lg mx-auto w-full flex-1 flex flex-col min-h-0"
       >
         {/* Top Date Picker + Weekday/Sector Strip + 4-Color Legend */}
         <div className="shrink-0 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-3 py-2 space-y-2 shadow-2xs">

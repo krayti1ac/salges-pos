@@ -233,7 +233,26 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
       costPrice: toNum(item.costPrice, 0),
     }))
 
-    const { data: result, error: rpcError } = await supabase.rpc('create_pda_sale', {
+    const existingSaleTx = await (async () => {
+      if (!clientTxId || clientTxId === '') return null
+      try {
+        const { data } = await supabase
+          .from('sales')
+          .select('id')
+          .eq('client_tx_id', clientTxId)
+          .maybeSingle()
+        return data?.id || null
+      } catch {
+        return null
+      }
+    })()
+
+    if (existingSaleTx) {
+      const existingInvoice = await getSaleById(String(existingSaleTx))
+      if (existingInvoice) return existingInvoice
+    }
+
+    const rpcBaseArgs = {
       p_seller_id: sellerId,
       p_client_id: input.clientId,
       p_payment_method: input.paymentMethod,
@@ -242,8 +261,30 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
       p_discount: baseDiscount + exchangeTotal,
       p_check_number: input.checkNumber || null,
       p_due_date: input.dueDate || null,
-      p_client_tx_id: clientTxId,
-    })
+    }
+
+    let { data: result, error: rpcError } = await supabase.rpc(
+      'create_pda_sale',
+      clientTxId ? { ...rpcBaseArgs, p_client_tx_id: clientTxId } : rpcBaseArgs
+    )
+
+    if (
+      rpcError &&
+      clientTxId &&
+      /PGRST202|Could not find the function|p_client_tx_id/i.test(
+        `${rpcError.code || ''} ${rpcError.message || ''}`
+      )
+    ) {
+      const retry = await supabase.rpc('create_pda_sale', rpcBaseArgs)
+      result = retry.data
+      rpcError = retry.error
+      if (!rpcError && result && (result as Record<string, unknown>).id) {
+        await supabase
+          .from('sales')
+          .update({ client_tx_id: clientTxId, external_id: clientTxId })
+          .eq('id', String((result as Record<string, unknown>).id))
+      }
+    }
 
     if (!rpcError && result) {
       const saleData = result as Record<string, unknown>
@@ -557,6 +598,7 @@ export async function createSale(input: CreateSaleInput): Promise<Invoice> {
     saleId,
     invoiceNumber,
     idempotencyKey: key || null,
+    clientTxId,
     sellerCode: sellerCtx.sellerCode,
     sellerName: sellerCtx.sellerName,
     clientId: fallbackClient.id,
@@ -774,7 +816,7 @@ export async function getSaleById(id: string): Promise<Invoice | null> {
             unit_price: toNum(item.unit_price),
             discount: toNum(item.discount, 0),
             total: toNum(item.total),
-            product: productRecord.id
+            product: productRecord.code
               ? {
                   code: asString(productRecord.code),
                   designation: asString(productRecord.designation),

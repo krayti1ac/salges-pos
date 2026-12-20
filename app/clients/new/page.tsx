@@ -211,33 +211,38 @@ export default function NewClientPage() {
   };
 
   return (
-    <div dir="ltr" className="flex min-h-screen flex-col bg-[#eef1f4]">
-      <PdaHeader maxWidthClass="max-w-md" />
-      <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
+      <PdaHeader maxWidthClass="max-w-lg" />
+      <div className="max-w-lg mx-auto w-full flex flex-1 flex-col min-h-0">
 
-        <form onSubmit={handleSubmit} className="flex-1 flex flex-col">
-          {/* Top Picture Placeholder Banner (Matches media_1792861458572_c97b661c.jpg) */}
+        <form onSubmit={handleSubmit} className="flex-1 flex flex-col p-3 space-y-3 pb-8">
+          {/* Top Picture Placeholder Card */}
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="w-full bg-[#e6e9ec] py-6 flex items-center justify-center cursor-pointer hover:bg-[#dfe3e7] transition"
+            className="w-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 py-5 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition shadow-2xs"
           >
             {imagePreview ? (
               <img
                 src={imagePreview}
                 alt="Client"
-                className="h-24 w-36 rounded-lg object-cover border border-zinc-300"
+                className="h-24 w-36 rounded-xl object-cover border border-slate-300 dark:border-slate-700"
               />
             ) : (
-              <div className="h-12 w-16 border-[2.5px] border-[#1f262d] flex items-center justify-center bg-transparent">
-                <svg
-                  viewBox="0 0 64 48"
-                  className="h-full w-full fill-[#1f262d]"
-                  aria-hidden="true"
-                >
-                  <circle cx="43" cy="14" r="5" />
-                  <polygon points="4,44 24,20 42,38 50,28 60,44" />
-                </svg>
-              </div>
+              <>
+                <div className="h-11 w-14 rounded-lg border-2 border-slate-600 dark:border-slate-300 flex items-center justify-center bg-transparent">
+                  <svg
+                    viewBox="0 0 64 48"
+                    className="h-full w-full fill-slate-600 dark:fill-slate-300"
+                    aria-hidden="true"
+                  >
+                    <circle cx="43" cy="14" r="5" />
+                    <polygon points="4,44 24,20 42,38 50,28 60,44" />
+                  </svg>
+                </div>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {isAr ? "صورة المحل (اختياري)" : "Photo du magasin (optionnel)"}
+                </span>
+              </>
             )}
             <input
               ref={fileInputRef}
@@ -249,85 +254,107 @@ export default function NewClientPage() {
             />
           </div>
 
-          {/* Form Fields Stack (Matches media_1792861458572_c97b661c.jpg) */}
-          <div className="flex-1 px-2.5 py-2 space-y-2 bg-[#eef1f4]">
+          {/* Card 1: Basic Identification */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-3">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {isAr ? "المعلومات الأساسية" : "Informations générales"}
+            </h2>
+
             {/* Row 1: QR Code + Scan */}
-            <div className="flex items-stretch gap-2">
-              <input
-                type="text"
-                value={form.qr_code}
-                onChange={(e) => handleChange("qr_code", e.target.value)}
-                placeholder={isAr ? "رمز QR للزبون" : "QR Code"}
-                className="flex-1 rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
-              />
-              <button
-                type="button"
-                onClick={() => setScanningField("qr_code")}
-                className="rounded-[10px] bg-[#2a9df4] hover:bg-[#1e88e5] text-white font-semibold text-[15px] px-5 py-3 shadow-2xs cursor-pointer transition active:scale-95"
-              >
-                {isAr ? "مسح QR" : "Scan"}
-              </button>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "رمز QR للزبون" : "QR Code"}
+              </label>
+              <div className="flex items-stretch gap-2">
+                <input
+                  type="text"
+                  value={form.qr_code}
+                  onChange={(e) => handleChange("qr_code", e.target.value)}
+                  placeholder={isAr ? "رمز QR للزبون" : "QR Code"}
+                  className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900"
+                />
+                <button
+                  type="button"
+                  onClick={() => setScanningField("qr_code")}
+                  className="rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-xs px-4 py-2.5 shadow-2xs cursor-pointer transition active:scale-95"
+                >
+                  {isAr ? "مسح QR" : "Scan"}
+                </button>
+              </div>
             </div>
 
             {/* Row 2: Nom */}
-            <div>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "اسم الزبون / المتجر *" : "Nom du client *"}
+              </label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => handleChange("name", e.target.value)}
                 placeholder={isAr ? "اسم الزبون / المتجر" : "Nom"}
-                className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900"
               />
             </div>
 
-            {/* Row 3: Type */}
-            <div>
-              <select
-                value={form.type}
-                onChange={(e) => handleChange("type", e.target.value)}
-                className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-700 outline-none appearance-none focus:border-[#2a9df4] cursor-pointer"
-              >
-                <option value="">{isAr ? "نوع الزبون / النشاط" : "Type"}</option>
-                {clientTypes.length > 0 ? (
-                  clientTypes.map((ct) => (
-                    <option key={ct.id || ct.nom} value={ct.nom}>
-                      {isAr && ct.nomAr ? `${ct.nom} — ${ct.nomAr}` : ct.nom}
-                    </option>
-                  ))
-                ) : (
-                  <>
-                    <option value="Épicerie">{isAr ? "بقالة" : "Épicerie"}</option>
-                    <option value="Superette">{isAr ? "ميني ماركت / سوبرماركت" : "Superette"}</option>
-                    <option value="Laiterie">{isAr ? "محلبة" : "Laiterie"}</option>
-                    <option value="Café / Restaurant">{isAr ? "مقهى / مطعم" : "Café / Restaurant"}</option>
-                    <option value="Grossiste">{isAr ? "تاجر جملة" : "Grossiste"}</option>
-                  </>
-                )}
-              </select>
-            </div>
+            {/* Row 3 & 4: Type + Prix Type */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? "نوع النشاط" : "Type"}
+                </label>
+                <select
+                  value={form.type}
+                  onChange={(e) => handleChange("type", e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-600 cursor-pointer"
+                >
+                  <option value="">{isAr ? "اختر النوع" : "Type"}</option>
+                  {clientTypes.length > 0 ? (
+                    clientTypes.map((ct) => (
+                      <option key={ct.id || ct.nom} value={ct.nom}>
+                        {isAr && ct.nomAr ? `${ct.nom} — ${ct.nomAr}` : ct.nom}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="Épicerie">{isAr ? "بقالة" : "Épicerie"}</option>
+                      <option value="Superette">{isAr ? "ميني ماركت / سوبرماركت" : "Superette"}</option>
+                      <option value="Laiterie">{isAr ? "محلبة" : "Laiterie"}</option>
+                      <option value="Café / Restaurant">{isAr ? "مقهى / مطعم" : "Café / Restaurant"}</option>
+                      <option value="Grossiste">{isAr ? "تاجر جملة" : "Grossiste"}</option>
+                    </>
+                  )}
+                </select>
+              </div>
 
-            {/* Row 4: Prix Type (Lighter border matching screenshot) */}
-            <div>
-              <select
-                value={form.prix_type}
-                onChange={(e) => handleChange("prix_type", e.target.value)}
-                className="w-full rounded-[10px] border border-zinc-300 bg-transparent px-3.5 py-3 text-[15px] text-zinc-600 outline-none appearance-none focus:border-[#2a9df4] cursor-pointer"
-              >
-                <option value="">{isAr ? "فئة التسعيرة" : "Prix Type"}</option>
-                <option value="detail">{isAr ? "تقسيط" : "Détail"}</option>
-                <option value="demi_gros">{isAr ? "نصف جملة" : "Demi-Gros"}</option>
-                <option value="gros">{isAr ? "جملة" : "Gros"}</option>
-              </select>
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? "فئة التسعيرة" : "Tarif"}
+                </label>
+                <select
+                  value={form.prix_type}
+                  onChange={(e) => handleChange("prix_type", e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-600 cursor-pointer"
+                >
+                  <option value="">{isAr ? "تقسيط (افتراضي)" : "Prix Type"}</option>
+                  <option value="detail">{isAr ? "تقسيط" : "Détail"}</option>
+                  <option value="demi_gros">{isAr ? "نصف جملة" : "Demi-Gros"}</option>
+                  <option value="gros">{isAr ? "جملة" : "Gros"}</option>
+                </select>
+              </div>
             </div>
 
             {/* Row 5: Secteur */}
-            <div>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "السكتور / الجولة" : "Secteur"}
+              </label>
               <select
                 value={form.sector_id}
                 onChange={(e) => handleChange("sector_id", e.target.value)}
-                className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-700 outline-none appearance-none focus:border-[#2a9df4] cursor-pointer"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-600 cursor-pointer"
               >
-                <option value="">{isAr ? "السكتور / الجولة" : "Secteur"}</option>
+                <option value="">{isAr ? "اختر السكتور" : "Secteur"}</option>
                 {sectors.map((sector) => (
                   <option key={sector.id} value={sector.name || sector.id}>
                     {sector.name}
@@ -335,135 +362,160 @@ export default function NewClientPage() {
                 ))}
               </select>
             </div>
+          </div>
 
-            {/* Visit Frequency & Scheduled Days Section */}
-            <div className="rounded-[10px] border border-zinc-400 bg-white/70 p-3 space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-semibold text-zinc-700">
-                <span>{isAr ? "نظام وتكرار الزيارة" : "Fréquence de Visite"}</span>
-                <span className="text-sky-600 text-[11px] font-normal">
-                  {form.visit_days.length} {isAr ? "أيام أسبوعياً" : "j/sem"}
-                </span>
-              </div>
-
-              <select
-                value={form.visit_frequency}
-                onChange={(e) => handleFrequencyChange(e.target.value as VisitFrequencyCode)}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-800 outline-none focus:border-[#2a9df4] cursor-pointer"
-              >
-                {VISIT_FREQUENCY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {isAr ? opt.labelAr : opt.labelFr}
-                  </option>
-                ))}
-              </select>
-
-              {/* Day pills */}
-              <div className="grid grid-cols-6 gap-1 pt-1">
-                {([1, 2, 3, 4, 5, 6] as DayOfWeek[]).map((day) => {
-                  const isSelected = form.visit_days.includes(day);
-                  return (
-                    <button
-                      key={day}
-                      type="button"
-                      onClick={() => toggleDay(day)}
-                      className={`py-1.5 px-0.5 rounded text-[11px] font-bold text-center transition cursor-pointer ${
-                        isSelected
-                          ? "bg-emerald-600 text-white shadow-2xs"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200"
-                      }`}
-                    >
-                      {isAr ? DAY_NAMES_AR[day] : DAY_NAMES_FR[day].slice(0, 3)}
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Card 2: Visit Frequency & Scheduled Days */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-extrabold text-slate-700 dark:text-slate-300">
+              <span>{isAr ? "نظام وتكرار الزيارة" : "Fréquence de Visite"}</span>
+              <span className="text-[#0284c7] dark:text-sky-400 text-[11px] font-bold">
+                {form.visit_days.length} {isAr ? "أيام أسبوعياً" : "j/sem"}
+              </span>
             </div>
 
-            {/* Row 6: Telephone */}
-            <div>
+            <select
+              value={form.visit_frequency}
+              onChange={(e) => handleFrequencyChange(e.target.value as VisitFrequencyCode)}
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-600 cursor-pointer"
+            >
+              {VISIT_FREQUENCY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {isAr ? opt.labelAr : opt.labelFr}
+                </option>
+              ))}
+            </select>
+
+            <div className="grid grid-cols-6 gap-1.5 pt-1">
+              {([1, 2, 3, 4, 5, 6] as DayOfWeek[]).map((day) => {
+                const isSelected = form.visit_days.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => toggleDay(day)}
+                    className={`py-2 px-0.5 rounded-xl text-[11px] font-bold text-center transition cursor-pointer ${
+                      isSelected
+                        ? "bg-emerald-600 text-white shadow-2xs"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+                    }`}
+                  >
+                    {isAr ? DAY_NAMES_AR[day] : DAY_NAMES_FR[day].slice(0, 3)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Card 3: Contact, GPS, ICE, Frigo */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-3">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {isAr ? "التواصل والموقع والثلاجة" : "Contact, GPS & Équipement"}
+            </h2>
+
+            {/* Telephone */}
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "رقم الهاتف" : "Téléphone"}
+              </label>
               <input
                 type="tel"
                 value={form.phone}
                 onChange={(e) => handleChange("phone", e.target.value)}
-                placeholder={isAr ? "رقم الهاتف" : "Telephone"}
-                className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
+                placeholder="06..."
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900"
               />
             </div>
 
-            {/* Row 7: Adresse + Blue GPS Pin Button */}
-            <div className="flex items-stretch gap-2">
-              <input
-                type="text"
-                value={form.address}
-                onChange={(e) => handleChange("address", e.target.value)}
-                placeholder={isAr ? "العنوان أو الإحداثيات الجغرافية" : "Adresse"}
-                className="flex-1 rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
-              />
-              <button
-                type="button"
-                onClick={handleGeolocation}
-                className="w-11 shrink-0 rounded-[10px] bg-[#38a1f3] hover:bg-[#1e88e5] text-white flex items-center justify-center shadow-2xs cursor-pointer transition active:scale-95"
-                title={isAr ? "تحديد الموقع الجغرافي GPS" : "GPS"}
-              >
-                <MapPin className="h-5 w-5 fill-white/75 text-[#38a1f3]" />
-              </button>
-            </div>
-
-            {/* Row 8: ICE + N° Frigo */}
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={form.ice}
-                onChange={(e) => handleChange("ice", e.target.value)}
-                placeholder={isAr ? "التعريف الضريبي الموحد (ICE)" : "ICE"}
-                className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
-              />
+            {/* Adresse + Blue GPS Pin Button */}
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "العنوان أو الإحداثيات الجغرافية" : "Adresse / GPS"}
+              </label>
               <div className="flex items-stretch gap-2">
                 <input
                   type="text"
-                  value={form.fridge_number}
-                  onChange={(e) => handleChange("fridge_number", e.target.value)}
-                  placeholder={isAr ? "رقم الثلاجة" : "N° Frigo"}
-                  className="flex-1 rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] uppercase text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
+                  value={form.address}
+                  onChange={(e) => handleChange("address", e.target.value)}
+                  placeholder={isAr ? "العنوان أو الإحداثيات الجغرافية" : "Adresse"}
+                  className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900"
                 />
                 <button
                   type="button"
-                  onClick={() => setScanningField("fridge_number")}
-                  className="w-11 shrink-0 rounded-[10px] bg-[#2a9df4] hover:bg-[#1e88e5] text-white font-semibold text-[12px] px-2 py-3 shadow-2xs cursor-pointer transition active:scale-95 flex items-center justify-center"
+                  onClick={handleGeolocation}
+                  className="w-11 shrink-0 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white flex items-center justify-center shadow-2xs cursor-pointer transition active:scale-95"
+                  title={isAr ? "تحديد الموقع الجغرافي GPS" : "GPS"}
                 >
-                  {isAr ? "مسح" : "Scan"}
+                  <MapPin className="h-5 w-5" />
                 </button>
               </div>
             </div>
 
-            {/* Row 9: Email */}
-            <div>
+            {/* ICE + N° Frigo */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  ICE
+                </label>
+                <input
+                  type="text"
+                  value={form.ice}
+                  onChange={(e) => handleChange("ice", e.target.value)}
+                  placeholder="ICE"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? "رقم الثلاجة" : "N° Frigo"}
+                </label>
+                <div className="flex items-stretch gap-1.5">
+                  <input
+                    type="text"
+                    value={form.fridge_number}
+                    onChange={(e) => handleChange("fridge_number", e.target.value)}
+                    placeholder="UGUR..."
+                    className="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 text-sm uppercase text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setScanningField("fridge_number")}
+                    className="shrink-0 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-xs px-2.5 shadow-2xs cursor-pointer transition active:scale-95 flex items-center justify-center"
+                  >
+                    {isAr ? "مسح" : "Scan"}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Email */}
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "البريد الإلكتروني" : "Email"}
+              </label>
               <input
                 type="email"
                 value={form.email}
                 onChange={(e) => handleChange("email", e.target.value)}
-                placeholder={isAr ? "البريد الإلكتروني" : "Email"}
-                className="w-full rounded-[10px] border border-zinc-600 bg-transparent px-3.5 py-3 text-[15px] text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#2a9df4]"
+                placeholder="email@exemple.com"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900"
               />
             </div>
-
-            {/* Row 10: Enregistrer Button */}
-            <div className="pt-1 pb-4">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-[10px] bg-[#2a9df4] hover:bg-[#1e88e5] py-3.5 text-center text-[16px] font-semibold text-white shadow-xs transition active:scale-[0.99] disabled:opacity-60 cursor-pointer"
-              >
-                {loading
-                  ? isAr
-                    ? "جاري الحفظ..."
-                    : "Enregistrement..."
-                  : isAr
-                  ? "حفظ الزبون"
-                  : "Enregistrer"}
-              </button>
-            </div>
           </div>
+
+          {/* Enregistrer Button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-[#0052ab] hover:bg-[#003d82] py-3.5 text-center text-sm font-bold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+          >
+            {loading
+              ? isAr
+                ? "جاري الحفظ..."
+                : "Enregistrement..."
+              : isAr
+              ? "حفظ الزبون"
+              : "Enregistrer"}
+          </button>
         </form>
       </div>
 

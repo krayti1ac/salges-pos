@@ -152,7 +152,7 @@ export default function CaisseTreasuryPage() {
   }
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100 dark:bg-[#090d16]">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         title={isAr ? "الخزينة المالية" : "Trésorerie & Caisse"}
         subtitle={
@@ -192,10 +192,10 @@ export default function CaisseTreasuryPage() {
             </div>
           </div>
 
-          <Link
-            href="/caisse/collection"
-            className="w-full rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white font-bold py-2.5 px-3 text-xs flex items-center justify-center gap-2 shadow-xs"
-          >
+            <Link
+              href="/caisse/collection"
+              className="w-full rounded-xl bg-[#0052ab] hover:bg-[#003d82] text-white font-bold py-3 px-3 text-xs flex items-center justify-center gap-2 shadow-2xs transition"
+            >
             <Wallet className="h-4 w-4" />
             <span>{isAr ? "فتح شاشة تحصيل الكريدي (قائمة الزبناء)" : "Ouvrir Recouvrement des Crédits"}</span>
           </Link>

@@ -2741,11 +2741,11 @@ function VenteClientInner() {
   /* Direct / Scan entry guards before rendering the CLI client picker */
   if (goCatalog && urlClientId && !hasSelectedClient) {
     return (
-      <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
-        <PdaHeader title={isAr ? "بيع مباشر" : "Vente Directe"} code="BL" backHref="/" maxWidthClass="max-w-md" />
-        <main className="flex-1 flex flex-col items-center justify-center gap-3 p-4 max-w-md mx-auto w-full">
+      <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
+        <PdaHeader title={isAr ? "بيع مباشر" : "Vente Directe"} code="BL" backHref="/" maxWidthClass="max-w-lg" />
+        <main className="flex-1 flex flex-col items-center justify-center gap-3 p-4 max-w-lg mx-auto w-full">
           <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
-          <p className="text-sm text-zinc-600">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {isAr ? "جاري فتح شاشة البيع..." : "Ouverture de l'écran de vente..."}
           </p>
         </main>
@@ -2755,17 +2755,17 @@ function VenteClientInner() {
 
   if (scanClient && !hasSelectedClient && (showClientBarcodeScanner || resolvingScan)) {
     return (
-      <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-gradient-to-b from-sky-50 via-white to-emerald-50">
+      <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
         <PdaHeader
           title={isAr ? "مسح كود الزبون" : "Scanner le code client"}
           code="BL"
           onBack={() => setShowClientBarcodeScanner(false)}
-          maxWidthClass="max-w-md"
+          maxWidthClass="max-w-lg"
         />
         {resolvingScan && (
           <div className="flex-1 flex flex-col items-center justify-center gap-3 p-4">
             <div className="h-12 w-12 rounded-full border-4 border-sky-500 border-t-transparent animate-spin" />
-            <p className="text-sm text-zinc-600">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {isAr ? "جاري البحث عن الزبون..." : "Recherche du client..."}
             </p>
           </div>
@@ -2780,11 +2780,11 @@ function VenteClientInner() {
   }
 
   /* ================================================================== */
-  /*  VIEW 1: FULL-SCREEN CLIENT PICKER (Matches Photo 4)               */
+  /*  VIEW 1: FULL-SCREEN CLIENT PICKER                                 */
   /* ================================================================== */
   if (view === "clients") {
     return (
-      <div dir="ltr" className="flex min-h-screen flex-col bg-[#eef1f4]">
+      <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
         <PdaHeader
           title={isAr ? "اختيار الزبون" : "Sélection du Client"}
           subtitle={
@@ -2794,7 +2794,7 @@ function VenteClientInner() {
           }
           code="CLI"
           onBack={() => (hasSelectedClient ? setView("catalog") : router.push("/"))}
-          maxWidthClass="max-w-md"
+          maxWidthClass="max-w-lg"
           actions={
             <div className="flex items-center gap-1.5">
               <ViewModeToggle viewMode={clientViewMode} onToggle={() => toggleClientViewMode()} isAr={isAr} />
@@ -2819,48 +2819,53 @@ function VenteClientInner() {
             </div>
           }
         />
-        <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0">
+        <div className="max-w-lg mx-auto w-full flex flex-1 flex-col min-h-0">
 
-          {/* Search & Sector Filter Area (Matches Photo 4 / media_1792861246477_bc5e66fa.jpg) */}
-          <div className="p-2.5 space-y-2 bg-[#eef1f4]">
-            {/* Row 1: Blue SCAN Button + Search Input */}
+          {/* Search & Sector Filter Area */}
+          <div className="p-3 space-y-2">
+            {/* Row 1: SCAN Button + Search Input */}
             <div className="flex items-stretch gap-2">
               <button
                 type="button"
                 onClick={() => setShowClientBarcodeScanner(true)}
-                className="w-24 shrink-0 rounded-xl bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold text-sm shadow-xs flex items-center justify-center cursor-pointer"
+                className="px-4 min-h-[44px] shrink-0 rounded-xl bg-[#0052ab] hover:bg-[#003d82] text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95"
               >
-                {isAr ? "مسح QR" : "SCAN"}
+                <ScanBarcode className="h-4 w-4 shrink-0" />
+                <span>{isAr ? "مسح QR" : "SCAN"}</span>
               </button>
 
-              <div className="flex-1 rounded-xl border border-zinc-200/90 bg-white px-3.5 py-2.5 shadow-2xs flex items-center gap-2.5">
-                <Search className="h-4 w-4 text-zinc-700 shrink-0 stroke-[2.2]" />
+              <div className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 min-h-[44px] shadow-2xs flex items-center gap-2.5 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/15">
+                <Search className="h-4 w-4 text-slate-400 shrink-0" />
                 <input
                   type="text"
                   value={clientSearchText}
                   onChange={(e) => setClientSearchText(e.target.value)}
-                  placeholder={isAr ? "الاسم، العنوان، السكتور..." : "Nom, Adr, Sect"}
-                  className="w-full text-sm text-zinc-800 placeholder:text-zinc-600 outline-none bg-transparent"
+                  placeholder={isAr ? "بحث بالاسم، العنوان أو السكتور..." : "Nom, adresse, secteur..."}
+                  className="w-full text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none bg-transparent"
                 />
               </div>
             </div>
 
-            {/* Row 2: Gray MapPin Button + Secteurs Selector with bottom border */}
+            {/* Row 2: GPS Sort Button + Sector Selector */}
             <div className="flex items-stretch gap-2">
               <button
                 type="button"
-                onClick={handleSortByGps} disabled={sortingByGps} className="w-24 shrink-0 rounded-xl bg-[#9ca5ad] hover:bg-[#8b949c] text-white/75 py-2.5 flex items-center justify-center shadow-2xs cursor-pointer disabled:opacity-60"
+                onClick={handleSortByGps}
+                disabled={sortingByGps}
+                title={isAr ? "ترتيب حسب الأقرب GPS" : "Trier par proximité GPS"}
+                className="px-4 min-h-[42px] shrink-0 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-60 transition active:scale-95"
               >
-                <MapPin className="h-5 w-5 fill-white/60 text-[#9ca5ad]" />
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span>{isAr ? "الأقرب" : "GPS"}</span>
               </button>
 
-              <div className="flex-1 rounded-xl border border-zinc-200/90 bg-white px-3.5 pt-2 pb-2.5 shadow-2xs flex items-center">
+              <div className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 min-h-[42px] shadow-2xs flex items-center">
                 <select
                   value={selectedSectorFilter}
                   onChange={(e) => setSelectedSectorFilter(e.target.value)}
-                  className="w-full border-b border-zinc-600 pb-1 text-sm text-zinc-700 bg-transparent outline-none appearance-none cursor-pointer"
+                  className="w-full text-sm font-medium text-slate-800 dark:text-slate-100 bg-transparent outline-none cursor-pointer"
                 >
-                  <option value="all">{isAr ? "جميع السكتورات" : "Secteurs"}</option>
+                  <option value="all">{isAr ? "جميع السكتورات" : "Tous les secteurs"}</option>
                   {availableSectors.map((sec) => {
                     const isScheduledToday = todayScheduledSectorKeys.has(normalizeSectorKey(sec));
                     return (
@@ -2876,43 +2881,43 @@ function VenteClientInner() {
             </div>
           </div>
 
-          {/* Client Cards List grouped by Sector (Photo 4) */}
-          <div className="flex-1 overflow-y-auto px-2.5 pb-6 space-y-2">
+          {/* Client Cards List grouped by Sector */}
+          <div className="flex-1 overflow-y-auto px-3 pb-6 space-y-2.5">
             {loadingClients ? (
-              <p className="py-10 text-center text-sm text-zinc-500">
+              <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                 {isAr ? "جاري تحميل الزبناء..." : "Chargement des clients..."}
               </p>
             ) : filteredClients.length === 0 ? (
-              <p className="py-10 text-center text-sm text-zinc-500">
+              <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                 {isAr ? "لا يوجد زبناء" : "Aucun client trouvé"}
               </p>
             ) : clientViewMode === "table" ? (
-              <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-x-auto">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-x-auto">
                 <table className="w-full min-w-0 border-collapse text-xs">
                   <thead>
-                    <tr className="bg-zinc-50 border-b border-zinc-200">
-                      <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الزبون" : "Client"}</th>
-                      <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "السكتور" : "Secteur"}</th>
-                      <th className="px-2 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الرصيد" : "Solde"}</th>
+                    <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700">
+                      <th className="px-2.5 py-2.5 text-start text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{isAr ? "الزبون" : "Client"}</th>
+                      <th className="px-2 py-2.5 text-start text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{isAr ? "السكتور" : "Secteur"}</th>
+                      <th className="px-2.5 py-2.5 text-end text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{isAr ? "الرصيد" : "Solde"}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {filteredClients.map((c) => (
                       <tr
                         key={c.id}
                         onClick={() => handleSelectClient(c)}
-                        className="cursor-pointer hover:bg-sky-50/60"
+                        className="cursor-pointer hover:bg-sky-50/60 dark:hover:bg-slate-800/60"
                       >
-                        <td className="px-2 py-2 max-w-[160px]">
-                          <p className="font-bold text-zinc-900 truncate">
-                            <span className="font-mono text-[#0059b3]">#{c.code}</span> {c.name}
+                        <td className="px-2.5 py-2.5 max-w-[160px]">
+                          <p className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                            <span className="font-mono text-[#0052ab] dark:text-sky-400">#{c.code}</span> {c.name}
                           </p>
-                          {c.phone && <p className="text-[10px] font-mono text-zinc-400">{c.phone}</p>}
+                          {c.phone && <p className="text-[10px] font-mono text-slate-400">{c.phone}</p>}
                         </td>
-                        <td className="px-2 py-2 text-[11px] text-zinc-600 truncate max-w-[100px]">
+                        <td className="px-2 py-2.5 text-[11px] text-slate-600 dark:text-slate-400 truncate max-w-[100px]">
                           {c.sector?.name || "-"}
                         </td>
-                        <td className="px-2 py-2 text-end font-mono font-bold text-zinc-800 whitespace-nowrap">
+                        <td className="px-2.5 py-2.5 text-end font-mono font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
                           {Number(c.balance || 0).toFixed(0)} DH
                         </td>
                       </tr>
@@ -2943,7 +2948,7 @@ function VenteClientInner() {
                       normalizeSectorKey(sectorName)
                     );
                     return (
-                      <section key={sectorName} className="space-y-1">
+                      <section key={sectorName} className="space-y-1.5">
                         {/* Sector Header Card - Clickable to expand/collapse */}
                         <div
                           onClick={() =>
@@ -2953,38 +2958,36 @@ function VenteClientInner() {
                                 : [...prev, sectorName]
                             )
                           }
-                          className={`px-2.5 py-1.5 rounded-lg border shadow-sm flex items-center justify-between gap-2 cursor-pointer transition ${
+                          className={`px-3 py-2.5 rounded-xl border shadow-2xs flex items-center justify-between gap-2 cursor-pointer transition ${
                             isScheduledToday
-                              ? "border-emerald-300 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-emerald-50 hover:bg-emerald-100/60"
-                              : "border-zinc-200/80 bg-gradient-to-r from-zinc-50 via-slate-50/50 to-zinc-100 hover:bg-zinc-100/50"
+                              ? "border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-100/60"
+                              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <Landmark
                               className={`w-4 h-4 shrink-0 ${
-                                isScheduledToday ? "text-emerald-600" : "text-[#e66712]"
+                                isScheduledToday ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
                               }`}
                             />
                             <span
-                              className={`text-xs font-bold truncate ${
-                                isScheduledToday ? "text-emerald-950" : "text-[#5b4a3b]"
+                              className={`text-xs font-extrabold truncate ${
+                                isScheduledToday ? "text-emerald-950 dark:text-emerald-200" : "text-slate-800 dark:text-slate-100"
                               }`}
                             >
                               {sectorName}
                             </span>
-                            <span className="text-[10px] font-mono text-zinc-500 bg-white px-1.5 py-0.5 rounded border border-zinc-200 shrink-0">
+                            <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full shrink-0">
                               {items.length}
                             </span>
                             {isScheduledToday && (
-                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-700 shrink-0">
                                 {isAr ? "مبرمج اليوم" : "Aujourd'hui"}
                               </span>
                             )}
                           </div>
                           <span
-                            className={`text-[10px] font-medium bg-orange-50/50 px-1.5 py-0.5 rounded border border-orange-200 transition-transform ${
-                              isOpen ? "rotate-180" : ""
-                            }`}
+                            className="text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg shrink-0"
                           >
                             {isOpen ? (isAr ? "طيّ" : "Réduire") : (isAr ? "توسيع" : "Développer")}
                           </span>
@@ -2992,39 +2995,42 @@ function VenteClientInner() {
 
                         {/* Clients within this sector - only visible when expanded */}
                         {isOpen && (
-                          <div className="space-y-1">
+                          <div className="space-y-2 ps-1">
                             {items.map((c) => (
                               <div
                                 key={c.id}
                                 onClick={() => handleSelectClient(c)}
-                                className="rounded-xl border border-zinc-200/90 bg-white p-2.5 shadow-2xs flex items-center gap-3.5 cursor-pointer active:scale-[0.99] transition"
+                                className="rounded-2xl border border-slate-200/90 dark:border-slate-800 border-s-4 border-s-emerald-500 bg-white dark:bg-slate-900 p-3 shadow-2xs flex items-start gap-3 cursor-pointer hover:border-sky-300 dark:hover:border-sky-700 active:scale-[0.99] transition"
                               >
-                                {/* Left Gray Image Placeholder Square */}
-                                <div className="h-16 w-16 shrink-0 rounded-lg bg-[#dfe3e8] flex items-center justify-center text-zinc-800">
-                                  <ImageIcon className="h-6 w-6 stroke-[2]" />
+                                {/* Client Avatar Icon */}
+                                <div className="h-12 w-12 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                                  <Store className="h-5 w-5" />
                                 </div>
 
-                                {/* Right Client Info */}
-                                <div className="min-w-0 flex-1 space-y-1">
-                                  {/* Bright Green Highlight Strip with Client Name */}
-                                  <div className="bg-[#10a310] px-2 py-0.5">
-                                    <p className="truncate text-[15px] font-semibold text-zinc-950 leading-tight">
+                                {/* Client Info */}
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                  {/* Calm High-Contrast Name Row */}
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100 leading-tight">
                                       {c.name}
                                     </p>
+                                    <span className="shrink-0 rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
+                                      #{c.code}
+                                    </span>
                                   </div>
 
-                                  {/* Note / Address Line (dir="auto" aligns pure Arabic right & Latin left) */}
+                                  {/* Note / Address Line */}
                                   <p
                                     dir="auto"
-                                    className="truncate text-[13px] text-[#8c7a6b] px-0.5 leading-snug"
+                                    className="truncate text-xs text-slate-500 dark:text-slate-400 leading-snug"
                                   >
                                     {c.notes || c.address || c.code}
                                   </p>
 
                                   {/* Credit Status, Visit Delay & Real Weekly Visit Rate Badges */}
-                                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
                                     <span
-                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                      className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
                                       title={
                                         isAr
                                           ? "معدل الزيارات الحقيقية أسبوعياً (من الفواتير والزيارات)"
@@ -3035,73 +3041,70 @@ function VenteClientInner() {
                                     </span>
                                     <VisitDelayBadge client={c} isAr={isAr} compact />
                                     {c.is_cash_only && (
-                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                                         <Ban className="h-2.5 w-2.5" />
                                         {isAr ? "كاش فقط" : "Comptant"}
                                       </span>
                                     )}
                                     {c.is_credit_blocked && (
-                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                                         <Lock className="h-2.5 w-2.5" />
                                         {isAr ? "كريدي محظور" : "Bloqué"}
                                       </span>
                                     )}
                                     {c.balance > 0 ? (
                                       <span
-                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
                                           c.credit_limit && c.balance > c.credit_limit
-                                            ? "bg-rose-100 text-rose-800 border border-rose-300"
-                                            : "bg-amber-100 text-amber-800 border border-amber-300"
+                                            ? "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
+                                            : "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                                         }`}
                                       >
                                         <ShieldAlert className="h-2.5 w-2.5" />
                                         {isAr ? `كريدي: ${fmt(c.balance)} DH` : `Solde: ${fmt(c.balance)} DH`}
                                       </span>
                                     ) : (
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                         {isAr ? "خالص ✓" : "À jour ✓"}
                                       </span>
                                     )}
                                     {c.credit_limit ? (
-                                      <span className="text-[10px] text-zinc-500 font-mono">
+                                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                                         {isAr ? `سقف: ${c.credit_limit} DH` : `Plafond: ${c.credit_limit} DH`}
                                       </span>
                                     ) : null}
                                   </div>
 
-                                  {/* Phone Line */}
-                                  <div className="flex items-center gap-2 text-[13px] pt-0.5">
-                                    <span className="font-medium text-zinc-800 shrink-0">
+                                  {/* Phone & Visit Status Row */}
+                                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                                    <span className="text-xs font-medium font-mono text-slate-700 dark:text-slate-300 shrink-0">
                                       {formatPhone(c.phone)}
                                     </span>
-                                  </div>
 
-                                  {/* Visit Status Badge */}
-                                  <div className="flex items-center gap-1 px-2 py-0.75 rounded-lg text-xs font-bold border">
                                     {c.shop_status === "FERME" ? (
-                                      <span className="bg-rose-100 text-rose-700 border-rose-200 flex items-center gap-1">
-                                        <Lock className="h-3 w-3" />
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                        <Lock className="h-2.5 w-2.5" />
                                         <span>{isAr ? "مغلق" : "Fermé"}</span>
                                       </span>
                                     ) : c.last_visit_outcome ? (
-                                      <span className="bg-emerald-100 text-emerald-700 border-emerald-200 flex items-center gap-1">
-                                        <CheckCircle2 className="h-3 w-3" />
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                        <CheckCircle2 className="h-2.5 w-2.5" />
                                         <span>{isAr ? "تمت الزيارة" : "Visité"}</span>
                                       </span>
                                     ) : c.last_visit_at ? (
-                                      <span className="bg-amber-100 text-amber-700 border-amber-200 flex items-center gap-1">
-                                        <Clock className="h-3 w-3" />
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                        <Clock className="h-2.5 w-2.5" />
                                         <span>{isAr ? "زار سابقًا" : "Déjà visité"}</span>
                                       </span>
                                     ) : (
-                                      <span className="bg-slate-100 text-slate-500 border-slate-200 flex items-center gap-1">
-                                        <Clock className="h-3 w-3 text-slate-400" />
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                        <Clock className="h-2.5 w-2.5" />
                                         <span>{isAr ? "غير مبرمج" : "Non prévu"}</span>
                                       </span>
-                                     )}
-                                   </div>
-                                 </div>
-                               </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
                             ))}
                           </div>
                         )}
@@ -3128,15 +3131,15 @@ function VenteClientInner() {
   /* ================================================================== */
   if (view === "checkout") {
     return (
-      <div dir="ltr" className="flex min-h-screen flex-col bg-[#f2f4f7]">
+      <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
         <PdaHeader
           title={isAr ? "سلة المشتريات" : "Panier & Validation"}
           subtitle={hasSelectedClient ? client.name : undefined}
           code="BL"
           onBack={() => setView("catalog")}
-          maxWidthClass="max-w-md"
+          maxWidthClass="max-w-lg"
         />
-        <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0 bg-white">
+        <div className="max-w-lg mx-auto w-full flex flex-1 flex-col min-h-0 bg-white dark:bg-slate-900">
 
           <div className="flex-1 space-y-2 overflow-auto p-3">
             {cart.map((line) => {
@@ -3354,36 +3357,36 @@ function VenteClientInner() {
             </div>
           </div>
 
-          <div className="space-y-3 border-t border-zinc-200 bg-zinc-50 p-3">
+          <div className="space-y-3 border-t border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/70 p-3">
             {totalSavingsDH > 0 && (
-              <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 flex items-center justify-between text-emerald-900 shadow-2xs">
+              <div className="rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/35 px-3 py-2 flex items-center justify-between text-emerald-900 dark:text-emerald-200 shadow-2xs">
                 <div className="flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-emerald-600" />
+                  <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <div>
                     <p className="text-xs font-bold">
                       {isAr ? "وفورات العروض والمجانيات:" : "Économies promotions & gratuités:"}
                     </p>
-                    <p className="text-[11px] text-emerald-700">
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
                       {appliedPromos
                         .map((p) => `+${p.freeQuantity} ${p.rewardDesignation.split("(")[0].trim()}`)
                         .join(" • ")}
                     </p>
                   </div>
                 </div>
-                <span className="text-sm font-mono font-black text-emerald-700">
+                <span className="text-sm font-mono font-black text-emerald-700 dark:text-emerald-300">
                   +{fmt(totalSavingsDH)} DH
                 </span>
               </div>
             )}
             {exchangeTotal > 0 && (
-              <div className="divide-y divide-zinc-200 border-b border-zinc-200 text-xs">
-                <div className="flex items-center justify-between py-1.5 text-zinc-600">
+              <div className="divide-y divide-zinc-200 dark:divide-slate-700 border-b border-zinc-200 dark:border-slate-700 text-xs">
+                <div className="flex items-center justify-between py-1.5 text-zinc-600 dark:text-slate-300">
                   <span className="font-medium">
                     {isAr ? "المجموع قبل التبديل (Total Brut) :" : "Total Brut :"}
                   </span>
-                  <span className="font-mono font-bold text-zinc-800">{fmt(cartTotal)} DH</span>
+                  <span className="font-mono font-bold text-zinc-800 dark:text-slate-100">{fmt(cartTotal)} DH</span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 text-rose-700">
+                <div className="flex items-center justify-between py-1.5 text-rose-700 dark:text-rose-400">
                   <span className="font-semibold">
                     {isAr ? "قيمة التبديل المخصومة (Change) :" : "Change Déduit (-) :"}
                   </span>
@@ -3392,14 +3395,14 @@ function VenteClientInner() {
               </div>
             )}
             {exchangeTotal > cartTotal + 0.001 && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+              <div className="rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/35 px-3 py-2 text-xs font-bold text-amber-900 dark:text-amber-200">
                 {isAr
                   ? `⚠️ قيمة التبديل (${fmt(exchangeTotal)} DH) تتجاوز إجمالي المبيعات — أضف مواد بديلة للفاتورة.`
                   : `⚠️ Le Change (${fmt(exchangeTotal)} DH) dépasse le Total Brut — ajoutez des articles.`}
               </div>
             )}
-            <div className="flex items-center justify-between rounded-lg bg-zinc-200 px-4 py-2">
-              <span className="text-sm font-semibold text-zinc-700">
+            <div className="flex items-center justify-between rounded-xl bg-slate-200/80 dark:bg-slate-800 border border-slate-300/60 dark:border-slate-700 px-4 py-2.5">
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 {exchangeTotal > 0
                   ? isAr
                     ? "الصافي للأداء (Net à Payer) :"
@@ -3408,7 +3411,7 @@ function VenteClientInner() {
                   ? "المجموع :"
                   : "Total :"}
               </span>
-              <span className="text-lg font-bold text-red-600">
+              <span className="text-lg font-bold text-rose-600 dark:text-rose-400 font-mono">
                 {fmt(netInvoiceTotal)} DH
               </span>
             </div>
@@ -3428,12 +3431,12 @@ function VenteClientInner() {
                         }
                         setPayment((p) => ({ ...p, method: m }));
                       }}
-                      className={`flex-1 flex items-center justify-center gap-1 rounded-lg border-2 px-2 py-2 text-xs font-bold transition cursor-pointer ${
+                      className={`flex-1 flex items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-bold transition cursor-pointer ${
                         payment.method === m
-                          ? "border-[#2196f3] bg-sky-50 text-[#0b57d0]"
+                          ? "border-[#0052ab] dark:border-blue-500 bg-blue-50 dark:bg-blue-950/50 text-[#0052ab] dark:text-blue-300"
                           : isBlockedCredit
-                          ? "border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100/60"
-                          : "border-zinc-200 bg-white text-zinc-600"
+                          ? "border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100/60 dark:hover:bg-rose-950/50"
+                          : "border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-600 dark:text-slate-300"
                       }`}
                     >
                       {isBlockedCredit ? (
@@ -3454,9 +3457,9 @@ function VenteClientInner() {
 
             {/* Supervisor Override Active Banner */}
             {payment.method === "CREDIT" && creditUnlockedBySupervisor && (
-              <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-xs text-emerald-900 flex items-center justify-between shadow-2xs">
+              <div className="rounded-lg border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/35 p-2.5 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between shadow-2xs">
                 <div className="flex items-center gap-2">
-                  <KeyRound className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <KeyRound className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="font-bold">
                     {isAr ? "تم فك حظر الكريدي استثنائياً بإذن المشرف ✓" : "Déblocage exceptionnel validé par Superviseur ✓"}
                   </span>
@@ -3467,7 +3470,7 @@ function VenteClientInner() {
                     setCreditUnlockedBySupervisor(false);
                     setPayment((p) => ({ ...p, method: "ESPECE" }));
                   }}
-                  className="text-[11px] underline text-zinc-600 hover:text-zinc-900"
+                  className="text-[11px] underline text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-white"
                 >
                   {isAr ? "إلغاء" : "Annuler"}
                 </button>
@@ -3478,19 +3481,19 @@ function VenteClientInner() {
               <div
                 className={`rounded-lg border p-2.5 text-xs flex items-start gap-2 shadow-2xs ${
                   creditEvaluation.isBlocked
-                    ? "border-rose-300 bg-rose-50 text-rose-900"
+                    ? "border-rose-300 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/35 text-rose-900 dark:text-rose-200"
                     : client.balance > 0
-                    ? "border-amber-300 bg-amber-50 text-amber-900"
-                    : "border-blue-200 bg-blue-50 text-blue-900"
+                    ? "border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200"
+                    : "border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/35 text-blue-900 dark:text-blue-200"
                 }`}
               >
                 <ShieldAlert
                   className={`h-4 w-4 shrink-0 mt-0.5 ${
                     creditEvaluation.isBlocked
-                      ? "text-rose-600"
+                      ? "text-rose-600 dark:text-rose-400"
                       : client.balance > 0
-                      ? "text-amber-600"
-                      : "text-blue-600"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-blue-600 dark:text-blue-400"
                   }`}
                 />
                 <div>
@@ -3933,110 +3936,100 @@ function VenteClientInner() {
   }
 
   /* ================================================================== */
-  /*  VIEW 3: VENTE CLIENT CATALOG (Matches Photos 1, 3, and 5)         */
+  /*  VIEW 3: VENTE CLIENT CATALOG                                      */
   /* ================================================================== */
   return (
-    <div dir="ltr" className="flex h-screen flex-col bg-[#f2f4f7]">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         title={isAr ? "فاتورة جديدة" : "Nouvelle Facture"}
         subtitle={hasSelectedClient ? `${client.name} (#${client.code})` : undefined}
         backHref="/"
-        maxWidthClass="max-w-md"
+        maxWidthClass="max-w-lg"
       />
-      <div className="max-w-md mx-auto w-full flex flex-1 flex-col min-h-0 bg-[#f2f4f7] relative">
+      <div className="max-w-lg mx-auto w-full flex flex-1 flex-col min-h-0 relative">
 
         {/* ========== CLIENT BAR + FILTER BAR ========== */}
-        <div className="shrink-0 px-2.5 pt-2.5 pb-1.5 space-y-2 bg-[#f2f4f7]">
-          {/* Row 1: Client Underline Box + Orange Eye + Dark User + Dark UserPlus (Matches Photos 1, 3, 5) */}
-          <div className="flex items-center gap-3">
-            <div
-              onClick={() => setView("clients")}
-              className={`flex-1 rounded-xl border px-3.5 pt-3.5 pb-2.5 shadow-2xs cursor-pointer transition ${
-                !hasSelectedClient
-                  ? "border-amber-400 bg-amber-50/40"
-                  : "border-zinc-200/90 bg-white"
-              }`}
-            >
-              <div className="border-b border-zinc-600 min-h-[20px] text-sm font-bold text-zinc-900 truncate flex items-center justify-between gap-1">
-                {hasSelectedClient ? (
-                  <span className="truncate">{client.name}</span>
-                ) : (
-                  <span className="truncate text-amber-700 font-semibold text-xs">
-                    {isAr
-                      ? "اضغط هنا لاختيار الزبون أولاً..."
-                      : "Sélectionnez d'abord un client..."}
-                  </span>
-                )}
-                {hasSelectedClient && (
-                  <VisitDelayBadge client={client} isAr={isAr} compact />
-                )}
-                {creditEvaluation.isBlocked && (
-                  <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
-                    <Lock className="h-2.5 w-2.5" />
-                    {isAr ? "محظور ائتمانياً" : "Crédit Bloqué"}
-                  </span>
-                )}
-              </div>
+        <div className="shrink-0 px-3 pt-2.5 pb-2 space-y-2 bg-[#f3f6fa] dark:bg-[#0b1120]">
+          {/* Row 1: Full-width Readable Client Selector Banner */}
+          <div
+            onClick={() => setView("clients")}
+            className={`w-full rounded-2xl border px-3.5 py-2.5 shadow-2xs cursor-pointer transition flex items-center justify-between gap-2 ${
+              !hasSelectedClient
+                ? "border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/30"
+                : "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-sky-300"
+            }`}
+          >
+            <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+              <Store className={`h-4 w-4 shrink-0 ${hasSelectedClient ? "text-[#0052ab] dark:text-sky-400" : "text-amber-600"}`} />
+              {hasSelectedClient ? (
+                <span className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                  {client.name}
+                </span>
+              ) : (
+                <span className="truncate text-xs font-bold text-amber-800 dark:text-amber-300">
+                  {isAr
+                    ? "اضغط هنا لاختيار الزبون أولاً..."
+                    : "Sélectionnez d'abord un client..."}
+                </span>
+              )}
+              {hasSelectedClient && (
+                <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                  #{client.code}
+                </span>
+              )}
+              {hasSelectedClient && (
+                <VisitDelayBadge client={client} isAr={isAr} compact />
+              )}
+              {creditEvaluation.isBlocked && (
+                <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700">
+                  <Lock className="h-2.5 w-2.5" />
+                  {isAr ? "محظور ائتمانياً" : "Crédit Bloqué"}
+                </span>
+              )}
             </div>
+            <ChevronRight className={`h-4 w-4 text-slate-400 shrink-0 ${isAr ? "rotate-180" : ""}`} />
+          </div>
 
-            {/* Red Eye Icon for Visite */}
+          {/* Row 2: 4 Ergonomic Client Quick-Action Buttons */}
+          <div className="grid grid-cols-4 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setView("clients")}
+              className="flex items-center justify-center gap-1.5 min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer shadow-2xs"
+              title={isAr ? "اختيار الزبون" : "Sélectionner un client"}
+            >
+              <Users className="h-3.5 w-3.5 text-[#0052ab] dark:text-sky-400 shrink-0" />
+              <span className="truncate">{isAr ? "الزبون" : "Client"}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setShowClientEyeModal(true)}
-              className="flex h-10 w-10 items-center justify-center text-[#e53935] hover:bg-red-50 active:scale-95 rounded-full transition cursor-pointer"
+              className="flex items-center justify-center gap-1.5 min-h-[38px] rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 px-2 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100/70 active:scale-95 transition cursor-pointer shadow-2xs"
               title={isAr ? "تحديد ومتابعة الزيارة" : "Définir / Enregistrer la visite"}
             >
-              <Eye className="h-6 w-6 stroke-[2.3]" />
+              <Eye className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{isAr ? "زيارة" : "Visite"}</span>
             </button>
 
-            {/* Dark User Icon (BTN CLIENT -> media_1792861296303_e8976b3b.png) -> Opens Full-Screen Client Picker */}
-            <button
-              type="button"
-              onClick={() => setView("clients")}
-              className="flex h-10 w-10 items-center justify-center text-[#1f262d] hover:bg-zinc-200/70 active:scale-95 rounded-full transition cursor-pointer"
-              title={isAr ? "اختيار الزبون" : "Sélectionner un client"}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-6 w-6 fill-[#1f262d]"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="7.5" r="4.2" />
-                <path d="M4 19.5c0-3.6 3.6-5.8 8-5.8s8 2.2 8 5.8v.8H4v-.8z" />
-              </svg>
-            </button>
-
-            {/* Dark UserPlus Icon (+👤 -> media_1792861340506_6477950a.png) -> Opens Ajouter Client (/clients/new) */}
             <button
               type="button"
               onClick={() => router.push("/clients/new")}
-              className="flex h-10 w-10 items-center justify-center text-[#1f262d] hover:bg-zinc-200/70 active:scale-95 rounded-full transition cursor-pointer"
+              className="flex items-center justify-center gap-1.5 min-h-[38px] rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 px-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 active:scale-95 transition cursor-pointer shadow-2xs"
               title={isAr ? "إضافة زبون" : "Ajouter Client"}
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-6 w-6 fill-[#1f262d]"
-                aria-hidden="true"
-              >
-                <circle cx="14" cy="7.5" r="3.8" />
-                <path d="M7 19.5c0-3.2 3.1-5.2 7-5.2s7 2 7 5.2v.8H7v-.8z" />
-                <path
-                  d="M4.5 8v5M2 10.5h5"
-                  stroke="#1f262d"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{isAr ? "جديد" : "Nouveau"}</span>
             </button>
 
-            {/* Blue Barcode Scanner Button - Always visible quick access to client barcode/QR scanner */}
             <button
               type="button"
               onClick={() => setShowClientBarcodeScanner(true)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#2196f3] text-white hover:bg-[#1e88e5] active:scale-95 rounded-full shadow-md transition cursor-pointer"
+              className="flex items-center justify-center gap-1.5 min-h-[38px] rounded-xl bg-[#0284c7] hover:bg-[#0369a1] px-2 text-[11px] font-bold text-white active:scale-95 transition cursor-pointer shadow-2xs"
               title={isAr ? "مسح باركود / QR الزبون" : "Scanner Code-barres / QR Client"}
             >
-              <ScanBarcode className="h-5 w-5" />
+              <ScanBarcode className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{isAr ? "مسح QR" : "Scan"}</span>
             </button>
           </div>
 
@@ -4044,33 +4037,33 @@ function VenteClientInner() {
           <button
             type="button"
             onClick={() => setShowPromotionsModal(true)}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/15 via-orange-500/20 to-amber-500/15 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs font-bold transition hover:bg-amber-100/60 active:scale-[0.99] shadow-2xs"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs font-bold transition hover:bg-amber-100/70 active:scale-[0.99] shadow-2xs cursor-pointer"
           >
-            <span className="flex items-center gap-2">
-              <span className="p-1 rounded-lg bg-amber-500 text-white shadow-xs">
-                <Gift className="h-3.5 w-3.5 animate-pulse" />
+            <span className="flex items-center gap-2 min-w-0">
+              <span className="p-1 rounded-lg bg-amber-500 text-white shrink-0">
+                <Gift className="h-3.5 w-3.5" />
               </span>
-              <span>
+              <span className="truncate">
                 {isAr
-                  ? "🎁 عروض ومجانيات دانون السارية اليوم (اضغط للمعاينة)"
-                  : "🎁 Promotions & Gratuités Danone du jour"}
+                  ? "عروض ومجانيات دانون السارية اليوم"
+                  : "Promotions & Gratuités Danone du jour"}
               </span>
             </span>
-            <span className="flex items-center gap-1.5 text-[11px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-mono shadow-xs">
+            <span className="flex items-center gap-1 text-[11px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-mono shrink-0">
               <Sparkles className="h-3 w-3" />
-              <span>{promotionRules.filter((r) => r.isActive).length} {isAr ? "عروض" : "promos"}</span>
+              <span>{promotionRules.filter((r) => r.isActive).length}</span>
             </span>
           </button>
 
           {/* YOCOM Sales vs Exchange (التبديل) Mode Switcher */}
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-200/80 p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1">
             <button
               type="button"
               onClick={() => setCatalogMode("sale")}
-              className={`py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 catalogMode === "sale"
-                  ? "bg-white text-[#1565c0] shadow-xs"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white dark:bg-slate-900 text-[#0052ab] dark:text-sky-400 shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               <ShoppingBag className="h-3.5 w-3.5" />
@@ -4079,10 +4072,10 @@ function VenteClientInner() {
             <button
               type="button"
               onClick={() => setCatalogMode("exchange")}
-              className={`py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 catalogMode === "exchange"
                   ? "bg-rose-600 text-white shadow-xs"
-                  : "text-rose-700 hover:bg-rose-50"
+                  : "text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
               }`}
             >
               <PackageX className="h-3.5 w-3.5" />
@@ -4094,39 +4087,39 @@ function VenteClientInner() {
           </div>
 
           {catalogMode === "exchange" && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-semibold text-rose-800">
+            <div className="rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-[11px] font-semibold text-rose-800 dark:text-rose-200">
               {isAr
-                ? "♻️ وضع التبديل (Change): اختر المواد التالفة أو المنتهية الصلاحية لخصم قيمتها مباشرة من إجمالي الفاتورة."
-                : "♻️ Mode Change : sélectionnez les produits avariés/périmés pour les déduire directement de la facture."}
+                ? "وضع التبديل (Change): اختر المواد التالفة أو المنتهية الصلاحية لخصم قيمتها مباشرة من إجمالي الفاتورة."
+                : "Mode Change : sélectionnez les produits avariés/périmés pour les déduire directement de la facture."}
             </div>
           )}
 
-          {/* Row 2: [FAM] [🔍 Article] [Prix Toggle Switch] [Blue Grid Button] (Matches Photos 1, 3, 5) */}
-          <div className="flex items-center gap-2">
+          {/* Filter & View Bar: [FAM] [🔍 Article + Scan] [Prix Switch] [View Mode] */}
+          <div className="flex items-center gap-1.5">
             {/* FAM Button */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setShowFamDropdown((v) => !v)}
-                className="rounded-xl border border-zinc-200/90 bg-white px-3 py-2.5 shadow-2xs cursor-pointer"
+                className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 shadow-2xs cursor-pointer flex items-center justify-center text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
               >
-                <span className="block border-b border-zinc-600 px-1 pb-0.5 text-sm font-medium text-zinc-800">
-                  {familyFilter === "all" ? (isAr ? "العائلة" : "FAM") : familyFilter.slice(0, 4)}
+                <span>
+                  {familyFilter === "all" ? (isAr ? "العائلة" : "FAM") : familyFilter.slice(0, 5)}
                 </span>
               </button>
 
               {showFamDropdown && (
-                <div className="absolute left-0 top-full z-40 mt-1 w-44 rounded-xl border border-zinc-200 bg-white py-1 shadow-xl">
+                <div className="absolute start-0 top-full z-40 mt-1 w-48 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 shadow-xl">
                   <button
                     type="button"
                     onClick={() => {
                       setFamilyFilter("all");
                       setShowFamDropdown(false);
                     }}
-                    className={`block w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-sky-50 ${
+                    className={`block w-full px-3.5 py-2 text-start text-xs font-semibold hover:bg-sky-50 dark:hover:bg-slate-800 ${
                       familyFilter === "all"
-                        ? "bg-sky-100 text-sky-900 font-bold"
-                        : "text-zinc-700"
+                        ? "bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-300 font-bold"
+                        : "text-slate-700 dark:text-slate-200"
                     }`}
                   >
                     {isAr ? "جميع العائلات" : "Toutes les familles (FAM)"}
@@ -4139,10 +4132,10 @@ function VenteClientInner() {
                         setFamilyFilter(f);
                         setShowFamDropdown(false);
                       }}
-                      className={`block w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-sky-50 ${
+                      className={`block w-full px-3.5 py-2 text-start text-xs font-semibold hover:bg-sky-50 dark:hover:bg-slate-800 ${
                         familyFilter === f
-                          ? "bg-sky-100 text-sky-900 font-bold"
-                          : "text-zinc-700"
+                          ? "bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-300 font-bold"
+                          : "text-slate-700 dark:text-slate-200"
                       }`}
                     >
                       {f}
@@ -4153,15 +4146,15 @@ function VenteClientInner() {
             </div>
 
             {/* 🔍 Article Input Box + 📷 Barcode Camera Scanner */}
-            <div className="flex-1 rounded-xl border border-zinc-200/90 bg-white px-2.5 py-1.5 shadow-2xs flex items-center justify-between gap-1.5">
-              <div className="flex items-center gap-1.5 border-b border-zinc-600 pb-0.5 flex-1 min-w-0">
-                <Search className="h-4 w-4 text-zinc-700 shrink-0" />
+            <div className="flex-1 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 shadow-2xs flex items-center justify-between gap-1.5 focus-within:border-sky-500">
+              <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                <Search className="h-4 w-4 text-slate-400 shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={isAr ? "بحث عن مادة..." : "Article"}
-                  className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-700 outline-none"
+                  placeholder={isAr ? "بحث عن مادة..." : "Article..."}
+                  className="w-full bg-transparent text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none"
                 />
               </div>
               <button
@@ -4170,40 +4163,33 @@ function VenteClientInner() {
                   if (!requireSelectedClient()) return;
                   setShowBarcodeScanner(true);
                 }}
-                className="p-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 transition active:scale-95 cursor-pointer shrink-0 border border-sky-200"
+                className="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 transition active:scale-95 cursor-pointer shrink-0 border border-sky-200 dark:border-sky-800"
                 title={isAr ? "مسح باركود المنتج بالكاميرا" : "Scanner code-barres par caméra"}
               >
-                <ScanBarcode className="h-4 w-4" />
+                <ScanBarcode className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            {/* Prix Toggle Switch (Photo 1 = ON Blue, Photo 3 = OFF Gray) */}
-            <div
+            {/* Prix Toggle Switch */}
+            <button
+              type="button"
               onClick={() => setShowPrice((v) => !v)}
-              className="flex items-center gap-2 px-1 cursor-pointer select-none"
-              title={
-                isAr ? "إظهار / إخفاء السعر والستوك" : "Afficher / Masquer Prix"
-              }
+              className={`h-10 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer select-none transition shrink-0 ${
+                showPrice
+                  ? "bg-sky-50 dark:bg-sky-950/50 border-sky-300 dark:border-sky-700 text-[#0052ab] dark:text-sky-300"
+                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
+              }`}
+              title={isAr ? "إظهار / إخفاء السعر والستوك" : "Afficher / Masquer Prix"}
             >
-              <span className="text-xs font-semibold text-zinc-800">
-                {isAr ? "السعر" : "Prix"}
-              </span>
-              <div
-                className={`relative h-5 w-10 rounded-full transition-colors ${
-                  showPrice ? "bg-[#90caf9]" : "bg-zinc-400"
+              <span>{isAr ? "السعر" : "Prix"}</span>
+              <span
+                className={`h-2.5 w-2.5 rounded-full transition ${
+                  showPrice ? "bg-[#0284c7]" : "bg-slate-300 dark:bg-slate-600"
                 }`}
-              >
-                <span
-                  className={`absolute top-1/2 -translate-y-1/2 h-6 w-6 rounded-full shadow-xs transition-all ${
-                    showPrice
-                      ? "right-0 bg-[#1565c0]"
-                      : "left-0 bg-[#555555]"
-                  }`}
-                />
-              </div>
-            </div>
+              />
+            </button>
 
-            {/* Blue Circle List / Table / Grid Toggle Button */}
+            {/* List / Table / Grid Toggle Button */}
             <button
               type="button"
               onClick={() =>
@@ -4211,7 +4197,7 @@ function VenteClientInner() {
                   m === "list" ? "table" : m === "table" ? "grid" : "list"
                 )
               }
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2b8cbe] text-white shadow-xs hover:bg-[#2378a4] active:scale-95 transition cursor-pointer"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0052ab] dark:bg-sky-600 text-white shadow-2xs hover:bg-[#003d82] dark:hover:bg-sky-500 active:scale-95 transition cursor-pointer"
               title={
                 viewMode === "list"
                   ? isAr
@@ -4227,22 +4213,22 @@ function VenteClientInner() {
               }
             >
               {viewMode === "list" ? (
-                <Table2 className="h-5 w-5" />
+                <Table2 className="h-4 w-4" />
               ) : viewMode === "table" ? (
-                <LayoutGrid className="h-5 w-5" />
+                <LayoutGrid className="h-4 w-4" />
               ) : (
-                <List className="h-5 w-5" />
+                <List className="h-4 w-4" />
               )}
             </button>
           </div>
         </div>
 
         {/* ========== PRODUCTS LIST / GRID AREA ========== */}
-        <div className="flex-1 overflow-y-auto px-2.5 pt-1 pb-24">
+        <div className="flex-1 overflow-y-auto px-3 pt-1 pb-24">
           {!hasSelectedClient && (
             <div
               onClick={() => setView("clients")}
-              className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 cursor-pointer hover:bg-amber-100/70 transition"
+              className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3 py-2.5 text-xs font-bold text-amber-900 dark:text-amber-200 cursor-pointer hover:bg-amber-100/70 transition"
             >
               <span>
                 {isAr
@@ -4255,28 +4241,28 @@ function VenteClientInner() {
             </div>
           )}
           {loadingProducts ? (
-            <div className="py-12 text-center text-sm text-zinc-500">
+            <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
               {isAr ? "جاري تحميل المواد..." : "Chargement des articles..."}
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="py-12 text-center text-sm text-zinc-500">
+            <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
               {isAr ? "لا توجد مواد مطابقة" : "Aucun article trouvé"}
             </div>
           ) : viewMode === "table" ? (
             /* ========== COMPACT TABLE VIEW ========== */
-            <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-x-auto">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-x-auto">
               <table className="w-full min-w-0 border-collapse text-xs">
                 <thead>
-                  <tr className="bg-zinc-50 border-b border-zinc-200">
-                    <th className="px-2 py-2 text-start text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "المنتج" : "Produit"}</th>
-                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "الستوك" : "Stock"}</th>
+                  <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700">
+                    <th className="px-2.5 py-2.5 text-start text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{isAr ? "المنتج" : "Produit"}</th>
+                    <th className="px-1.5 py-2.5 text-center text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{isAr ? "الستوك" : "Stock"}</th>
                     {showPrice && (
-                      <th className="px-1.5 py-2 text-end text-[10px] font-bold text-zinc-500 uppercase">PU</th>
+                      <th className="px-1.5 py-2.5 text-end text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">PU</th>
                     )}
-                    <th className="px-1.5 py-2 text-center text-[10px] font-bold text-zinc-500 uppercase">{isAr ? "سلة" : "Panier"}</th>
+                    <th className="px-2 py-2.5 text-center text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{isAr ? "سلة" : "Panier"}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {filteredProducts.map((item) => {
                     const up = UNIT_PRICE(item.product, priceType);
                     const inCart = cart.find((l) => l.product.id === item.product.id);
@@ -4292,44 +4278,44 @@ function VenteClientInner() {
                             setSelectedTruckItem(item);
                           }
                         }}
-                        className={`cursor-pointer hover:bg-sky-50/40 ${!hasSelectedClient ? "opacity-60 " : ""}${
+                        className={`cursor-pointer hover:bg-sky-50/40 dark:hover:bg-slate-800/60 ${!hasSelectedClient ? "opacity-60 " : ""}${
                           catalogMode === "exchange" && inExchange
-                            ? "bg-rose-50/70"
+                            ? "bg-rose-50/70 dark:bg-rose-950/30"
                             : inCart
-                            ? "bg-[#e7f3ff]"
+                            ? "bg-sky-50/80 dark:bg-sky-950/40"
                             : ""
                         }`}
                       >
-                        <td className="px-2 py-2 max-w-[155px]">
-                          <p className="font-bold text-zinc-900 truncate">
-                            <span className="font-mono text-[#0059b3]">{item.product.code}</span>{" "}
+                        <td className="px-2.5 py-2.5 max-w-[155px]">
+                          <p className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                            <span className="font-mono text-[#0052ab] dark:text-sky-400">{item.product.code}</span>{" "}
                             {item.product.designation}
                           </p>
-                          <p className="text-[10px] text-zinc-400">x{item.product.packaging_qty}</p>
+                          <p className="text-[10px] text-slate-400">×{item.product.packaging_qty}</p>
                         </td>
-                        <td className="px-1.5 py-2 text-center font-mono text-[11px] font-semibold text-zinc-700 whitespace-nowrap">
+                        <td className="px-1.5 py-2.5 text-center font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                           {item.stock}
                         </td>
                         {showPrice && (
-                          <td className="px-1.5 py-2 text-end font-mono font-bold text-[#2196f3] whitespace-nowrap">
+                          <td className="px-1.5 py-2.5 text-end font-mono font-bold text-[#0284c7] dark:text-sky-400 whitespace-nowrap">
                             {fmt(up)}
                           </td>
                         )}
-                        <td className="px-1.5 py-2 text-center whitespace-nowrap">
+                        <td className="px-2 py-2.5 text-center whitespace-nowrap">
                           {catalogMode === "exchange" ? (
                             inExchange ? (
                               <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
                                 -{inExchange.quantity}
                               </span>
                             ) : (
-                              <span className="text-zinc-400 font-bold">-</span>
+                              <span className="text-slate-400 font-bold">-</span>
                             )
                           ) : inCart ? (
-                            <span className="rounded-full bg-[#2196f3] px-2 py-0.5 text-[10px] font-bold text-white">
+                            <span className="rounded-full bg-[#0284c7] px-2 py-0.5 text-[10px] font-bold text-white">
                               {inCart.quantity}
                             </span>
                           ) : (
-                            <span className="text-[#2196f3] font-bold">+</span>
+                            <span className="text-[#0284c7] font-bold">+</span>
                           )}
                         </td>
                       </tr>
@@ -4339,8 +4325,8 @@ function VenteClientInner() {
               </table>
             </div>
           ) : viewMode === "list" ? (
-            /* ========== LIST VIEW (Matches Photos 1 & 3) ========== */
-            <div className="space-y-2.5">
+            /* ========== LIST VIEW ========== */
+            <div className="space-y-2">
               {filteredProducts.map((item) => {
                 const up = UNIT_PRICE(item.product, priceType);
                 const inCart = cart.find(
@@ -4360,55 +4346,52 @@ function VenteClientInner() {
                         setSelectedTruckItem(item);
                       }
                     }}
-                    className={`flex items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-3 shadow-2xs cursor-pointer active:scale-[0.99] transition ${
+                    className={`flex items-center justify-between gap-3 rounded-2xl border bg-white dark:bg-slate-900 px-3.5 py-3 shadow-2xs cursor-pointer active:scale-[0.99] transition ${
                       !hasSelectedClient ? "opacity-60 " : ""
                     }${
                       catalogMode === "exchange" && inExchange
-                        ? "border-rose-500 ring-1 ring-rose-300"
+                        ? "border-rose-400 dark:border-rose-600 ring-1 ring-rose-300/60 bg-rose-50/40 dark:bg-rose-950/25"
                         : inCart
-                        ? "border-[#2196f3] ring-1 ring-[#2196f3]/30 bg-[#e7f3ff]"
-                        : "border-zinc-200/80"
+                        ? "border-sky-400 dark:border-sky-600 ring-1 ring-sky-400/30 bg-sky-50/70 dark:bg-sky-950/30"
+                        : "border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                     }`}
                   >
-                    <div className="flex items-center gap-3.5 min-w-0 flex-1 relative">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <ProductIllustration
                         code={item.product.code}
                         imageUrl={item.product.image_url}
                         size="sm"
                       />
-                      {inCart && (
-                        <span className="absolute right-0 rounded-full bg-[#2196f3] px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
-                          ✓ {inCart.quantity}
-                        </span>
-                      )}
 
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-semibold text-zinc-900">
-                          {item.product.code}&nbsp;&nbsp;
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                          <span className="font-mono text-[#0052ab] dark:text-sky-400 me-1.5">{item.product.code}</span>
                           {item.product.designation}
                         </p>
-                        {/* Show PU / Stock / Ref when Prix toggle is ON (Photo 1), hide when OFF (Photo 3) */}
                         {showPrice && (
-                          <p className="mt-1 text-xs font-medium text-[#7c6f64] truncate">
-                            {isAr ? "الثمن :" : "PU :"} {fmtPu(up)}{" "}
-                            {isAr ? "الستوك :" : "Stock :"}{" "}
-                            {fmtCartonsUnits(item.stock, item.product.packaging_qty, isAr)}{" "}
-                            {isAr ? "المرجع :" : "Ref :"}{" "}
-                            {item.product.ref || ""}
+                          <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                            <span className="font-mono font-bold text-[#0284c7] dark:text-sky-400">
+                              {isAr ? "الثمن:" : "PU:"} {fmtPu(up)}
+                            </span>
+                            {" • "}
+                            <span>
+                              {isAr ? "الستوك:" : "Stock:"} {fmtCartonsUnits(item.stock, item.product.packaging_qty, isAr)}
+                            </span>
+                            {item.product.ref ? ` • ${item.product.ref}` : ""}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="shrink-0 flex items-center gap-1.5">
+                    <div className="shrink-0 flex items-center gap-2">
                       {inExchange && (
-                        <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">
+                        <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-bold text-white">
                           -{inExchange.quantity}
                         </span>
                       )}
                       {inCart && (
-                        <span className="rounded-full bg-[#2196f3] px-2 py-0.5 text-xs font-bold text-white">
-                          {inCart.quantity}
+                        <span className="rounded-full bg-[#0284c7] px-2.5 py-0.5 text-xs font-bold text-white">
+                          ✓ {inCart.quantity}
                         </span>
                       )}
                       <CardboardBoxIcon className="h-7 w-7" />
@@ -4418,7 +4401,7 @@ function VenteClientInner() {
               })}
             </div>
           ) : (
-            /* ========== 2-COLUMN GRID VIEW (Matches Photo 5 & media_1792862934923_6632e2df.jpg) ========== */
+            /* ========== 2-COLUMN GRID VIEW ========== */
             <div className="grid grid-cols-2 gap-2.5">
               {filteredProducts.map((item) => {
                 const up = UNIT_PRICE(item.product, priceType);
@@ -4439,14 +4422,14 @@ function VenteClientInner() {
                         setSelectedTruckItem(item);
                       }
                     }}
-                    className={`flex flex-col items-center rounded-xl border bg-white p-3 shadow-2xs cursor-pointer transition ${
+                    className={`flex flex-col items-center rounded-2xl border bg-white dark:bg-slate-900 p-3 shadow-2xs cursor-pointer transition ${
                       !hasSelectedClient ? "opacity-60 " : ""
                     }${
                       catalogMode === "exchange" && inExchange
-                        ? "border-rose-500 ring-1 ring-rose-300"
+                        ? "border-rose-400 dark:border-rose-600 ring-1 ring-rose-300/60 bg-rose-50/40 dark:bg-rose-950/25"
                         : inCart
-                        ? "border-[#2196f3] ring-2 ring-[#2196f3]/40 bg-[#e7f3ff]"
-                        : "border-zinc-200/80"
+                        ? "border-sky-400 dark:border-sky-600 ring-2 ring-sky-400/35 bg-sky-50/70 dark:bg-sky-950/30"
+                        : "border-slate-200/90 dark:border-slate-800"
                     }`}
                   >
                     <div className="my-1 flex h-24 w-full items-center justify-center relative">
@@ -4456,40 +4439,39 @@ function VenteClientInner() {
                         size="lg"
                       />
                       {inCart && (
-                        <span className="absolute top-1 right-1 rounded-full bg-[#2196f3] px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
+                        <span className="absolute top-1 end-1 rounded-full bg-[#0284c7] px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
                           ✓ {inCart.quantity}
                         </span>
                       )}
                       {inExchange && (
-                        <span className="absolute top-1 right-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md">
+                        <span className="absolute top-1 start-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
                           -{inExchange.quantity}
                         </span>
                       )}
                     </div>
 
-                    <p className="mt-1 w-full truncate text-center text-sm font-semibold text-zinc-900">
-                      {item.product.code}&nbsp;{item.product.designation}
+                    <p className="mt-1 w-full truncate text-center text-xs font-bold text-slate-900 dark:text-slate-100">
+                      <span className="font-mono text-[#0052ab] dark:text-sky-400">{item.product.code}</span>{" "}
+                      {item.product.designation}
                     </p>
 
-                    {/* When Prix switch is ON (media_1792862934923_6632e2df.jpg), show PU: 3,70 in blue */}
                     {showPrice && (
-                      <p className="mt-0.5 text-sm font-semibold text-zinc-600 text-center">
+                      <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-400 text-center">
                         {isAr ? "الثمن:" : "PU:"}{" "}
-                        <span className="text-[#2196f3] font-bold">
+                        <span className="text-[#0284c7] dark:text-sky-400 font-mono font-bold">
                           {fmt(up)}
                         </span>
                       </p>
                     )}
 
-                    <p className="mt-0.5 text-[11px] font-medium text-[#8d7b68] truncate w-full text-center">
-                      {isAr ? "الستوك :" : "Stock :"}{" "}
-                      {fmtCartonsUnits(item.stock, item.product.packaging_qty, isAr)}{" "}
-                      {isAr ? "المرجع :" : "Ref :"} {item.product.ref || ""}
+                    <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate w-full text-center">
+                      {isAr ? "الستوك:" : "Stock:"}{" "}
+                      {fmtCartonsUnits(item.stock, item.product.packaging_qty, isAr)}
                     </p>
 
-                    <div className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-zinc-800">
-                      <CardboardBoxIcon className="h-5 w-5" />
-                      <span>x {item.product.packaging_qty}</span>
+                    <div className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <CardboardBoxIcon className="h-4 w-4" />
+                      <span>× {item.product.packaging_qty}</span>
                     </div>
 
                     <button
@@ -4503,10 +4485,10 @@ function VenteClientInner() {
                           setSelectedTruckItem(item);
                         }
                       }}
-                      className={`mt-2.5 w-full rounded-lg py-2 text-center text-sm font-semibold text-white shadow-2xs transition cursor-pointer ${
+                      className={`mt-2.5 w-full rounded-xl py-2 text-center text-xs font-bold text-white shadow-2xs transition cursor-pointer ${
                         catalogMode === "exchange"
                           ? "bg-rose-600 hover:bg-rose-700"
-                          : "bg-[#2196f3] hover:bg-[#1e88e5]"
+                          : "bg-[#0284c7] hover:bg-[#0369a1]"
                       }`}
                     >
                       {catalogMode === "exchange"
@@ -4528,8 +4510,8 @@ function VenteClientInner() {
           )}
         </div>
 
-        {/* ========== BOTTOM STICKY CART CARD (Matches Photos 1, 3, 5) ========== */}
-        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 p-2.5 bg-gradient-to-t from-[#f2f4f7] via-[#f2f4f7] to-transparent">
+        {/* ========== BOTTOM STICKY CART CARD ========== */}
+        <div className="fixed bottom-0 left-0 right-0 max-w-lg mx-auto z-30 p-3 bg-gradient-to-t from-[#f3f6fa] via-[#f3f6fa]/95 dark:from-[#0b1120] dark:via-[#0b1120]/95 to-transparent">
           <button
             type="button"
             onClick={() => {
@@ -4551,35 +4533,39 @@ function VenteClientInner() {
                 );
               }
             }}
-            className="w-full rounded-2xl border border-zinc-200/90 bg-white px-5 py-3.5 shadow-md flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition"
+            className="w-full rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 shadow-lg flex items-center justify-between gap-2 cursor-pointer hover:border-sky-400 active:scale-[0.99] transition"
           >
             <div className="flex items-center gap-2">
-              <span className="text-2xl font-medium text-[#2196f3]">
+              <span className="flex h-9 min-w-[36px] px-2 items-center justify-center rounded-xl bg-[#0284c7] text-base font-extrabold font-mono text-white">
                 {cartArticles}
               </span>
               {exchangeTotal > 0 && (
-                <span className="rounded-full bg-rose-100 border border-rose-200 px-2 py-0.5 text-[11px] font-bold font-mono text-rose-700">
+                <span className="rounded-full bg-rose-100 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 px-2 py-0.5 text-[11px] font-bold font-mono text-rose-700 dark:text-rose-300">
                   -{fmt(exchangeTotal)} DH
                 </span>
               )}
             </div>
-            <div className="text-right">
-              <span className="text-base font-medium text-zinc-800 block leading-tight">
+            <div className="text-end">
+              <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100 block leading-tight">
                 {exchangeTotal > 0
                   ? isAr
                     ? `الصافي: ${fmt(netInvoiceTotal)} DH`
                     : `Net: ${fmt(netInvoiceTotal)} DH`
+                  : cart.length > 0
+                  ? isAr
+                    ? `متابعة السلة (${fmt(netInvoiceTotal)} DH)`
+                    : `Panier (${fmt(netInvoiceTotal)} DH)`
                   : isAr
                   ? "مواد في السلة"
                   : "articles dans le panier"}
               </span>
               {exchangeTotal > 0 && cart.length === 0 && (
-                <span className="text-[10px] text-rose-600 font-semibold block">
+                <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold block">
                   {isAr ? "أضف مواد البيع لخصم التبديل" : "Ajoutez des articles à vendre"}
                 </span>
               )}
             </div>
-            <ChevronRight className="h-5 w-5 text-zinc-400 shrink-0" />
+            <ChevronRight className={`h-5 w-5 text-slate-400 shrink-0 ${isAr ? "rotate-180" : ""}`} />
           </button>
         </div>
 
@@ -5007,8 +4993,8 @@ export default function VenteClientPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen items-center justify-center bg-[#f2f4f7]">
-          <p className="text-sm text-zinc-500">...</p>
+        <div className="flex h-screen items-center justify-center bg-[#f3f6fa] dark:bg-[#0b1120]">
+          <p className="text-sm text-slate-500 dark:text-slate-400">...</p>
         </div>
       }
     >

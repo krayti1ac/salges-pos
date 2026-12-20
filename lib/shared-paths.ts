@@ -161,6 +161,9 @@ export const SHARED_DATA_FILES = [
   'shared-user-credentials.json',
   'shared-return-policy.json',
   'shared-familles.json',
+  'shared-ventes-factures.json',
+  'shared-chargement-prep.json',
+  'shared-sector-polygons.json',
 ] as const
 
 const SHARED_FILES_SET = new Set<string>(SHARED_DATA_FILES)

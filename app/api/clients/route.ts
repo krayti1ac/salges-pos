@@ -58,13 +58,14 @@ export async function GET(request: Request) {
         const paymentTotals = new Map<string, number>();
 
         if (clientIds.length > 0) {
-          const [{ data: invoices }, { data: payments }] = await Promise.all([
-            supabase.from("invoices").select("client_id, total").in("client_id", clientIds),
+          const [{ data: sales }, { data: payments }] = await Promise.all([
+            supabase.from("sales").select("client_id, total, status").in("client_id", clientIds),
             supabase.from("payments").select("client_id, amount").in("client_id", clientIds),
           ]);
 
-          for (const inv of invoices || []) {
-            invoiceTotals.set(inv.client_id, (invoiceTotals.get(inv.client_id) || 0) + Number(inv.total));
+          for (const sale of sales || []) {
+            if (String(sale.status || "").toLowerCase() === "cancelled") continue;
+            invoiceTotals.set(sale.client_id, (invoiceTotals.get(sale.client_id) || 0) + Number(sale.total));
           }
           for (const pay of payments || []) {
             paymentTotals.set(pay.client_id, (paymentTotals.get(pay.client_id) || 0) + Number(pay.amount));

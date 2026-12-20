@@ -47,7 +47,7 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#1e3a8a",
+  themeColor: "#0052ab",
 };
 
 export default function RootLayout({
@@ -61,13 +61,13 @@ export default function RootLayout({
       dir="ltr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col items-center">
+      <body className="min-h-full flex flex-col bg-background text-foreground">
         <SupabaseProvider>
           <ThemeProvider>
             <LanguageProvider>
               <SellerProvider>
                 <SWRegistrar />
-                <div className="w-full max-w-md min-h-full flex-1 p-2 sm:p-4">
+                <div className="w-full min-h-full flex-1 flex flex-col">
                   {children}
                 </div>
               </SellerProvider>

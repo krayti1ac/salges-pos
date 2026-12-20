@@ -7,7 +7,10 @@ async function callPosRpc<T = unknown>(
   args: Record<string, unknown>
 ): Promise<T | null> {
   if (process.env.NODE_TEST_CONTEXT) return null
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    (!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  ) {
     return null
   }
 

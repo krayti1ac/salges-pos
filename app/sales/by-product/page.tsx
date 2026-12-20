@@ -87,7 +87,7 @@ export default function SalesByProductPage() {
   if (!isAuthenticated) return <div className="flex h-screen items-center justify-center" />;
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         title={isAr ? "مبيعات حسب المنتوج" : "Ventes par Produit"}
         subtitle={`${filtered.length} ${isAr ? "منتج" : "produits"}`}

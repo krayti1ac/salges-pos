@@ -25,11 +25,13 @@ export async function POST(req: Request) {
       const supabase = await createClient()
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)
       if (isUuid) {
-        const change = (type === 'VENTE' ? -1 : 1) * absQty
+        const change = (type === 'VENTE' || type === 'TRANSFERT_OUT' ? -1 : 1) * absQty
         await supabase.from('stock_movements').insert({
           product_id: productId,
+          seller_code: session.seller.seller_code || null,
           change,
           reason: notes || `Mouvement ${type} hors-ligne`,
+          external_id: movementId ? String(movementId) : null,
           reference_id:
             referenceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referenceId)
               ? referenceId

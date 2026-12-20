@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireSellerSessionApi } from '@/lib/auth/require-seller-session'
-import { getSharedFilePath, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
+import { getSharedFilePath, readJsonSafely, updateJsonAtomically } from '@/lib/shared-paths'
 import { posSyncSectorsToSupabase } from '@/lib/supabase/pos-sync'
 
 function getSharedSectorsPath() {
@@ -158,30 +158,35 @@ export async function POST(req: Request) {
     const sectorsPayload = schedule || sectors || rows
 
     const filePath = getSharedSectorsPath()
-    const sharedData = await readJsonSafely<any>(filePath, {
-      allSectors: [],
-      vendorSectors: {},
-      userAffectations: {},
-    })
-
-    if (allSectors && Array.isArray(allSectors)) {
-      sharedData.allSectors = allSectors
-    }
-
-    if (ownerCode && Array.isArray(sectorsPayload)) {
-      const clean = String(ownerCode).replace(/^dafouane\./i, '').trim()
-      const codeOnly = clean.includes(':') ? clean.split(':')[0].trim() : clean
-      const normalized = normalizeScheduleRows(sectorsPayload)
-
-      if (!sharedData.userAffectations) sharedData.userAffectations = {}
-      sharedData.userAffectations[clean] = normalized
-      if (codeOnly) {
-        sharedData.userAffectations[codeOnly] = normalized
-        sharedData.userAffectations[codeOnly.padStart(3, '0')] = normalized
+    await updateJsonAtomically<any>(
+      filePath,
+      { allSectors: [], vendorSectors: {}, userAffectations: {} },
+      (current) => {
+        const next = {
+          allSectors: Array.isArray(current?.allSectors) ? current.allSectors : [],
+          vendorSectors: current?.vendorSectors && typeof current.vendorSectors === 'object' ? { ...current.vendorSectors } : {},
+          userAffectations: current?.userAffectations && typeof current.userAffectations === 'object' ? { ...current.userAffectations } : {},
+        }
+        if (allSectors && Array.isArray(allSectors)) {
+          next.allSectors = allSectors
+        }
+        if (ownerCode && Array.isArray(sectorsPayload)) {
+          const clean = String(ownerCode).replace(/^dafouane\./i, '').trim()
+          const codeOnly = clean.includes(':') ? clean.split(':')[0].trim() : clean
+          const normalized = normalizeScheduleRows(sectorsPayload)
+          next.userAffectations[clean] = normalized
+          if (codeOnly) {
+            next.userAffectations[codeOnly] = normalized
+            if (/^\d+$/.test(codeOnly)) {
+              const stripped = codeOnly.replace(/^0+/, '') || '0'
+              next.userAffectations[stripped] = normalized
+              next.userAffectations[stripped.padStart(3, '0')] = normalized
+            }
+          }
+        }
+        return next
       }
-    }
-
-    await writeJsonAtomically(filePath, sharedData)
+    )
 
     if (ownerCode && Array.isArray(sectorsPayload)) {
       const clean = String(ownerCode).replace(/^dafouane\./i, '').trim()

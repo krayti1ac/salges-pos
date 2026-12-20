@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createSale } from '@/lib/actions/sales'
 import type { PaymentMethod, SaleExchangeItemInput, SaleItemInput } from '@/lib/types/sales'
 import { requireSellerSessionApi } from '@/lib/auth/require-seller-session'
-import { getSharedFilePath, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
+import { getSharedFilePath, updateJsonAtomically } from '@/lib/shared-paths'
 import { resolvePosArticleMeta } from '@/lib/shared-truck-store'
 
 export async function POST(req: Request) {
@@ -102,12 +102,12 @@ export async function POST(req: Request) {
 
     try {
       const salesPath = getSharedFilePath('shared-pos-sales.json')
-      const existing = await readJsonSafely<Array<Record<string, unknown>>>(salesPath, [])
       const ticketId = invoice.invoice_number || invoice.id
       const mirroredTicket: Record<string, unknown> = {
         id: ticketId,
         saleId: invoice.id,
         idempotencyKey: idempotencyKey || null,
+        clientTxId: client_tx_id || invoice.clientTxId || null,
         sellerCode: session.seller.seller_code,
         agency: session.seller.seller_code
           ? `${session.seller.seller_code}:${session.seller.full_name || 'VENDEUR'}`
@@ -155,11 +155,19 @@ export async function POST(req: Request) {
         createdAt: invoice.created_at || new Date().toISOString(),
         source: 'SALGES_pos',
       }
-      const nextTickets = [
-        mirroredTicket,
-        ...existing.filter((item) => item?.id !== ticketId && item?.saleId !== invoice.id),
-      ].slice(0, 1000)
-      await writeJsonAtomically(salesPath, nextTickets)
+      await updateJsonAtomically<Array<Record<string, unknown>>>(salesPath, [], (existing) => {
+        const list = Array.isArray(existing) ? existing : []
+        return [
+          mirroredTicket,
+          ...list.filter(
+            (item) =>
+              item?.id !== ticketId &&
+              item?.saleId !== invoice.id &&
+              (!idempotencyKey || item?.idempotencyKey !== idempotencyKey) &&
+              (!client_tx_id || item?.clientTxId !== client_tx_id)
+          ),
+        ].slice(0, 1000)
+      })
     } catch (mirrorErr) {
       console.warn('Warning: unable to mirror sale into shared-pos-sales.json:', mirrorErr)
     }

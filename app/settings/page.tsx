@@ -7,9 +7,14 @@ import {
   ChevronRight,
   Info,
   CheckCircle2,
+  Sun,
+  Moon,
+  Languages,
+  Navigation,
 } from "lucide-react";
 import PdaHeader from "@/components/layout/PdaHeader";
 import { useLanguage } from "@/lib/context/LanguageContext";
+import { useTheme } from "@/lib/context/ThemeContext";
 import { getAgenciesForLogin } from "@/lib/actions/clients";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 import { APP_VERSION, APP_BUILD_NUMBER, APP_VERSION_UPDATED_AT } from "@/lib/app-version";
@@ -43,7 +48,8 @@ const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
 };
 
 export default function MobileSettingsPage() {
-  const { language } = useLanguage();
+  const { language, setLanguage } = useLanguage();
+  const { isDark, toggleTheme } = useTheme();
   const isAr = language === "ar";
 
   const [subView, setSubView] = useState<"main" | "printer">("main");
@@ -167,191 +173,216 @@ export default function MobileSettingsPage() {
   };
 
   // ============================================================================
-  // SUB-VIEW: IMPRIMANTE (Matches Screenshot 2)
+  // SUB-VIEW: IMPRIMANTE
   // ============================================================================
   if (subView === "printer") {
     return (
-      <div dir="ltr" className="min-h-screen bg-white flex flex-col">
+      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[#f3f6fa] dark:bg-[#0b1120] flex flex-col">
         <PdaHeader
           title={isAr ? "إعدادات الطابعة" : "Imprimante"}
           subtitle={printerConfig.printerModel}
           code="IMP"
           onBack={() => setSubView("main")}
-          maxWidthClass="max-w-md"
+          maxWidthClass="max-w-lg"
         />
 
         {/* Printer Form Body */}
-        <main className="flex-1 w-full max-w-md mx-auto pt-2 pb-8 space-y-2.5">
-          {/* 1. Imprimante Row (Sky Blue Bar) */}
-          <div className="bg-[#6ec1e4] px-3 py-3">
-            <select
-              value={printerConfig.printerName}
-              onChange={(e) =>
-                savePrinterConfig({ ...printerConfig, printerName: e.target.value })
-              }
-              className="w-full bg-transparent border-b border-zinc-700 pb-1.5 text-base font-medium text-zinc-800 focus:outline-none"
-            >
-              <option value="Imprimante">
-                {isAr ? "الطابعة الافتراضية" : "Imprimante"}
-              </option>
-              <option value="Bluetooth RPP300">Bluetooth RPP300 (SALGES)</option>
-              <option value="MTP-II Thermal">MTP-II Thermal Printer</option>
-              <option value="Zebra ZQ320">Zebra ZQ320 Mobile</option>
-            </select>
-          </div>
+        <main className="flex-1 w-full max-w-lg mx-auto p-3.5 pb-10 space-y-3.5">
+          {/* Printer Configuration Card */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-3">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {isAr ? "خصائص الطابعة والتذكرة" : "Paramètres Imprimante & Ticket"}
+            </h2>
 
-          {/* 2. Normal Mode Row (Sky Blue Bar) */}
-          <div className="bg-[#6ec1e4] px-3 py-3">
-            <select
-              value={printerConfig.printMode}
-              onChange={(e) =>
-                savePrinterConfig({ ...printerConfig, printMode: e.target.value })
-              }
-              className="w-full bg-transparent border-b border-zinc-700 pb-1.5 text-base font-medium text-zinc-900 focus:outline-none"
-            >
-              <option value="Normal">{isAr ? "عادي" : "Normal"}</option>
-              <option value="Compact">{isAr ? "مدمج" : "Compact"}</option>
-              <option value="Détaillé">
-                {isAr ? "مفصل" : "Détaillé"}
-              </option>
-            </select>
-          </div>
+            {/* 1. Imprimante Row */}
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "الطابعة المتصلة" : "Imprimante"}
+              </label>
+              <select
+                value={printerConfig.printerName}
+                onChange={(e) =>
+                  savePrinterConfig({ ...printerConfig, printerName: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-sky-600 focus:outline-none cursor-pointer"
+              >
+                <option value="Imprimante">
+                  {isAr ? "الطابعة الافتراضية" : "Imprimante"}
+                </option>
+                <option value="Bluetooth RPP300">Bluetooth RPP300 (SALGES)</option>
+                <option value="MTP-II Thermal">MTP-II Thermal Printer</option>
+                <option value="Zebra ZQ320">Zebra ZQ320 Mobile</option>
+              </select>
+            </div>
 
-          {/* 3. RPP300 Model Row (Red Bar) */}
-          <div className="bg-[#ff0000] px-3 py-3">
-            <select
-              value={printerConfig.printerModel}
-              onChange={(e) =>
-                savePrinterConfig({ ...printerConfig, printerModel: e.target.value })
-              }
-              className="w-full bg-transparent border-b border-zinc-800 pb-1.5 text-base font-medium text-zinc-900 focus:outline-none"
-            >
-              <option value="RPP300">RPP300</option>
-              <option value="RPP200">RPP200</option>
-              <option value="ESC/POS 80mm">ESC/POS 80mm</option>
-              <option value="ESC/POS 58mm">ESC/POS 58mm</option>
-              <option value="Zebra CPCL">Zebra CPCL</option>
-            </select>
-          </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {/* 2. Mode Row */}
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? "نمط الطباعة" : "Mode"}
+                </label>
+                <select
+                  value={printerConfig.printMode}
+                  onChange={(e) =>
+                    savePrinterConfig({ ...printerConfig, printMode: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-sky-600 focus:outline-none cursor-pointer"
+                >
+                  <option value="Normal">{isAr ? "عادي" : "Normal"}</option>
+                  <option value="Compact">{isAr ? "مدمج" : "Compact"}</option>
+                  <option value="Détaillé">{isAr ? "مفصل" : "Détaillé"}</option>
+                </select>
+              </div>
 
-          {/* 4. Type Ticket Row (Sky Blue Bar) */}
-          <div className="bg-[#6ec1e4] px-3 py-3">
-            <select
-              value={printerConfig.ticketType}
-              onChange={(e) =>
-                savePrinterConfig({ ...printerConfig, ticketType: e.target.value })
-              }
-              className="w-full bg-transparent border-b border-zinc-700 pb-1.5 text-base font-medium text-zinc-800 focus:outline-none"
-            >
-              <option value="Type Ticket">
-                {isAr ? "نوع التذكرة" : "Type Ticket"}
-              </option>
-              <option value="Bon de Livraison">
-                {isAr ? "وصل تسليم (BL)" : "Bon de Livraison (BL)"}
-              </option>
-              <option value="Facture">{isAr ? "فاتورة" : "Facture"}</option>
-              <option value="Reçu">{isAr ? "وصل قبض" : "Reçu Encaissement"}</option>
-            </select>
-          </div>
+              {/* 3. Model Row */}
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? "الموديل" : "Modèle"}
+                </label>
+                <select
+                  value={printerConfig.printerModel}
+                  onChange={(e) =>
+                    savePrinterConfig({ ...printerConfig, printerModel: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-sky-600 focus:outline-none cursor-pointer"
+                >
+                  <option value="RPP300">RPP300</option>
+                  <option value="RPP200">RPP200</option>
+                  <option value="ESC/POS 80mm">ESC/POS 80mm</option>
+                  <option value="ESC/POS 58mm">ESC/POS 58mm</option>
+                  <option value="Zebra CPCL">Zebra CPCL</option>
+                </select>
+              </div>
+            </div>
 
-          {/* 5. Ticket Size Row (Sky Blue Bar) */}
-          <div className="bg-[#6ec1e4] px-3 py-3">
-            <select
-              value={printerConfig.ticketSize}
-              onChange={(e) =>
-                savePrinterConfig({ ...printerConfig, ticketSize: e.target.value })
-              }
-              className="w-full bg-transparent border-b border-zinc-700 pb-1.5 text-base font-medium text-zinc-800 focus:outline-none"
-            >
-              <option value="Ticket Size">
-                {isAr ? "حجم التذكرة" : "Ticket Size"}
-              </option>
-              <option value="80mm">{isAr ? "80مم (قياسي)" : "80mm (Standard)"}</option>
-              <option value="58mm">{isAr ? "58مم (مدمج)" : "58mm (Compact)"}</option>
-              <option value="A4">A4</option>
-            </select>
-          </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {/* 4. Type Ticket Row */}
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? "نوع التذكرة" : "Type Ticket"}
+                </label>
+                <select
+                  value={printerConfig.ticketType}
+                  onChange={(e) =>
+                    savePrinterConfig({ ...printerConfig, ticketType: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-sky-600 focus:outline-none cursor-pointer"
+                >
+                  <option value="Type Ticket">
+                    {isAr ? "نوع التذكرة" : "Type Ticket"}
+                  </option>
+                  <option value="Bon de Livraison">
+                    {isAr ? "وصل تسليم (BL)" : "Bon de Livraison (BL)"}
+                  </option>
+                  <option value="Facture">{isAr ? "فاتورة" : "Facture"}</option>
+                  <option value="Reçu">{isAr ? "وصل قبض" : "Reçu Encaissement"}</option>
+                </select>
+              </div>
 
-          {/* 6. Checkboxes: *afficher total QT & *afficher TVA */}
-          <div className="px-3 pt-2 pb-4 flex items-center gap-8">
-            <label className="flex items-center gap-3 cursor-pointer select-none">
-              <span className="text-sm font-medium text-zinc-800">
-                {isAr ? "*إظهار مجموع الكمية" : "*afficher total QT"}
-              </span>
+              {/* 5. Ticket Size Row */}
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? "حجم الورق" : "Format"}
+                </label>
+                <select
+                  value={printerConfig.ticketSize}
+                  onChange={(e) =>
+                    savePrinterConfig({ ...printerConfig, ticketSize: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-sky-600 focus:outline-none cursor-pointer"
+                >
+                  <option value="Ticket Size">
+                    {isAr ? "حجم التذكرة" : "Ticket Size"}
+                  </option>
+                  <option value="80mm">{isAr ? "80مم (قياسي)" : "80mm (Standard)"}</option>
+                  <option value="58mm">{isAr ? "58مم (مدمج)" : "58mm (Compact)"}</option>
+                  <option value="A4">A4</option>
+                </select>
+              </div>
+            </div>
+
+            {/* 6. Checkboxes */}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <label className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 px-3 py-2.5 cursor-pointer select-none">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  {isAr ? "إظهار مجموع الكمية" : "Afficher total QT"}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={printerConfig.showTotalQt}
+                  onChange={(e) =>
+                    savePrinterConfig({
+                      ...printerConfig,
+                      showTotalQt: e.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 rounded accent-[#0284c7] cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 px-3 py-2.5 cursor-pointer select-none">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  {isAr ? "إظهار الضريبة TVA" : "Afficher TVA"}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={printerConfig.showTva}
+                  onChange={(e) =>
+                    savePrinterConfig({
+                      ...printerConfig,
+                      showTva: e.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 rounded accent-[#0284c7] cursor-pointer"
+                />
+              </label>
+            </div>
+
+            {/* 7. Message Input */}
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "رسالة أسفل التذكرة" : "Message de pied de ticket"}
+              </label>
               <input
-                type="checkbox"
-                checked={printerConfig.showTotalQt}
+                type="text"
+                value={printerConfig.footerMessage}
                 onChange={(e) =>
                   savePrinterConfig({
                     ...printerConfig,
-                    showTotalQt: e.target.checked,
+                    footerMessage: e.target.value,
                   })
                 }
-                className="h-5 w-5 rounded-xs border-2 border-indigo-700 accent-indigo-700 cursor-pointer"
+                placeholder={isAr ? "شكراً لزيارتكم..." : "Merci de votre visite..."}
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none"
               />
-            </label>
+            </div>
 
-            <label className="flex items-center gap-3 cursor-pointer select-none">
-              <span className="text-sm font-medium text-zinc-800">
-                {isAr ? "*إظهار الضريبة" : "*afficher TVA"}
-              </span>
-              <input
-                type="checkbox"
-                checked={printerConfig.showTva}
-                onChange={(e) =>
-                  savePrinterConfig({
-                    ...printerConfig,
-                    showTva: e.target.checked,
-                  })
-                }
-                className="h-5 w-5 rounded-xs border-2 border-indigo-700 accent-indigo-700 cursor-pointer"
-              />
-            </label>
-          </div>
-
-          {/* 7. Message Input */}
-          <div className="px-3 pt-2">
-            <input
-              type="text"
-              value={printerConfig.footerMessage}
-              onChange={(e) =>
-                savePrinterConfig({
-                  ...printerConfig,
-                  footerMessage: e.target.value,
-                })
-              }
-              placeholder={isAr ? "رسالة التذكرة" : "Message"}
-              className="w-full border-b border-zinc-600 pb-2 text-center text-lg text-zinc-800 placeholder:text-zinc-500 focus:border-sky-600 focus:outline-none"
-            />
-          </div>
-
-          {/* 8. Test Button */}
-          <div className="px-1 pt-3">
+            {/* 8. Test Button */}
             <button
               type="button"
               onClick={() => setShowTestTicketModal(true)}
-              className="w-full rounded-xl bg-[#6ec1e4] hover:bg-[#5bb4da] active:scale-[0.99] py-3.5 text-center text-base font-bold text-white shadow-xs transition cursor-pointer"
+              className="w-full rounded-xl bg-[#0052ab] hover:bg-[#003d82] active:scale-[0.99] py-3 text-center text-sm font-bold text-white shadow-xs transition cursor-pointer"
             >
-              {isAr ? "اختبار الطباعة" : "Test"}
+              {isAr ? "اختبار الطباعة" : "Tester l'impression"}
             </button>
           </div>
 
           {/* 9. Synchronisation Règles DESKTOP → Mobile */}
-          <div className="mx-1 mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-2">
+          <div className="rounded-2xl border border-sky-200 dark:border-sky-900/60 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-sky-900">
-                <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0" />
+              <div className="flex items-center gap-2 text-xs font-extrabold text-sky-900 dark:text-sky-300">
+                <CheckCircle2 className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
                 <span>
-{isAr
-                      ? "قواعد النظام المتزامنة من المكتب"
-                      : "Paramètres DESKTOP synchronisés (DESKTOP → Mobile)"}
+                  {isAr
+                    ? "قواعد النظام المتزامنة من المكتب"
+                    : "Paramètres DESKTOP synchronisés (DESKTOP → Mobile)"}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => void fetchSyncedErpParams()}
                 disabled={erpSyncLoading}
-                className="rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-50 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                className="rounded-xl bg-[#0284c7] hover:bg-[#0369a1] disabled:opacity-50 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
               >
                 {erpSyncLoading
                   ? "..."
@@ -360,7 +391,7 @@ export default function MobileSettingsPage() {
                     : "Synchroniser"}
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
               {[
                 {
                   k: "pos_duplicata",
@@ -389,16 +420,16 @@ export default function MobileSettingsPage() {
                 return (
                   <div
                     key={rule.k}
-                    className="flex items-center justify-between rounded-lg bg-white border border-sky-100 px-2 py-1.5"
+                    className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 px-2.5 py-2"
                   >
-                    <span className="truncate font-semibold text-zinc-700">
+                    <span className="truncate font-semibold text-slate-700 dark:text-slate-200">
                       {isAr ? rule.ar : rule.fr}
                     </span>
                     <span
-                      className={`ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`ms-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         isEnabled
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-rose-100 text-rose-700"
+                          ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"
+                          : "bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300"
                       }`}
                     >
                       {isEnabled ? (isAr ? "مفعل" : "Oui") : (isAr ? "معطل" : "Non")}
@@ -408,7 +439,7 @@ export default function MobileSettingsPage() {
               })}
             </div>
             {erpSyncAt && (
-              <p className="text-[10px] text-zinc-500">
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">
                 {isAr ? "آخر مزامنة :" : "Dernière synchro :"}{" "}
                 {new Date(erpSyncAt).toLocaleString()}
               </p>
@@ -418,20 +449,20 @@ export default function MobileSettingsPage() {
 
         {/* Test Print Preview Modal */}
         {showTestTicketModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-5">
-            <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-2xl">
-              <div className="flex items-center gap-2 text-emerald-600 font-bold text-base mb-2">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-5">
+            <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-2xl">
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-base mb-3">
                 <CheckCircle2 className="h-5 w-5" />
                 <span>
                   {isAr ? "اختبار الطابعة SALGES" : "Test d'impression SALGES"}
                 </span>
               </div>
-              <div className="rounded border border-dashed border-zinc-300 bg-zinc-50 p-3 font-mono text-xs text-zinc-800 space-y-1">
+              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-3 font-mono text-xs text-slate-800 dark:text-slate-200 space-y-1">
                 <p className="text-center font-bold text-sm">SALGES.COM</p>
-                <p className="text-center text-[11px] text-zinc-500">
+                <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
                   {isAr ? `الإصدار v${APP_VERSION}` : `Version v${APP_VERSION}`} · {printerConfig.printerModel} ({printerConfig.printMode})
                 </p>
-                <hr className="border-dashed border-zinc-300 my-1.5" />
+                <hr className="border-dashed border-slate-300 dark:border-slate-700 my-1.5" />
                 <p>
                   {isAr ? "الطابعة :" : "Imprimante :"} {printerConfig.printerName}
                 </p>
@@ -455,7 +486,7 @@ export default function MobileSettingsPage() {
                 <button
                   type="button"
                   onClick={() => setShowTestTicketModal(false)}
-                  className="px-4 py-1.5 text-sm font-bold text-zinc-900 hover:bg-zinc-100 rounded cursor-pointer"
+                  className="px-4 py-2 text-sm font-bold text-white bg-[#0052ab] hover:bg-[#003d82] rounded-xl cursor-pointer transition"
                 >
                   {isAr ? "موافق" : "Ok"}
                 </button>
@@ -468,48 +499,109 @@ export default function MobileSettingsPage() {
   }
 
   // ============================================================================
-  // MAIN CONFIGURATION VIEW (Matches Screenshots 1, 3, 5 with SALGES Branding)
+  // MAIN CONFIGURATION VIEW
   // ============================================================================
   return (
-    <div dir="ltr" className="min-h-screen bg-[#f4f6f9] flex flex-col">
-      <PdaHeader maxWidthClass="max-w-md" />
+    <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[#f3f6fa] dark:bg-[#0b1120] flex flex-col">
+      <PdaHeader maxWidthClass="max-w-lg" />
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-md mx-auto px-4 pt-2 pb-8 space-y-5">
-        {/* Top Brand Card: SALGES.COM Dynamic Version */}
-        <div className="rounded-2xl bg-white p-4 shadow-2xs border border-zinc-100 flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0284c7] via-[#2563eb] to-[#6d28d9] text-white font-black text-[11px] tracking-tight shadow-xs">
+      <main className="flex-1 w-full max-w-lg mx-auto px-3.5 pt-3 pb-10 space-y-4">
+        {/* Top Brand Card */}
+        <div className="rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-2xs border border-slate-200/80 dark:border-slate-800 flex items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0284c7] via-[#0052ab] to-[#2563eb] text-white font-black text-[11px] tracking-tight shadow-xs">
             SALGES
           </div>
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-[#0b57d0]">
+            <h2 className="text-lg font-extrabold tracking-tight text-[#0052ab] dark:text-sky-400">
               SALGES.COM
             </h2>
-            <p className="text-xs font-medium text-zinc-500 mt-0.5 font-mono">
-              {isAr
-                ? `الإصدار v${APP_VERSION} (بناء #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT})`
-                : `Version v${APP_VERSION} (Build #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT})`}
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
+              {isAr ? "الإصدار " : "Version "}
+              <span dir="ltr" className="inline-block">
+                v{APP_VERSION} (#{APP_BUILD_NUMBER} • {APP_VERSION_UPDATED_AT})
+              </span>
             </p>
+          </div>
+        </div>
+
+        {/* Section: COMFORT & DISPLAY (Day/Night & Language) */}
+        <div className="space-y-2">
+          <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {isAr ? "الراحة والمظهر" : "CONFORT & AFFICHAGE"}
+          </h3>
+          <div className="rounded-2xl bg-white dark:bg-slate-900 shadow-2xs border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-full p-4 flex items-center justify-between text-start hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
+                  {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {isAr ? "وضع الإضاءة" : "Thème d'affichage"}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {isAr
+                      ? isDark
+                        ? "الوضع الليلي مريح للعين (مفعّل)"
+                        : "الوضع النهاري الواضح (مفعّل)"
+                      : isDark
+                      ? "Mode Nuit confort (activé)"
+                      : "Mode Jour haute lisibilité (activé)"}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                {isDark ? (isAr ? "نهاري" : "Jour") : (isAr ? "ليلي" : "Nuit")}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLanguage(isAr ? "fr" : "ar")}
+              className="w-full p-4 flex items-center justify-between text-start hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
+                  <Languages className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {isAr ? "لغة التطبيق" : "Langue de l'application"}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {isAr ? "العربية" : "Français"}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-3 py-1 text-xs font-extrabold text-[#0052ab] dark:text-sky-300">
+                {isAr ? "FR" : "عربي"}
+              </span>
+            </button>
           </div>
         </div>
 
         {/* Section: CONNEXION */}
         <div className="space-y-2">
-          <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-zinc-500">
+          <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {isAr ? "الاتصال" : "CONNEXION"}
           </h3>
           <button
             type="button"
             onClick={handleTestConnection}
             disabled={testingConnection}
-            className="w-full rounded-2xl bg-white p-4 shadow-2xs border border-zinc-100 flex items-center justify-between text-left hover:bg-zinc-50/80 active:scale-[0.99] transition cursor-pointer"
+            className="w-full rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-2xs border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-start hover:bg-slate-50 dark:hover:bg-slate-800/60 active:scale-[0.99] transition cursor-pointer"
           >
-            <div className="flex items-center gap-4">
-              <div className="flex h-9 w-9 items-center justify-center text-zinc-600">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
                 <Wifi className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-base font-medium text-zinc-900">
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   {testingConnection
                     ? isAr
                       ? "جاري اختبار الاتصال..."
@@ -518,93 +610,96 @@ export default function MobileSettingsPage() {
                     ? "اختبار الاتصال"
                     : "Tester la connexion"}
                 </p>
-                <p className="text-xs text-zinc-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {isAr
                     ? "التحقق من الاتصال بالخادم وقاعدة البيانات"
                     : "Vérifier l'accès au serveur"}
                 </p>
               </div>
             </div>
-            <ChevronRight className="h-5 w-5 text-zinc-400 shrink-0" />
+            <ChevronRight className={`h-5 w-5 text-slate-400 shrink-0 ${isAr ? "rotate-180" : ""}`} />
           </button>
         </div>
 
         {/* Section: APPAREIL */}
         <div className="space-y-2">
-          <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-zinc-500">
+          <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {isAr ? "الجهاز" : "APPAREIL"}
           </h3>
-          <div className="rounded-2xl bg-white shadow-2xs border border-zinc-100 overflow-hidden">
+          <div className="rounded-2xl bg-white dark:bg-slate-900 shadow-2xs border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
             {/* Row 1: Imprimante */}
             <button
               type="button"
               onClick={() => setSubView("printer")}
-              className="w-full p-4 flex items-center justify-between text-left hover:bg-zinc-50/80 active:bg-zinc-100 transition cursor-pointer"
+              className="w-full p-4 flex items-center justify-between text-start hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
             >
-              <div className="flex items-center gap-4">
-                <div className="flex h-9 w-9 items-center justify-center text-amber-500">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
                   <Printer className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-base font-medium text-zinc-900">
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     {isAr ? "الطابعة" : "Imprimante"}
                   </p>
-                  <p className="text-xs text-zinc-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {isAr
                       ? "الاقتران واختبار الطباعة"
                       : "Appairage et test d'impression"}
                   </p>
                 </div>
               </div>
-              <ChevronRight className="h-5 w-5 text-zinc-400 shrink-0" />
+              <ChevronRight className={`h-5 w-5 text-slate-400 shrink-0 ${isAr ? "rotate-180" : ""}`} />
             </button>
-
-            <div className="ml-16 mr-4 border-t border-zinc-100" />
 
             {/* Row 2: Application de navigation */}
             <button
               type="button"
               onClick={() => setShowNavModal(true)}
-              className="w-full p-4 pl-16 flex items-center justify-between text-left hover:bg-zinc-50/80 active:bg-zinc-100 transition cursor-pointer"
+              className="w-full p-4 flex items-center justify-between text-start hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
             >
-              <div>
-                <p className="text-base font-medium text-zinc-900">
-                  {isAr ? "تطبيق الملاحة" : "Application de navigation"}
-                </p>
-                <p className="text-xs text-zinc-500 mt-0.5">
-                  {getNavAppLabel(navApp)}
-                </p>
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0">
+                  <Navigation className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {isAr ? "تطبيق الملاحة" : "Application de navigation"}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {getNavAppLabel(navApp)}
+                  </p>
+                </div>
               </div>
-              <ChevronRight className="h-5 w-5 text-zinc-400 shrink-0" />
+              <ChevronRight className={`h-5 w-5 text-slate-400 shrink-0 ${isAr ? "rotate-180" : ""}`} />
             </button>
           </div>
         </div>
 
         {/* Section: IDENTIFIANT */}
         <div className="space-y-2">
-          <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-zinc-500">
+          <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {isAr ? "المعرّف" : "IDENTIFIANT"}
           </h3>
           <button
             type="button"
             onClick={handleCopyDeviceId}
-            className="w-full rounded-2xl bg-white p-4 shadow-2xs border border-zinc-100 flex items-center justify-between text-left hover:bg-zinc-50/80 transition cursor-pointer"
+            className="w-full rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-2xs border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-start hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
           >
-            <div className="flex items-center gap-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
                 <Info className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-base font-medium text-zinc-900">
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isAr ? "معرّف الجهاز" : "ID Appareil"}
                 </p>
-                <p className="text-xs font-mono text-zinc-500 mt-0.5">
+                <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                   {deviceId}
                 </p>
               </div>
             </div>
             {copiedId && (
-              <span className="text-xs font-bold text-emerald-600">
+              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
                 {isAr ? "تم النسخ ✓" : "Copié ✓"}
               </span>
             )}
@@ -612,16 +707,14 @@ export default function MobileSettingsPage() {
         </div>
       </main>
 
-      {/* =====================================================================
-          MODAL 1: CONNEXION TEST (Matches Screenshot 1)
-         ===================================================================== */}
+      {/* MODAL 1: CONNEXION TEST */}
       {showConnectionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-6">
-          <div className="w-full max-w-sm rounded-xs bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-lg font-semibold text-zinc-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-6">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               {isAr ? "اختبار الاتصال" : "Connexion Test"}
             </h3>
-            <p className="mt-3 text-sm text-zinc-600">
+            <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
               {connectionOk
                 ? isAr
                   ? "الاتصال ناجح ✓"
@@ -630,11 +723,11 @@ export default function MobileSettingsPage() {
                 ? "فشل الاتصال بالخادم"
                 : "Erreur de connexion au serveur"}
             </p>
-            <div className="mt-7 flex justify-end">
+            <div className="mt-6 flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowConnectionModal(false)}
-                className="px-4 py-1.5 text-sm font-bold text-zinc-900 hover:bg-zinc-100 rounded cursor-pointer"
+                className="px-4 py-2 text-sm font-bold text-white bg-[#0052ab] hover:bg-[#003d82] rounded-xl cursor-pointer transition"
               >
                 {isAr ? "موافق" : "Ok"}
               </button>
@@ -643,36 +736,34 @@ export default function MobileSettingsPage() {
         </div>
       )}
 
-      {/* =====================================================================
-          MODAL 2: APPLICATION DE NAVIGATION (Matches Screenshot 5)
-         ===================================================================== */}
+      {/* MODAL 2: APPLICATION DE NAVIGATION */}
       {showNavModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-6">
-          <div className="w-full max-w-sm rounded-xs bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-lg font-semibold text-zinc-900 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-6">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-3">
               {isAr ? "تطبيق الملاحة" : "Application de navigation"}
             </h3>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <button
                 type="button"
                 onClick={() => handleSelectNavApp("ask")}
-                className={`w-full py-3 text-left text-base transition cursor-pointer ${
+                className={`w-full rounded-xl px-3 py-2.5 text-start text-sm transition cursor-pointer ${
                   navApp === "ask"
-                    ? "font-bold text-[#0b57d0]"
-                    : "text-zinc-600 hover:text-zinc-900"
+                    ? "bg-sky-50 dark:bg-sky-950/60 font-bold text-[#0052ab] dark:text-sky-300"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                 }`}
               >
-                {isAr ? "السؤال في كل مرة" : "Demander a chaque fois"}
+                {isAr ? "السؤال في كل مرة" : "Demander à chaque fois"}
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectNavApp("google_maps")}
-                className={`w-full py-3 text-left text-base transition cursor-pointer ${
+                className={`w-full rounded-xl px-3 py-2.5 text-start text-sm transition cursor-pointer ${
                   navApp === "google_maps"
-                    ? "font-bold text-[#0b57d0]"
-                    : "text-zinc-600 hover:text-zinc-900"
+                    ? "bg-sky-50 dark:bg-sky-950/60 font-bold text-[#0052ab] dark:text-sky-300"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                 }`}
               >
                 Google Maps
@@ -681,10 +772,10 @@ export default function MobileSettingsPage() {
               <button
                 type="button"
                 onClick={() => handleSelectNavApp("waze")}
-                className={`w-full py-3 text-left text-base transition cursor-pointer ${
+                className={`w-full rounded-xl px-3 py-2.5 text-start text-sm transition cursor-pointer ${
                   navApp === "waze"
-                    ? "font-bold text-[#0b57d0]"
-                    : "text-zinc-600 hover:text-zinc-900"
+                    ? "bg-sky-50 dark:bg-sky-950/60 font-bold text-[#0052ab] dark:text-sky-300"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                 }`}
               >
                 Waze
@@ -695,7 +786,7 @@ export default function MobileSettingsPage() {
               <button
                 type="button"
                 onClick={() => setShowNavModal(false)}
-                className="px-3 py-1.5 text-sm font-bold text-zinc-900 hover:bg-zinc-100 rounded cursor-pointer"
+                className="px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer transition"
               >
                 {isAr ? "إلغاء" : "Annuler"}
               </button>

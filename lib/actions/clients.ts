@@ -1,4 +1,4 @@
-﻿'use server'
+'use server'
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
@@ -52,6 +52,7 @@ const FALLBACK_AGENCIES = [
   { id: '11111111-0000-0000-0000-000000000999', code: 'AFKIR', name: 'AFKIR' },
   { id: '11111111-0000-0000-0000-000000000998', code: 'DAF', name: 'DAF' },
   { id: '11111111-0000-0000-0000-000000000997', code: 'DEPOT', name: 'DEPOT' },
+  { id: '11111111-0000-0000-0000-000000000987', code: 'Selouane', name: 'Selouane' },
   { id: '11111111-0000-0000-0000-000000000996', code: 'Gros Adim', name: 'Gros Adim' },
   { id: '11111111-0000-0000-0000-000000000995', code: 'GROS Aarid', name: 'GROS Aarid' },
   { id: '11111111-0000-0000-0000-000000000994', code: 'GROS DAOUD', name: 'GROS DAOUD' },
@@ -63,7 +64,72 @@ const FALLBACK_AGENCIES = [
   { id: '11111111-0000-0000-0000-000000000988', code: 'NAJAH CHANGE', name: 'NAJAH CHANGE' },
 ]
 
+function parseCleanAgencyEntry(input: {
+  id?: string
+  code?: string
+  name?: string
+  nom?: string
+}): { id: string; code: string; name: string } | null {
+  const rawLabel = String(input.nom || input.name || '').trim()
+  const rawCode = String(input.code || '').trim()
+  const code = rawCode || (rawLabel.includes(':') ? rawLabel.split(':')[0].trim() : rawLabel)
+  if (!code) return null
+
+  const lowerCode = code.toLowerCase()
+  if (lowerCode === 'xxx' || lowerCode === 's') return null
+
+  let name = rawLabel.includes(':')
+    ? rawLabel.split(':').slice(1).join(':').trim()
+    : (rawLabel || code)
+  if (name.toLowerCase().startsWith(lowerCode + ':')) {
+    name = name.slice(code.length + 1).trim() || code
+  }
+
+  // Skip corrupted Supabase rows where both code & name are "ag-<n>"
+  if (/^ag-\d+$/i.test(code) && (!name || name.toLowerCase() === lowerCode)) {
+    return null
+  }
+
+  return { id: String(input.id || code), code, name: name || code }
+}
+
 export async function getAgenciesForLogin() {
+  const byCode = new Map<string, { id: string; code: string; name: string }>()
+  const disabledCodes = new Set<string>()
+
+  // 1. Seed with FALLBACK_AGENCIES
+  for (const ag of FALLBACK_AGENCIES) {
+    byCode.set(ag.code.toLowerCase(), { ...ag })
+  }
+
+  // 2. Merge shared-agencies.json (Blob / local JSON)
+  const sharedAgencies = await readJsonSafely<any[]>(
+    getCandidateFilePaths('shared-agencies.json'),
+    []
+  )
+  if (Array.isArray(sharedAgencies) && sharedAgencies.length > 0) {
+    for (const a of sharedAgencies) {
+      if (!a) continue
+      const parsed = parseCleanAgencyEntry(a)
+      if (!parsed) continue
+      const key = parsed.code.toLowerCase()
+      if (a.active === false) {
+        disabledCodes.add(key)
+        byCode.delete(key)
+        continue
+      }
+      const ex = byCode.get(key)
+      const keepExId =
+        parsed.id.startsWith('ag-') && ex?.id && ex.id.includes('-') && ex.id.length === 36
+      byCode.set(key, {
+        id: keepExId ? ex!.id : parsed.id,
+        code: parsed.code,
+        name: parsed.name,
+      })
+    }
+  }
+
+  // 3. Enrich with valid Supabase agencies rows (ignoring corrupted ag-N rows)
   try {
     const supabase = await createClient()
 
@@ -79,27 +145,26 @@ export async function getAgenciesForLogin() {
     const { data, error } = await Promise.race([queryPromise, timeoutPromise])
 
     if (!error && data && data.length > 0) {
-      return (data as { id: string; code: string; name: string }[]).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }))
+      for (const row of data as Array<{ id: string; code: string; name: string }>) {
+        const parsed = parseCleanAgencyEntry(row)
+        if (!parsed) continue
+        const key = parsed.code.toLowerCase()
+        if (disabledCodes.has(key)) continue
+        const ex = byCode.get(key)
+        if (ex) {
+          byCode.set(key, { id: String(row.id), code: ex.code, name: ex.name })
+        } else {
+          byCode.set(key, { id: String(row.id), code: parsed.code, name: parsed.name })
+        }
+      }
     }
   } catch (err) {
     console.error('Error fetching agencies for login:', err)
   }
 
-  for (const p of getCandidateFilePaths('shared-agencies.json')) {
-    const sharedAgencies = await readJsonSafely<any[]>(p, [])
-    if (Array.isArray(sharedAgencies) && sharedAgencies.length > 0) {
-      return sharedAgencies
-        .filter((a: any) => a && a.active !== false && (a.nom || a.name))
-        .map((a: any) => {
-          const nom = String(a.nom || a.name || '')
-          const code = String(a.code || (nom.includes(':') ? nom.split(':')[0].trim() : nom))
-          return { id: String(a.id || code), code, name: nom }
-        })
-        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }))
-    }
-  }
-
-  return [...FALLBACK_AGENCIES].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }))
+  return Array.from(byCode.values()).sort((a, b) =>
+    a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' })
+  )
 }
 
 export async function getAuthorizedAgenciesForUser(username: string): Promise<{ id: string; code: string; name: string }[]> {
@@ -117,28 +182,34 @@ export async function getAuthorizedAgenciesForUser(username: string): Promise<{ 
   }
 
   // 1. Try reading from shared-user-agencies.json (Vercel Private Blob + local JSON)
-  const sharedMap = await readJsonSafely<Record<string, Record<string, boolean>>>(
+  const sharedMap = await readJsonSafely<Record<string, unknown>>(
     getCandidateFilePaths('shared-user-agencies.json'),
     {}
   )
   const credRecord = await findUserCredentialRecord(clean)
 
-  const variants = [
-    clean,
-    clean.toLowerCase(),
-    clean.toUpperCase(),
-    clean.replace(/^0+/, ''),
-    clean.padStart(3, '0'),
-  ].filter(Boolean)
+  const variants = Array.from(
+    new Set(
+      [
+        clean,
+        clean.toLowerCase(),
+        clean.toUpperCase(),
+        /^\d+$/.test(clean) ? clean.replace(/^0+/, '') || '0' : '',
+        /^\d+$/.test(clean) ? (clean.replace(/^0+/, '') || '0').padStart(3, '0') : '',
+      ].filter(Boolean)
+    )
+  )
 
   let userAgMap: Record<string, boolean> | null = null
   if (sharedMap && typeof sharedMap === 'object') {
     const mergedMap: Record<string, boolean> = {}
     let foundAny = false
     for (const v of variants) {
-      if (sharedMap[v]) {
-        Object.entries(sharedMap[v]).forEach(([k, val]) => {
-          if (Boolean(val)) {
+      if (v.startsWith('_')) continue
+      const entry = sharedMap[v]
+      if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+        Object.entries(entry as Record<string, unknown>).forEach(([k, val]) => {
+          if (!k.startsWith('_') && Boolean(val)) {
             mergedMap[k] = true
             foundAny = true
           }
@@ -156,22 +227,52 @@ export async function getAuthorizedAgenciesForUser(username: string): Promise<{ 
     }
   }
 
-  // If found in sharedMap/credentials store, filter allAgencies where authorized is true
+  // If found in sharedMap/credentials store, match all authorized agencies + synthesize any missing ones
   if (userAgMap && Object.values(userAgMap).some(Boolean)) {
+    const trueKeyParsed = Object.entries(userAgMap)
+      .filter(([k, val]) => !k.startsWith('_') && Boolean(val))
+      .map(([k]) => {
+        const raw = k.trim()
+        const normFull = raw.replace(/\s*:\s*/, ':').toLowerCase()
+        const codeLower = (raw.includes(':') ? raw.split(':')[0] : raw).trim().toLowerCase()
+        return { raw, normFull, codeLower }
+      })
+      .filter((tk) => Boolean(tk.codeLower))
+
     const matched = allAgencies.filter((ag) => {
-      const full = `${ag.code}:${ag.name}`
-      const fullSpaced = `${ag.code}: ${ag.name}`
-      return Boolean(
-        userAgMap![full] ||
-          userAgMap![fullSpaced] ||
-          userAgMap![ag.code] ||
-          userAgMap![ag.name] ||
-          Object.entries(userAgMap!).some(
-            ([k, val]) => Boolean(val) && (k.startsWith(ag.code + ':') || k === ag.code)
-          )
+      const agCodeLower = ag.code.toLowerCase()
+      const agNameLower = ag.name.toLowerCase()
+      const agFullLower = `${ag.code}:${ag.name}`.toLowerCase()
+      return trueKeyParsed.some(
+        (tk) =>
+          tk.codeLower === agCodeLower ||
+          tk.normFull === agNameLower ||
+          tk.normFull === agFullLower
       )
     })
-    if (matched.length > 0) return matched
+
+    const matchedCodes = new Set(matched.map((m) => m.code.toLowerCase()))
+    const unmatchedByCode = new Map<string, string>()
+    for (const tk of trueKeyParsed) {
+      if (matchedCodes.has(tk.codeLower)) continue
+      const existing = unmatchedByCode.get(tk.codeLower)
+      if (!existing || (!existing.includes(':') && tk.raw.includes(':'))) {
+        unmatchedByCode.set(tk.codeLower, tk.raw)
+      }
+    }
+    for (const bestRaw of unmatchedByCode.values()) {
+      const synth = parseCleanAgencyEntry({ nom: bestRaw })
+      if (synth) {
+        matched.push(synth)
+        matchedCodes.add(synth.code.toLowerCase())
+      }
+    }
+
+    if (matched.length > 0) {
+      return matched.sort((a, b) =>
+        a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' })
+      )
+    }
   }
 
   if (credRecord?.defaultAgency) {
@@ -836,16 +937,30 @@ export async function getClientsByAgency(agencyId?: string, sellerCode?: string)
         )
       }
 
-      const candidateKeys = [
-        agCode,
-        agName ? `${agCode}:${agName}` : '',
-        agName ? `${agCode}: ${agName}` : '',
-        sCode,
-        sCode.padStart(3, '0'),
-        sCode.replace(/^0+/, ''),
-        agCode.padStart(3, '0'),
-        agCode.replace(/^0+/, ''),
-      ].filter(Boolean)
+      const hasDistinctSelectedAgency = Boolean(
+        agCode && sCode && agCode.toLowerCase() !== sCode.toLowerCase()
+      )
+
+      const candidateKeys = (
+        hasDistinctSelectedAgency
+          ? [
+              agCode,
+              agName ? `${agCode}:${agName}` : '',
+              agName ? `${agCode}: ${agName}` : '',
+              /^\d+$/.test(agCode) ? agCode.padStart(3, '0') : '',
+              /^\d+$/.test(agCode) ? agCode.replace(/^0+/, '') : '',
+            ]
+          : [
+              agCode,
+              agName ? `${agCode}:${agName}` : '',
+              agName ? `${agCode}: ${agName}` : '',
+              sCode,
+              /^\d+$/.test(sCode) ? sCode.padStart(3, '0') : '',
+              /^\d+$/.test(sCode) ? sCode.replace(/^0+/, '') : '',
+              /^\d+$/.test(agCode) ? agCode.padStart(3, '0') : '',
+              /^\d+$/.test(agCode) ? agCode.replace(/^0+/, '') : '',
+            ]
+      ).filter(Boolean)
 
       let affectedMap: Record<string, boolean> | null = null
       for (const k of candidateKeys) {
@@ -865,7 +980,7 @@ export async function getClientsByAgency(agencyId?: string, sellerCode?: string)
           const cVend = String(c.vendeur || c.agence || '').replace(/^dafouane\./i, '').trim()
           const cCode = cVend.includes(':') ? cVend.split(':')[0].trim() : cVend
           if (agCode && (cCode === agCode || cVend === agCode || cVend.startsWith(agCode + ':') || cVend.startsWith(agCode + ' '))) return true
-          if (sCode && (cCode === sCode || cVend === sCode || cVend.startsWith(sCode + ':') || cVend.startsWith(sCode + ' '))) return true
+          if (!hasDistinctSelectedAgency && sCode && (cCode === sCode || cVend === sCode || cVend.startsWith(sCode + ':') || cVend.startsWith(sCode + ' '))) return true
           return false
         })
       } else {
@@ -1854,23 +1969,44 @@ const SEED_SELLERS: Record<
 
 export async function authenticateSeller(
   sellerCode: string,
-  password: string
+  password: string,
+  selectedAgency?: { id: string; code: string; name: string } | null
 ): Promise<{
   seller: { id: string; full_name: string; seller_code: string; agency_id: string }
   agency: { id: string; code: string; name: string }
 } | null> {
   const result = await authenticateSellerInternal(sellerCode, password)
-  if (result) {
-    await setSellerSessionCookie({
-      seller: {
-        id: result.seller.id,
-        full_name: result.seller.full_name,
-        seller_code: result.seller.seller_code,
-        agency_id: result.seller.agency_id,
-      },
-      agency: result.agency,
-    })
+  if (!result) return null
+
+  if (selectedAgency?.code) {
+    const cleanUser = result.seller.seller_code || sellerCode
+    const isAdmin = cleanUser.trim().toLowerCase() === 'admin'
+    const authList = await getAuthorizedAgenciesForUser(cleanUser)
+    const wantedCode = selectedAgency.code.trim().toLowerCase()
+    const matchedAuth = authList.find((a) => a.code.toLowerCase() === wantedCode)
+
+    if (!isAdmin && authList.length > 0 && !matchedAuth) {
+      return null
+    }
+
+    const resolvedAgency = matchedAuth || {
+      id: selectedAgency.id || selectedAgency.code,
+      code: selectedAgency.code.trim(),
+      name: selectedAgency.name.trim() || selectedAgency.code.trim(),
+    }
+    result.agency = resolvedAgency
+    result.seller.agency_id = resolvedAgency.id
   }
+
+  await setSellerSessionCookie({
+    seller: {
+      id: result.seller.id,
+      full_name: result.seller.full_name,
+      seller_code: result.seller.seller_code,
+      agency_id: result.seller.agency_id,
+    },
+    agency: result.agency,
+  })
   return result
 }
 

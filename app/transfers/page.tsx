@@ -102,7 +102,7 @@ export default function TransfersPage() {
   }
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         subtitle={`${filteredTransfers.length} ${isAr ? "عملية تحويل" : "opérations"}`}
         actions={

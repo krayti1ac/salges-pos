@@ -160,7 +160,7 @@ export default function DeliveryPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-100">
+    <div className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         title={selectedOrder ? selectedOrder.client_name : undefined}
         subtitle={selectedOrder ? formatDate(selectedOrder.created_at) : undefined}

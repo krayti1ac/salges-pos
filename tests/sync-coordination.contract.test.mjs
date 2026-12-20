@@ -24,7 +24,7 @@ test('sales sync endpoint mirrors synced POS invoices to shared-pos-sales.json s
   const src = await readRepoFile('app/api/sales/sync/route.ts')
   assert.match(src, /requireSellerSessionApi\(\)/)
   assert.match(src, /getSharedFilePath\('shared-pos-sales\.json'\)/)
-  assert.match(src, /writeJsonAtomically\(salesPath,\s*nextTickets\)/)
+  assert.match(src, /(?:write|update)JsonAtomically(?:<[\s\S]*?>)?\(salesPath/)
 })
 
 test('shared-emballages JSON round-trips atomically', async () => {

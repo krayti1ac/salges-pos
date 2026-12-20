@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireSellerSessionApi } from '@/lib/auth/require-seller-session'
-import { getCandidateFilePaths, readJsonSafely, writeJsonAtomically } from '@/lib/shared-paths'
+import { getCandidateFilePaths, getSharedFilePath, readJsonSafely, updateJsonAtomically, writeJsonAtomically } from '@/lib/shared-paths'
 import { posSyncOperationToSupabase } from '@/lib/supabase/pos-sync'
 import { createClient } from '@/lib/supabase/server'
 
@@ -97,30 +97,31 @@ export async function POST(req: Request) {
     const { requestItem, requests } = body
     const paths = getLoadingRequestsPaths()
 
+    const primaryPath = getSharedFilePath('shared-loading-requests.json')
     let list: any[] = []
     if (Array.isArray(requests)) {
       list = requests
+      await writeJsonAtomically(primaryPath, list)
     } else if (requestItem) {
-      list = await readJsonSafely<any[]>(paths, [])
-      const existingIdx = list.findIndex(
-        (r) =>
-          r.id === requestItem.id ||
-          (r.sellerCode === requestItem.sellerCode &&
-            r.targetDate === requestItem.targetDate &&
-            r.status === 'EN_ATTENTE_MAGASINIER')
-      )
-      if (existingIdx >= 0) {
-        list[existingIdx] = requestItem
-      } else {
-        list.unshift(requestItem)
-      }
-      list = list.slice(0, 150)
+      list = await updateJsonAtomically<any[]>(primaryPath, [], (current) => {
+        const next = Array.isArray(current) ? [...current] : []
+        const existingIdx = next.findIndex(
+          (r) =>
+            r.id === requestItem.id ||
+            (r.sellerCode === requestItem.sellerCode &&
+              r.targetDate === requestItem.targetDate &&
+              r.status === 'EN_ATTENTE_MAGASINIER' &&
+              requestItem.status === 'EN_ATTENTE_MAGASINIER')
+        )
+        if (existingIdx >= 0) {
+          next[existingIdx] = requestItem
+        } else {
+          next.unshift(requestItem)
+        }
+        return next.slice(0, 150)
+      })
     } else {
       return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
-    }
-
-    for (const p of paths) {
-      await writeJsonAtomically(p, list)
     }
 
     if (requestItem) {

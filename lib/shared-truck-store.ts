@@ -103,7 +103,7 @@ export const DEFAULT_TRUCK_CATALOG: Array<DefaultTruckCatalogItem> = [
   { code: '1011', ref: 'C1102', altRefs: ['C110', 'C1104'], designation: 'LAIT DEMI-ECREME 200ML', pu: 2.25, packaging_qty: 24, category: 'LAIT', stock: 144 },
   { code: '1022', ref: 'C1180', altRefs: ['C118', 'C1182'], designation: 'CENTRALE JIBI *24', pu: 3.55, packaging_qty: 24, category: 'LAIT', stock: 239 },
   { code: '1030', ref: 'C1005', altRefs: ['C100', 'C1003'], designation: 'LAIT DE CROISSANCE 500ML', pu: 8.3572, packaging_qty: 24, category: 'UHT', stock: 0 },
-  { code: '1040', ref: 'C1187', altRefs: ['C1192'], designation: 'SALIM 1L ENTIER', pu: 10.1, packaging_qty: 6, category: 'UHT', stock: 120 },
+  { code: '1040', ref: 'C1187', altRefs: [], designation: 'SALIM 1L ENTIER', pu: 10.1, packaging_qty: 6, category: 'UHT', stock: 120 },
   { code: '1041', ref: 'C1192', altRefs: ['C1190'], designation: 'LAIT UHT ENTIER SALIM 1L SQUAR', pu: 10.1, packaging_qty: 6, category: 'UHT', stock: 0 },
   { code: '1050', ref: 'C1189', altRefs: ['C1181'], designation: 'SALIM 1/2L ENTIER', pu: 5.5, packaging_qty: 12, category: 'UHT', stock: 96 },
   { code: '1070', ref: 'C1267', altRefs: ['C1260'], designation: 'DANONE MAX 250G', pu: 3.47, packaging_qty: 24, category: 'YAOURT', stock: 83 },
@@ -158,12 +158,13 @@ export function resolvePosArticleMeta(codeOrId: string, designationHint?: string
   const yocomMatch = yocomList.find(
     (p) => p.code.toUpperCase() === upper || p.ref.toUpperCase() === upper
   )
-  const found = DEFAULT_TRUCK_CATALOG.find(
-    (p) =>
-      p.code.toUpperCase() === upper ||
-      p.ref.toUpperCase() === upper ||
-      (p.altRefs && p.altRefs.some((ar) => ar.toUpperCase() === upper))
-  )
+  const found =
+    DEFAULT_TRUCK_CATALOG.find(
+      (p) => p.code.toUpperCase() === upper || p.ref.toUpperCase() === upper
+    ) ||
+    DEFAULT_TRUCK_CATALOG.find(
+      (p) => p.altRefs && p.altRefs.some((ar) => ar.toUpperCase() === upper)
+    )
   if (found) {
     return yocomMatch
       ? {

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { toast } from "sonner";
@@ -197,7 +197,7 @@ export default function SectorsPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8]">
+      <div className="flex min-h-screen items-center justify-center bg-[#f3f6fa] dark:bg-[#0b1120]">
         <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[#0059b3]" />
       </div>
     );
@@ -246,7 +246,7 @@ export default function SectorsPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-[#e6ecf2] to-[#d5dfe8] dark:from-[#090d16] dark:to-[#0f172a]">
+    <div className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         title={isAr ? "السكتور وأيام الزيارة" : "Secteurs & Jours de visite"}
         subtitle={
@@ -254,7 +254,7 @@ export default function SectorsPage() {
         }
         code="SEC"
         backHref="/"
-        maxWidthClass="max-w-md"
+        maxWidthClass="max-w-lg"
         actions={
           <>
             <ViewModeToggle viewMode={viewMode} onToggle={() => toggleViewMode()} isAr={isAr} />
@@ -273,7 +273,7 @@ export default function SectorsPage() {
       />
       <main
         dir={isAr ? "rtl" : "ltr"}
-        className="flex-1 overflow-auto px-3 py-2 max-w-md mx-auto w-full space-y-2 pb-6"
+        className="flex-1 overflow-auto px-3 py-2 max-w-lg mx-auto w-full space-y-2 pb-6"
       >
         {loading ? (
           <p className="py-10 text-center text-sm text-zinc-500">

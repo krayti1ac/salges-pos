@@ -247,16 +247,21 @@ export async function upsertUserCredentialRecord(
   if (input.authorizedAgencies && typeof input.authorizedAgencies === 'object') {
     const agPath = getSharedFilePath(USER_AGENCIES_FILE)
     const variants = getUserLookupVariants(cleanUsername)
-    await updateJsonAtomically<Record<string, Record<string, boolean>>>(
+    await updateJsonAtomically<Record<string, unknown>>(
       agPath,
       {},
       (current) => {
-        const nextMap: Record<string, Record<string, boolean>> = {
-          ...(current && typeof current === 'object' ? current : {}),
-        }
+        const nextMap: Record<string, unknown> =
+          current && typeof current === 'object' ? { ...current } : {}
+        const nextMeta: Record<string, string> =
+          current?._meta_ts && typeof current._meta_ts === 'object' && !Array.isArray(current._meta_ts)
+            ? { ...(current._meta_ts as Record<string, string>) }
+            : {}
         for (const v of variants) {
           nextMap[v] = input.authorizedAgencies!
+          nextMeta[v] = now
         }
+        nextMap._meta_ts = nextMeta
         return nextMap
       }
     )

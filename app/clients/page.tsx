@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
   MapPin,
-  Image as ImageIcon,
   Landmark,
   CheckCircle2,
   AlertTriangle,
@@ -16,6 +15,7 @@ import {
   ShoppingCart,
   FileCheck,
   ChevronRight,
+  ChevronDown,
   Navigation,
   Compass,
   Loader2,
@@ -26,6 +26,7 @@ import {
   Snowflake,
   Lock,
   Unlock,
+  ScanBarcode,
 } from "lucide-react";
 import {
   recordFrigoBreakdownFromPda,
@@ -1024,7 +1025,7 @@ function ClientsContent() {
   return (
     <div
       dir={isAr ? "rtl" : "ltr"}
-      className="min-h-screen bg-[#c8d0d8] text-zinc-900 font-sans flex flex-col justify-between"
+      className="min-h-screen bg-[#f3f6fa] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 font-sans flex flex-col justify-between"
     >
       <div className="flex-1 flex flex-col">
         <PdaHeader
@@ -1055,17 +1056,17 @@ function ClientsContent() {
                 title={isAr ? "تمت زيارته منذ أكثر من 3 أيام" : "Visité il y a plus de 3 jours"}
                 className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
                   activeFilter === "OVERDUE_WEEK"
-                    ? "bg-white text-red-600 font-bold shadow-xs"
-                    : "text-white/80 hover:bg-white/10"
+                    ? "bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-400 font-extrabold shadow-xs"
+                    : "text-white/85 hover:bg-white/10"
                 }`}
               >
                 <span className="flex items-center gap-1">
                   <span>{isAr ? "متأخر" : "Retard"}</span>
                   {counters.overdueWeek > 0 && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
                   )}
                 </span>
-                <span className="text-[10px] font-bold">({counters.overdueWeek})</span>
+                <span className="text-[10px] font-mono font-bold">({counters.overdueWeek})</span>
               </button>
 
               <button
@@ -1074,17 +1075,17 @@ function ClientsContent() {
                 title={isAr ? "زبناء مبرمج زيارتهم اليوم ولم تتم الزيارة بعد" : "Programmés aujourd'hui non encore visités"}
                 className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 relative cursor-pointer ${
                   activeFilter === "TODAY"
-                    ? "bg-white text-amber-700 font-bold shadow-xs"
-                    : "text-white/80 hover:bg-white/10"
+                    ? "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 font-extrabold shadow-xs"
+                    : "text-white/85 hover:bg-white/10"
                 }`}
               >
                 <span className="flex items-center gap-1">
                   <span>{isAr ? "اليوم" : "Aujourd'hui"}</span>
                   {counters.today > 0 && (
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   )}
                 </span>
-                <span className="text-[10px] font-bold">({counters.today})</span>
+                <span className="text-[10px] font-mono font-bold">({counters.today})</span>
               </button>
 
               <button
@@ -1097,12 +1098,12 @@ function ClientsContent() {
                 }
                 className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
                   activeFilter === "WEEK_UNSCHEDULED"
-                    ? "bg-white text-[#0059b3] font-bold shadow-xs"
-                    : "text-white/80 hover:bg-white/10"
+                    ? "bg-white dark:bg-slate-900 text-[#0052ab] dark:text-sky-400 font-extrabold shadow-xs"
+                    : "text-white/85 hover:bg-white/10"
                 }`}
               >
                 <span className="truncate max-w-full">{isAr ? "خلال الأسبوع" : "Cette sem."}</span>
-                <span className="text-[10px] font-bold">({counters.weekUnscheduled})</span>
+                <span className="text-[10px] font-mono font-bold">({counters.weekUnscheduled})</span>
               </button>
 
               <button
@@ -1110,12 +1111,12 @@ function ClientsContent() {
                 onClick={() => setActiveFilter("VISITED")}
                 className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
                   activeFilter === "VISITED"
-                    ? "bg-white text-emerald-700 font-bold shadow-xs"
-                    : "text-white/80 hover:bg-white/10"
+                    ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-extrabold shadow-xs"
+                    : "text-white/85 hover:bg-white/10"
                 }`}
               >
                 <span className="truncate max-w-full">{isAr ? "تمت زيارتهم" : "Visités"}</span>
-                <span className="text-[10px] font-bold">({counters.visited})</span>
+                <span className="text-[10px] font-mono font-bold">({counters.visited})</span>
               </button>
 
               <button
@@ -1128,22 +1129,74 @@ function ClientsContent() {
                 }
                 className={`py-2 px-1 text-center transition flex flex-col items-center gap-0.5 cursor-pointer ${
                   activeFilter === "CLOSED"
-                    ? "bg-white text-rose-700 font-bold shadow-xs"
-                    : "text-white/80 hover:bg-white/10"
+                    ? "bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-400 font-extrabold shadow-xs"
+                    : "text-white/85 hover:bg-white/10"
                 }`}
               >
                 <span>{isAr ? "مغلق" : "Fermés"}</span>
-                <span className="text-[10px] font-bold">({counters.closed})</span>
+                <span className="text-[10px] font-mono font-bold">({counters.closed})</span>
               </button>
             </div>
           }
         />
 
         {/* Client Cards List */}
-        <div className="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-6 space-y-2.5">
-            {/* Closed Shops Info Banner */}
+        <div className="flex-1 overflow-y-auto px-3 pt-2.5 pb-6 space-y-2.5 max-w-lg mx-auto w-full">
+          {/* Ergonomic Search + QR + GPS Nearest Bar */}
+          <div className="flex items-center gap-2">
+            <div className="flex-1 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 shadow-2xs flex items-center gap-2 focus-within:border-sky-500">
+              <Search className="h-4 w-4 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={isAr ? "بحث بالاسم، الكود، الهاتف أو السكتور..." : "Rechercher client, code, secteur..."}
+                className="w-full bg-transparent text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowQrScanner(true)}
+              className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0052ab] dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 shadow-2xs flex items-center justify-center gap-1 text-xs font-bold cursor-pointer active:scale-95 transition shrink-0"
+              title={isAr ? "مسح باركود / QR الزبون" : "Scanner QR Client"}
+            >
+              <ScanBarcode className="h-4 w-4" />
+              <span>QR</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSortByGps}
+              disabled={locatingGps}
+              className={`h-10 px-3 rounded-xl border shadow-2xs flex items-center justify-center gap-1 text-xs font-bold cursor-pointer active:scale-95 transition shrink-0 ${
+                sortByDistance
+                  ? "bg-sky-600 border-sky-600 text-white"
+                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
+              title={isAr ? "ترتيب حسب الأقرب GPS" : "Trier par proximité GPS"}
+            >
+              {locatingGps ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <MapPin className="h-3.5 w-3.5" />
+              )}
+              <span>{isAr ? "الأقرب" : "GPS"}</span>
+            </button>
+          </div>
+
+          {/* Closed Shops Info Banner */}
           {!loading && activeFilter === "CLOSED" && (
-            <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 flex items-center justify-between gap-2 shadow-2xs">
+            <div className="rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between gap-2 shadow-2xs">
               <div className="flex items-center gap-2 font-bold">
                 <Lock className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>
@@ -1152,7 +1205,7 @@ function ClientsContent() {
                     : "Magasins fermés ou non-ventes signalées via l'icône œil rouge"}
                 </span>
               </div>
-              <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-rose-200">
+              <span className="font-mono font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-rose-200 dark:border-rose-800">
                 {filteredList.length}
               </span>
             </div>
@@ -1160,18 +1213,18 @@ function ClientsContent() {
 
           {/* Tournée Progress, Coverage & Hit Rate KPI Banner */}
           {!loading && activeFilter !== "CLOSED" && filteredList.length > 0 && (
-            <div className="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 via-blue-50/70 to-indigo-50/60 p-2.5 shadow-2xs space-y-2">
+            <div className="rounded-2xl border border-sky-200/80 dark:border-sky-900/60 bg-white dark:bg-slate-900 p-3 shadow-2xs space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 text-sky-600 shrink-0" />
-                    <span className="text-xs font-bold text-slate-900">
+                    <Compass className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                       {isAr
                         ? `مسار الجولة اليومية (${counters.visited}/${counters.totalScheduledToday} منجز)`
                         : `Tournée du jour (${counters.visited}/${counters.totalScheduledToday} visités)`}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-600 mt-0.5 truncate">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                     {isAr
                       ? `${filteredList.filter((i) => i.client.latitude && i.client.longitude).length} زبون بـ GPS • بيع: ${counters.salesVisits} | بدون بيع: ${counters.noSaleVisits}`
                       : `${filteredList.filter((i) => i.client.latitude && i.client.longitude).length} GPS • Ventes: ${counters.salesVisits} | Non-Vente: ${counters.noSaleVisits}`}
@@ -1180,7 +1233,7 @@ function ClientsContent() {
                 <button
                   type="button"
                   onClick={openMultiStopTourneeRoute}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] shadow-xs flex items-center gap-1 cursor-pointer transition"
+                  className="shrink-0 px-3 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer transition"
                 >
                   <Navigation className="w-3.5 h-3.5" />
                   <span>{isAr ? "خريطة المسار" : "Itinéraire"}</span>
@@ -1188,37 +1241,37 @@ function ClientsContent() {
               </div>
 
               {/* Phase 11: Taux de Couverture & Hit Rate KPI Mini-Cards */}
-              <div className="grid grid-cols-2 gap-2 pt-1 border-t border-sky-200/70">
-                <div className="rounded-lg bg-white/80 border border-sky-200/80 px-2.5 py-1.5 flex items-center justify-between">
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60 px-2.5 py-2 flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-semibold text-slate-500">
+                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                       {isAr ? "نسبة التغطية" : "Taux de Couverture"}
                     </p>
-                    <p className="text-xs font-extrabold text-sky-800 font-mono">
+                    <p className="text-xs font-extrabold text-sky-800 dark:text-sky-300 font-mono">
                       {counters.coveragePct}%{" "}
-                      <span className="text-[10px] font-normal text-slate-500">
+                      <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                         ({counters.visited}/{counters.totalScheduledToday})
                       </span>
                     </p>
                   </div>
-                  <div className="w-8 h-8 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-[10px] font-extrabold">
+                  <div className="w-8 h-8 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 flex items-center justify-center text-[10px] font-extrabold">
                     {counters.coveragePct}%
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-white/80 border border-emerald-200/80 px-2.5 py-1.5 flex items-center justify-between">
+                <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 px-2.5 py-2 flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-semibold text-slate-500">
+                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                       {isAr ? "نسبة النجاح" : "Hit Rate (Succès)"}
                     </p>
-                    <p className="text-xs font-extrabold text-emerald-700 font-mono">
+                    <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 font-mono">
                       {counters.hitRatePct}%{" "}
-                      <span className="text-[10px] font-normal text-slate-500">
+                      <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                         ({counters.salesVisits}/{counters.visited || 0})
                       </span>
                     </p>
                   </div>
-                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-extrabold">
+                  <div className="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-[10px] font-extrabold">
                     {counters.hitRatePct}%
                   </div>
                 </div>
@@ -1464,28 +1517,50 @@ function ClientsContent() {
                         {/* Clients within this frame */}
                         <div className="space-y-1.5">
                             {items.map(({ client, eval: ev }) => {
-                              let stripBgClass = "bg-slate-700 text-white";
-                              let cardBorderClass = "border-zinc-200/90 bg-white";
+                              let accentClass = "border-s-slate-400";
+                              let cardBorderClass = "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900";
+                              let statusPill = {
+                                className: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+                                label: isAr ? "مجدول" : "Actif",
+                              };
 
                               const clientIsClosed = isClosedClient(client);
                               if (clientIsClosed) {
-                                stripBgClass = "bg-rose-800 text-white";
-                                cardBorderClass = "border-rose-300 bg-rose-50/40";
+                                accentClass = "border-s-rose-600";
+                                cardBorderClass = "border-rose-200 dark:border-rose-900 bg-rose-50/40 dark:bg-rose-950/20";
+                                statusPill = {
+                                  className: "bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800",
+                                  label: isAr ? "مغلق" : "Fermé",
+                                };
                               } else if (ev.isVisitedToday) {
-                                stripBgClass = "bg-emerald-600 text-white";
-                                cardBorderClass = "border-emerald-500 bg-emerald-50/30 ring-1 ring-emerald-500/20";
+                                accentClass = "border-s-emerald-600";
+                                cardBorderClass = "border-emerald-200 dark:border-emerald-900 bg-emerald-50/30 dark:bg-emerald-950/15";
+                                statusPill = {
+                                  className: "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+                                  label: isAr ? "تمت الزيارة ✓" : "Visité ✓",
+                                };
                               } else if (ev.isOverdue) {
-                                stripBgClass = "bg-red-600 text-white";
-                                cardBorderClass = "border-red-400 bg-red-50/40 ring-1 ring-red-400/30";
+                                accentClass = "border-s-red-500";
+                                cardBorderClass = "border-red-200 dark:border-red-900 bg-red-50/30 dark:bg-red-950/15";
+                                statusPill = {
+                                  className: "bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800",
+                                  label: isAr ? "متأخر" : "Retard",
+                                };
                               } else if (ev.isScheduledToday) {
-                                stripBgClass = "bg-amber-500 text-slate-950 font-bold";
-                                cardBorderClass = "border-amber-400 bg-amber-50/20";
+                                accentClass = "border-s-amber-500";
+                                cardBorderClass = "border-amber-200 dark:border-amber-900 bg-amber-50/25 dark:bg-amber-950/15";
+                                statusPill = {
+                                  className: "bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800",
+                                  label: isAr ? "اليوم" : "Aujourd'hui",
+                                };
                               }
 
                               const distance =
                                 userLocation && client.latitude != null && client.longitude != null
                                   ? calculateDistanceKm(userLocation.lat, userLocation.lng, client.latitude, client.longitude)
                                   : null;
+
+                              const isActionsOpen = revealedActionsClientId === client.id;
 
                               return (
                                 <div
@@ -1495,7 +1570,7 @@ function ClientsContent() {
                                       longPressTriggeredRef.current = false;
                                       return;
                                     }
-                                    if (revealedActionsClientId === client.id) {
+                                    if (isActionsOpen) {
                                       setRevealedActionsClientId(null);
                                       return;
                                     }
@@ -1521,58 +1596,82 @@ function ClientsContent() {
                                       longPressTimerRef.current = null;
                                     }
                                   }}
-                                  className={`rounded-xl border p-2.5 shadow-2xs flex flex-col gap-2 cursor-pointer active:scale-[0.99] transition ${cardBorderClass}`}
+                                  className={`rounded-2xl border border-s-4 ${accentClass} p-3 shadow-2xs flex flex-col gap-2 cursor-pointer active:scale-[0.99] transition ${cardBorderClass}`}
                                 >
-                              <div className="flex items-center gap-3">
-                                {/* Left Gray Image Placeholder Square */}
-                                <div className="h-16 w-16 shrink-0 rounded-lg bg-[#dfe3e8] flex items-center justify-center text-zinc-800 relative">
-                                  <ImageIcon className="h-6 w-6 stroke-[2]" />
+                              <div className="flex items-start gap-3">
+                                {/* Store Avatar Square */}
+                                <div className="h-12 w-12 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 relative">
+                                  <Store className="h-5 w-5" />
                                   {ev.isVisitedToday && (
-                                    <div className="absolute -top-1 -right-1 bg-emerald-600 text-white rounded-full p-0.5 shadow-xs">
-                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <div className="absolute -top-1 -end-1 bg-emerald-600 text-white rounded-full p-0.5 shadow-xs">
+                                      <CheckCircle2 className="w-3 h-3" />
                                     </div>
                                   )}
                                   {ev.isOverdue && (
-                                    <div className="absolute -top-1 -right-1 bg-red-600 text-white rounded-full p-0.5 shadow-xs animate-bounce">
-                                      <AlertTriangle className="w-3.5 h-3.5" />
+                                    <div className="absolute -top-1 -end-1 bg-red-600 text-white rounded-full p-0.5 shadow-xs">
+                                      <AlertTriangle className="w-3 h-3" />
                                     </div>
                                   )}
                                 </div>
 
-                                {/* Right Client Info */}
-                                <div className="min-w-0 flex-1 space-y-1">
-                                  {/* Name Header Strip with Dynamic Color */}
-                                  <div className={`px-2 py-0.5 rounded-xs flex items-center justify-between gap-1.5 ${stripBgClass}`}>
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                      <p className="truncate text-[15px] font-semibold leading-tight">
+                                {/* Client Info */}
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                  {/* Calm High-Contrast Name + Code + Actions Toggle */}
+                                  <div className="flex items-center justify-between gap-1.5">
+                                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                      <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100 leading-tight">
                                         {client.name}
                                       </p>
+                                      <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-md shrink-0">
+                                        #{client.code}
+                                      </span>
                                     </div>
-                                    <span className="text-[10px] font-mono shrink-0 opacity-90">
-                                      #{client.code}
-                                    </span>
+
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusPill.className}`}>
+                                        {statusPill.label}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setRevealedActionsClientId((prev) =>
+                                            prev === client.id ? null : client.id
+                                          );
+                                        }}
+                                        className="h-7 w-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition"
+                                        title={isAr ? "إجراءات الزبون" : "Actions client"}
+                                        aria-label={isAr ? "إجراءات الزبون" : "Actions client"}
+                                      >
+                                        <ChevronDown
+                                          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                                            isActionsOpen ? "rotate-180" : ""
+                                          }`}
+                                        />
+                                      </button>
+                                    </div>
                                   </div>
 
                                   {/* Tags below customer name */}
                                   <div className="flex items-center gap-1 flex-wrap min-w-0">
                                     {client.fridge_number && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-50 text-sky-800 border border-sky-200 shrink-0" dir="ltr">
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 shrink-0" dir="ltr">
                                         🧊 {client.fridge_number}
                                       </span>
                                     )}
                                     {(frigoBreakdownCodes.has(String(client.code)) ||
                                       (client.notes && (client.notes.includes("ثلاجة") || client.notes.toLowerCase().includes("frigo")))) && (
                                       <span
-                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-100 text-cyan-900 border border-cyan-300 shrink-0 shadow-2xs"
+                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-cyan-50 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 shrink-0"
                                         title={isAr ? "ثلاجة دانون معطلة في هذا المحل" : "Panne frigo Danone signalée"}
                                       >
-                                        <Snowflake className="w-2.5 h-2.5 text-cyan-600 animate-pulse" />
+                                        <Snowflake className="w-2.5 h-2.5 text-cyan-600 dark:text-cyan-400" />
                                         <span>{isAr ? "ثلاجة عاطلة" : "Frigo HS"}</span>
                                       </span>
                                     )}
                                     {client.weekly_visit_rate != null && client.weekly_visit_rate > 0 && (
                                       <span
-                                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700"
+                                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300"
                                         title={
                                           isAr
                                             ? "معدل الزيارات الحقيقية أسبوعياً (من الفواتير والزيارات)"
@@ -1585,14 +1684,14 @@ function ClientsContent() {
                                     )}
                                   </div>
 
-                                  <div className="flex items-center justify-between gap-2 flex-wrap px-0.5">
+                                  <div className="flex items-center justify-between gap-2 flex-wrap">
                                     {clientIsClosed ? (
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 border border-rose-300 px-2 py-0.5 text-[10px] font-extrabold text-rose-800">
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-950/70 border border-rose-300 dark:border-rose-800 px-2 py-0.5 text-[10px] font-extrabold text-rose-800 dark:text-rose-300">
                                         <Lock className="w-2.5 h-2.5 shrink-0" />
                                         <span>{formatClosedSince(client, isAr, todayDate)}</span>
                                       </span>
                                     ) : client.last_visit_at ? (
-                                      <p className="text-[11px] text-zinc-500">
+                                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                                         {isAr ? "زرت منذ" : "Visité il y a"}{" "}
                                         {Math.max(0, Math.floor((Date.now() - new Date(client.last_visit_at).getTime()) / 86400000))}{" "}
                                         {isAr ? "يوم" : "jours"}
@@ -1612,7 +1711,7 @@ function ClientsContent() {
                                           type="button"
                                           onClick={(e) => handleCalibrateClientGps(e, client)}
                                           disabled={calibratingClientId === client.id}
-                                          className="inline-flex items-center gap-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 shadow-2xs cursor-pointer transition"
+                                          className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/70 hover:bg-amber-200 border border-amber-300 dark:border-amber-700 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 dark:text-amber-300 shadow-2xs cursor-pointer transition"
                                           title={
                                             isAr
                                               ? "تنبيه: هذا الزبون بدون موقع GPS — اضغط لتثبيت موقعه الآن"
@@ -1634,7 +1733,7 @@ function ClientsContent() {
                                   {clientIsClosed ? (
                                     <p
                                       dir="auto"
-                                      className="inline-flex items-center gap-1 rounded-md bg-rose-100 border border-rose-200 px-2 py-0.5 text-[11px] font-bold text-rose-800 max-w-full truncate"
+                                      className="inline-flex items-center gap-1 rounded-md bg-rose-100 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 px-2 py-0.5 text-[11px] font-bold text-rose-800 dark:text-rose-300 max-w-full truncate"
                                     >
                                       <span>👁️</span>
                                       <span className="truncate">

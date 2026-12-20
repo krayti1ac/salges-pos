@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, useMemo } from "react";
 import {
@@ -148,7 +148,7 @@ export default function InventoryMorningPage() {
   }
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-amber-50">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         title={isAr ? "الستوك الصباحي" : "Stock Matin"}
         subtitle={
@@ -202,22 +202,22 @@ export default function InventoryMorningPage() {
 
       <main className="flex-1 overflow-auto pb-32">
         <div className="mx-auto max-w-lg p-3 space-y-3">
-          <div className="flex items-center gap-2 bg-white rounded-xl border border-amber-200 px-3 py-2 shadow-2xs">
-            <Search className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="flex items-center gap-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 shadow-2xs">
+            <Search className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isAr ? "بحث برمز أو اسم المنتج..." : "Rechercher code ou désignation..."}
-              className="w-full text-xs bg-transparent outline-none text-zinc-800"
+              className="w-full text-xs bg-transparent outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
             />
           </div>
 
           {chargementValidated && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 shadow-xs">
+            <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 p-3 shadow-2xs">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-600" />
-                <span className="text-xs font-bold text-amber-800">
+                <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span className="text-xs font-bold text-amber-800 dark:text-amber-200">
                   {isAr ? "تم اعتماد شحن الصباح لهذا اليوم" : "Chargement matin validé aujourd'hui"}
                 </span>
               </div>

@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useEffect, useState, useMemo, useCallback } from "react"
 import { Printer, RefreshCw, DollarSign, AlertCircle, CheckCircle2, PackageCheck, Coins, Boxes, Trophy, Target } from "lucide-react"
@@ -397,7 +397,7 @@ export default function SummaryPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-100" dir={isAr ? "rtl" : "ltr"}>
+    <div className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]" dir={isAr ? "rtl" : "ltr"}>
       <PdaHeader
         actions={
           <button
@@ -450,17 +450,17 @@ export default function SummaryPage() {
                 const remainingForTarget = Math.max(0, dailyTargetDH - summary.directSalesTotal)
 
                 return (
-                  <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/60 p-4 shadow-sm space-y-3">
+                  <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/25 p-4 shadow-xs space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="p-1.5 rounded-lg bg-amber-500 text-white shadow-xs">
                           <Trophy className="h-4 w-4" />
                         </div>
                         <div>
-                          <h2 className="text-sm font-bold text-zinc-900">
+                          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                             {isAr ? "مؤشر الهدف اليومي والعمولة" : "Objectif du Jour & Prime Live"}
                           </h2>
-                          <p className="text-[11px] text-zinc-500">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             {isAr
                               ? `الهدف اليومي: ${formatAmount(dailyTargetDH)} DH (${summary.totalArticles} وحدة مباعة)`
                               : `Objectif CA: ${formatAmount(dailyTargetDH)} DH (${summary.totalArticles} art.)`}
@@ -470,17 +470,17 @@ export default function SummaryPage() {
                       <span
                         className={`text-xs font-mono font-black px-2.5 py-0.5 rounded-full ${
                           targetPct >= 100
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300"
                             : targetPct >= 70
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-blue-100 text-blue-800"
+                            ? "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"
+                            : "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300"
                         }`}
                       >
                         {targetPct}%
                       </span>
                     </div>
 
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 border border-zinc-200/60">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
                       <div
                         className={`h-full transition-all duration-300 ${
                           targetPct >= 100
@@ -494,28 +494,28 @@ export default function SummaryPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-0.5">
-                      <div className="rounded-xl bg-white border border-amber-100 p-2.5 shadow-2xs">
-                        <span className="text-[10px] font-bold text-zinc-400 uppercase block">
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-amber-800/50 p-2.5 shadow-2xs">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">
                           {isAr ? "العمولة التقديرية اليوم" : "Prime Estimée du Jour"}
                         </span>
-                        <span className="text-base font-mono font-black text-emerald-700">
+                        <span className="text-base font-mono font-black text-emerald-700 dark:text-emerald-400">
                           +{formatAmount(estimatedPrimeDH)} DH
                         </span>
-                        <span className="text-[10px] text-zinc-500 block">
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
                           {isAr
                             ? `نسبة ${(rate * 100).toFixed(1)}% ${bonusObjectif > 0 ? "+ مكافأة 50 DH" : ""}`
                             : `Taux ${(rate * 100).toFixed(1)}% ${bonusObjectif > 0 ? "+ Bonus 50 DH" : ""}`}
                         </span>
                       </div>
 
-                      <div className="rounded-xl bg-white border border-amber-100 p-2.5 shadow-2xs">
-                        <span className="text-[10px] font-bold text-zinc-400 uppercase block">
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-amber-800/50 p-2.5 shadow-2xs">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">
                           {isAr ? "المتبقي لتحقيق 100%" : "Reste pour Objectif 100%"}
                         </span>
-                        <span className="text-base font-mono font-black text-amber-700">
+                        <span className="text-base font-mono font-black text-amber-700 dark:text-amber-400">
                           {remainingForTarget > 0 ? `${formatAmount(remainingForTarget)} DH` : isAr ? "مكتمل! 🎉" : "Atteint ! 🎉"}
                         </span>
-                        <span className="text-[10px] text-zinc-500 block flex items-center gap-1">
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block flex items-center gap-1">
                           <Target className="h-3 w-3 text-amber-500 inline" />
                           <span>
                             {isAr ? "مكافأة +50 DH عند 100%" : "Bonus +50 DH à 100%"}
@@ -528,8 +528,8 @@ export default function SummaryPage() {
               })()}
 
               {/* Encaissements Breakdown */}
-              <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   {isAr ? "تفصيل المقابيض والتحصيلات" : "Détail des Encaissements"}
                 </h2>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -567,16 +567,16 @@ export default function SummaryPage() {
               </div>
 
               {/* Net Cash to Deliver Card */}
-              <div className="rounded-2xl border-2 border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50/60 p-4 shadow-sm">
+              <div className="rounded-2xl border-2 border-blue-500/70 dark:border-blue-600/60 bg-blue-50/70 dark:bg-blue-950/30 p-4 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-xs font-bold text-blue-900 uppercase tracking-wider">
+                    <h2 className="text-xs font-bold text-blue-900 dark:text-blue-200 uppercase tracking-wider">
                       {isAr ? "صافي السيولة المطلوب توريدها للمستودع" : "Net Trésorerie à Verser au Dépôt"}
                     </h2>
-                    <p className="mt-2 text-3xl font-extrabold font-mono text-blue-700 tracking-tight">
+                    <p className="mt-2 text-3xl font-extrabold font-mono text-blue-700 dark:text-blue-300 tracking-tight">
                       {formatAmount(summary.netCashToDeliver)}
                     </p>
-                    <p className="mt-1 text-xs text-blue-600 font-medium">
+                    <p className="mt-1 text-xs text-blue-700 dark:text-blue-300/80 font-medium">
                       {summary.netCashToDeliver >= 0
                         ? (isAr ? "المبلغ المستحق تسليمه لأمين الخزينة" : "Montant exigible à la trésorerie centrale")
                         : (isAr ? "يوجد عجز يستوجب التبرير" : "Décaissement à justifier")}
@@ -587,11 +587,11 @@ export default function SummaryPage() {
               </div>
 
               {/* Cash Reconciliation (جرد الصندوق الفعلي ومطابقة الفارق) */}
-              <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm space-y-3">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <DollarSign className="h-4 w-4 text-emerald-600" />
-                    <h2 className="text-sm font-bold text-zinc-900">
+                    <DollarSign className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {isAr ? "جرد الخزينة ومطابقة الفارق" : "Comptage Trésorerie & Écart"}
                     </h2>
                   </div>
@@ -600,7 +600,7 @@ export default function SummaryPage() {
                     size="sm"
                     variant="outline"
                     onClick={() => setShowBilletageModal(true)}
-                    className="h-8 gap-1.5 text-xs font-semibold border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                    className="h-8 gap-1.5 text-xs font-semibold border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                   >
                     <Coins className="h-3.5 w-3.5" />
                     <span>{isAr ? "فئات النقدية" : "Billetage Trésorerie"}</span>
@@ -608,7 +608,7 @@ export default function SummaryPage() {
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
-                    <label className="text-xs text-zinc-500 block mb-1">
+                    <label className="text-xs text-slate-500 dark:text-slate-400 block mb-1">
                       {isAr ? "المبلغ الفعلي في جيبك:" : "Espèces réelles comptées:"}
                     </label>
                     <Input
@@ -626,17 +626,17 @@ export default function SummaryPage() {
                   <div
                     className={`rounded-xl p-3 border flex items-center justify-between ${
                       Math.abs(discrepancy) < 0.01
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
                         : discrepancy > 0
-                        ? "bg-amber-50 border-amber-200 text-amber-800"
-                        : "bg-rose-50 border-rose-200 text-rose-800"
+                        ? "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300"
+                        : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300"
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       {Math.abs(discrepancy) < 0.01 ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                        <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                       ) : (
-                        <AlertCircle className="h-5 w-5 text-rose-600" />
+                        <AlertCircle className="h-5 w-5 text-rose-600 dark:text-rose-400" />
                       )}
                       <div>
                         <p className="text-xs font-bold">
@@ -659,59 +659,59 @@ export default function SummaryPage() {
               </div>
 
               {/* Emballages & Casiers Danone Summary Card */}
-              <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50/70 to-indigo-50/50 p-4 shadow-sm space-y-3">
+              <div className="rounded-2xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/20 p-4 shadow-2xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 rounded-lg bg-blue-600 text-white shadow-sm">
                       <Boxes className="h-4 w-4" />
                     </div>
                     <div>
-                      <h2 className="text-sm font-bold text-zinc-900">
+                      <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {isAr ? "حركة الصناديق الفارغة" : "Mouvement Casiers & Emballages"}
                       </h2>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {isAr ? "تتبع الصناديق البلاستيكية المسلّمة والمسترجعة" : "Suivi des emballages consignés du jour"}
                       </p>
                     </div>
                   </div>
                   <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${
                     summary.netCasiersMvt > 0
-                      ? "bg-amber-100 text-amber-800"
+                      ? "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"
                       : summary.netCasiersMvt < 0
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-blue-100 text-blue-800"
+                      ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300"
+                      : "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300"
                   }`}>
                     {summary.netCasiersMvt > 0 ? `+${summary.netCasiersMvt}` : summary.netCasiersMvt} {isAr ? "الصندوق" : "Casiers"}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
-                  <div className="p-2.5 rounded-xl bg-white border border-blue-100 shadow-2xs">
-                    <span className="text-[10px] uppercase font-bold text-zinc-400 block tracking-wider">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-800 shadow-2xs">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
                       {isAr ? "مخرجة" : "Livrés"}
                     </span>
-                    <span className="text-base font-black text-blue-700">
+                    <span className="text-base font-black text-blue-700 dark:text-blue-400">
                       {summary.totalBoxesDelivered}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-emerald-100 shadow-2xs">
-                    <span className="text-[10px] uppercase font-bold text-zinc-400 block tracking-wider">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-slate-800 shadow-2xs">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
                       {isAr ? "مسترجعة" : "Rendus"}
                     </span>
-                    <span className="text-base font-black text-emerald-700">
+                    <span className="text-base font-black text-emerald-700 dark:text-emerald-400">
                       {summary.totalBoxesReturned}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-purple-100 shadow-2xs">
-                    <span className="text-[10px] uppercase font-bold text-zinc-400 block tracking-wider">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-2xs">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
                       {isAr ? "الصافي" : "Solde Net"}
                     </span>
                     <span className={`text-base font-black ${
                       summary.netCasiersMvt > 0
-                        ? "text-amber-600"
+                        ? "text-amber-600 dark:text-amber-400"
                         : summary.netCasiersMvt < 0
-                        ? "text-emerald-600"
-                        : "text-zinc-700"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-slate-700 dark:text-slate-200"
                     }`}>
                       {summary.netCasiersMvt > 0 ? `+${summary.netCasiersMvt}` : summary.netCasiersMvt}
                     </span>
@@ -719,7 +719,7 @@ export default function SummaryPage() {
                 </div>
 
                 {summary.netCasiersMvt > 0 && (
-                  <p className="text-[11px] text-amber-700 bg-amber-50/80 border border-amber-200/60 rounded-lg p-2 leading-relaxed">
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/60 rounded-lg p-2 leading-relaxed">
                     ⚠️ {isAr
                       ? `لديك فارق إيجابي (+${summary.netCasiersMvt}) صناديق في ذمة الزبائن اليوم لم يتم إرجاعها بعد.`
                       : `Écart de +${summary.netCasiersMvt} Casiers restés chez les clients non restitués.`}
@@ -728,21 +728,21 @@ export default function SummaryPage() {
               </div>
 
               {/* Phase 11, 12 & 13: Synthèse Tournée, Stock Déchargement & Kilométrage Camion */}
-              <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   {isAr
                     ? "مؤشرات الجولة وجرد التفريغ وعداد الشاحنة"
                     : "KPIs Tournée, Déchargement & Camion"}
                 </h2>
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl bg-emerald-50/60 border border-emerald-200 p-2.5">
-                    <p className="text-[10px] font-bold text-emerald-800">
+                  <div className="rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 p-2.5">
+                    <p className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                       {isAr ? "نسبة النجاح" : "Hit Rate"}
                     </p>
-                    <p className="text-sm font-extrabold font-mono text-emerald-700 mt-0.5">
+                    <p className="text-sm font-extrabold font-mono text-emerald-700 dark:text-emerald-400 mt-0.5">
                       {summary.hitRatePct}%
                     </p>
-                    <p className="text-[10px] text-zinc-500">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
                       {summary.saleCount} {isAr ? "بيع" : "Ventes"} / {summary.noSaleVisitsCount}{" "}
                       {isAr ? "بدون بيع" : "Non-V."}
                     </p>
@@ -751,22 +751,22 @@ export default function SummaryPage() {
                   <div
                     className={`rounded-xl border p-2.5 ${
                       !summary.dechargementValidated
-                        ? "bg-zinc-50 border-zinc-200"
+                        ? "bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700"
                         : summary.ecartStockDH === 0
-                        ? "bg-emerald-50/60 border-emerald-200"
-                        : "bg-red-50/60 border-red-200"
+                        ? "bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
+                        : "bg-red-50/60 dark:bg-red-950/30 border-red-200 dark:border-red-800"
                     }`}
                   >
-                    <p className="text-[10px] font-bold text-zinc-700">
+                    <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300">
                       {isAr ? "فارق جرد الشاحنة" : "Écart Stock"}
                     </p>
                     <p
                       className={`text-sm font-extrabold font-mono mt-0.5 ${
                         summary.ecartStockDH < 0
-                          ? "text-red-600"
+                          ? "text-red-600 dark:text-red-400"
                           : summary.ecartStockDH > 0
-                          ? "text-amber-600"
-                          : "text-emerald-700"
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-emerald-700 dark:text-emerald-400"
                       }`}
                     >
                       {summary.dechargementValidated
@@ -775,7 +775,7 @@ export default function SummaryPage() {
                         ? "لم يجرد بعد"
                         : "Non validé"}
                     </p>
-                    <p className="text-[10px] text-zinc-500">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
                       {summary.dechargementValidated
                         ? isAr
                           ? "معتمد ✓"
@@ -786,14 +786,14 @@ export default function SummaryPage() {
                     </p>
                   </div>
 
-                  <div className="rounded-xl bg-sky-50/60 border border-sky-200 p-2.5">
-                    <p className="text-[10px] font-bold text-sky-900">
+                  <div className="rounded-xl bg-sky-50/60 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 p-2.5">
+                    <p className="text-[10px] font-bold text-sky-900 dark:text-sky-300">
                       {isAr ? "المسافة والوقود" : "Kilométrage"}
                     </p>
-                    <p className="text-sm font-extrabold font-mono text-sky-800 mt-0.5">
+                    <p className="text-sm font-extrabold font-mono text-sky-800 dark:text-sky-400 mt-0.5">
                       {summary.distanceKm > 0 ? `${summary.distanceKm} Km` : "— Km"}
                     </p>
-                    <p className="text-[10px] text-zinc-500 font-mono">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                       {summary.consumptionPer100Km > 0
                         ? `${summary.consumptionPer100Km} L/100km`
                         : isAr
@@ -806,28 +806,28 @@ export default function SummaryPage() {
 
               {/* Items Sold Breakdown */}
               {summary.itemsSummary.length > 0 && (
-                <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm space-y-3">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <PackageCheck className="h-4 w-4 text-blue-600" />
-                      <h2 className="text-sm font-bold text-zinc-900">
+                      <PackageCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {isAr ? "المواد المباعة اليوم" : "Articles Vendus"}
                       </h2>
                     </div>
-                    <span className="text-xs font-mono font-bold text-zinc-500">
+                    <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
                       {summary.itemsSummary.length} {isAr ? "منتج" : "réf"}
                     </span>
                   </div>
-                  <div className="divide-y divide-zinc-100 max-h-56 overflow-y-auto">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto">
                     {summary.itemsSummary.map((item) => (
                       <div key={item.code} className="py-2 flex items-center justify-between text-xs">
                         <div>
-                          <p className="font-semibold text-zinc-800">{item.designation}</p>
-                          <p className="text-zinc-400 font-mono text-[11px]">{item.code}</p>
+                          <p className="font-semibold text-slate-800 dark:text-slate-200">{item.designation}</p>
+                          <p className="text-slate-400 font-mono text-[11px]">{item.code}</p>
                         </div>
-                        <div className="text-right">
-                          <p className="font-bold text-blue-600 font-mono">x{item.quantity}</p>
-                          <p className="text-zinc-500 font-mono">{formatAmount(item.total)}</p>
+                        <div className="text-end">
+                          <p className="font-bold text-blue-600 dark:text-blue-400 font-mono">x{item.quantity}</p>
+                          <p className="text-slate-500 dark:text-slate-400 font-mono">{formatAmount(item.total)}</p>
                         </div>
                       </div>
                     ))}
@@ -840,7 +840,7 @@ export default function SummaryPage() {
                 <Button
                   type="button"
                   onClick={handlePrintClosure}
-                  className="w-full h-12 rounded-xl bg-[#1e3a8a] text-sm font-bold text-white shadow-md hover:bg-[#1e3a8a]/90 flex items-center justify-center gap-2"
+                  className="w-full h-12 rounded-xl bg-[#0052ab] text-sm font-bold text-white shadow-sm hover:bg-[#003d82] flex items-center justify-center gap-2"
                 >
                   <Printer className="h-5 w-5" />
                   <span>{isAr ? "طباعة وصل الإغلاق" : "Imprimer Bon de Clôture (Ticket Z)"}</span>

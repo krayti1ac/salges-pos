@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -129,12 +129,12 @@ export default function EditClientPage({
 
   if (loading || !client) {
     return (
-      <div className="flex min-h-screen flex-col bg-[#eef1f4]" dir={isAr ? "rtl" : "ltr"}>
-        <PdaHeader maxWidthClass="max-w-md" />
-        <main className="flex-1 p-4">
-          <div className="max-w-md mx-auto">
-            <div className="rounded-lg bg-white p-6 shadow-sm border border-zinc-200 text-center">
-              <p className="text-zinc-500">{isAr ? "جاري التحميل..." : "Chargement..."}</p>
+      <div className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]" dir={isAr ? "rtl" : "ltr"}>
+        <PdaHeader maxWidthClass="max-w-lg" />
+        <main className="flex-1 p-3.5">
+          <div className="max-w-lg mx-auto">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xs border border-slate-200 dark:border-slate-800 text-center">
+              <p className="text-slate-500 dark:text-slate-400">{isAr ? "جاري التحميل..." : "Chargement..."}</p>
             </div>
           </div>
         </main>
@@ -143,36 +143,41 @@ export default function EditClientPage({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#eef1f4]" dir={isAr ? "rtl" : "ltr"}>
+    <div className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]" dir={isAr ? "rtl" : "ltr"}>
       <PdaHeader
         subtitle={`${client.name} (#${client.code})`}
-        maxWidthClass="max-w-md"
+        maxWidthClass="max-w-lg"
       />
-      <main className="flex-1 p-4">
-        <div className="max-w-md mx-auto">
+      <main className="flex-1 p-3.5 pb-8">
+        <div className="max-w-lg mx-auto">
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="rounded-lg bg-white p-5 shadow-sm border border-zinc-200 space-y-3">
+          <div className="rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-2xs border border-slate-200 dark:border-slate-800 space-y-3.5">
             {/* Row 1: QR Code + Scan */}
-            <div className="flex items-stretch gap-2">
-              <input
-                type="text"
-                value={form.qr_code}
-                onChange={(e) => handleChange("qr_code", e.target.value)}
-                placeholder={isAr ? "رمز QR للزبون" : "QR Code"}
-                className="flex-1 rounded-lg border border-zinc-600 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-600 outline-none focus:border-[#0059b3] transition"
-              />
-              <button
-                type="button"
-                onClick={() => setScanningField("qr_code")}
-                className="rounded-lg bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold px-4 py-3 shadow-2xs cursor-pointer transition"
-              >
-                {isAr ? "مسح QR" : "SCAN"}
-              </button>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isAr ? "رمز QR للزبون" : "QR Code"}
+              </label>
+              <div className="flex items-stretch gap-2">
+                <input
+                  type="text"
+                  value={form.qr_code}
+                  onChange={(e) => handleChange("qr_code", e.target.value)}
+                  placeholder={isAr ? "رمز QR للزبون" : "QR Code"}
+                  className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setScanningField("qr_code")}
+                  className="rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-xs px-4 py-2.5 shadow-2xs cursor-pointer transition"
+                >
+                  {isAr ? "مسح QR" : "SCAN"}
+                </button>
+              </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 {isAr ? "اسم الزبون / المتجر" : "Nom du client"}
               </label>
               <input
@@ -180,13 +185,13 @@ export default function EditClientPage({
                 value={form.name}
                 onChange={(e) => handleChange("name", e.target.value)}
                 placeholder={isAr ? "اسم الزبون" : "Nom"}
-                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
               />
             </div>
 
-            <div className="flex items-stretch gap-2">
+            <div className="flex items-end gap-2">
               <div className="flex-1">
-                <label className="block text-xs font-medium text-zinc-500 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                   {isAr ? "رقم الهاتف" : "Téléphone"}
                 </label>
                 <input
@@ -194,7 +199,7 @@ export default function EditClientPage({
                   value={form.phone}
                   onChange={(e) => handleChange("phone", e.target.value)}
                   placeholder={isAr ? "رقم الهاتف" : "Téléphone"}
-                  className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
                 />
               </div>
               <button
@@ -212,43 +217,44 @@ export default function EditClientPage({
                     );
                   }
                 }}
-                className="shrink-0 rounded-lg bg-[#38a1f3] hover:bg-[#1e88e5] text-white p-3.5 shadow-2xs cursor-pointer transition"
+                className="shrink-0 h-[42px] px-3.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white shadow-2xs cursor-pointer transition flex items-center gap-1.5 text-xs font-bold"
                 title={isAr ? "تحديد الإحداثيات الجغرافية GPS" : "GPS"}
               >
-                <MapPin className="h-5 w-5" />
+                <MapPin className="h-4 w-4" />
+                <span>GPS</span>
               </button>
             </div>
 
             {/* Latitude/Longitude fields - desktop only */}
-            <div className="hidden lg:block grid grid-cols-2 gap-2">
+            <div className="hidden lg:grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-zinc-500 mb-1">
-                  {isAr ? "خط العرض (緯ة)" : "Latitude"}
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAr ? "خط العرض" : "Latitude"}
                 </label>
                 <input
                   type="text"
                   value={form.latitude}
                   onChange={(e) => handleChange("latitude", e.target.value)}
-                  placeholder={isAr ? "예緯度" : "Latitude"}
-                  className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                  placeholder="Latitude"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-500 mb-1">
-                  {isAr ? "خط الطول (طول)" : "Longitude"}
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAr ? "خط الطول" : "Longitude"}
                 </label>
                 <input
                   type="text"
                   value={form.longitude}
                   onChange={(e) => handleChange("longitude", e.target.value)}
-                  placeholder={isAr ? "예طول" : "Longitude"}
-                  className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                  placeholder="Longitude"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 {isAr ? "العنوان الحقيقي" : "Adresse réelle"}
               </label>
               <input
@@ -256,47 +262,49 @@ export default function EditClientPage({
                 value={form.address}
                 onChange={(e) => handleChange("address", e.target.value)}
                 placeholder={isAr ? "العنوان الحقيقي للمحل" : "Adresse réelle du magasin"}
-                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
-                {isAr ? "ICE (التعريف الضريبي)" : "ICE fiscal"}
-              </label>
-              <input
-                type="text"
-                value={form.ice}
-                onChange={(e) => handleChange("ice", e.target.value)}
-                placeholder={isAr ? "ICE" : "ICE"}
-                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
-                {isAr ? "رقم الثلاجة" : "N° Frigo"}
-              </label>
-              <div className="flex items-stretch gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAr ? "ICE (التعريف الضريبي)" : "ICE fiscal"}
+                </label>
                 <input
                   type="text"
-                  value={form.fridge_number}
-                  onChange={(e) => handleChange("fridge_number", e.target.value)}
-                  placeholder="UGUR6850"
-                  className="flex-1 rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 uppercase text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                  value={form.ice}
+                  onChange={(e) => handleChange("ice", e.target.value)}
+                  placeholder="ICE"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
                 />
-                <button
-                  type="button"
-                  onClick={() => setScanningField("fridge_number")}
-                  className="w-11 shrink-0 rounded-lg bg-[#0059b3] hover:bg-[#004a99] text-white font-semibold text-[12px] px-2 py-3 shadow-2xs cursor-pointer transition flex items-center justify-center"
-                >
-                  {isAr ? "مسح" : "Scan"}
-                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAr ? "رقم الثلاجة" : "N° Frigo"}
+                </label>
+                <div className="flex items-stretch gap-1.5">
+                  <input
+                    type="text"
+                    value={form.fridge_number}
+                    onChange={(e) => handleChange("fridge_number", e.target.value)}
+                    placeholder="UGUR6850"
+                    className="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2.5 uppercase text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setScanningField("fridge_number")}
+                    className="shrink-0 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-xs px-2.5 shadow-2xs cursor-pointer transition flex items-center justify-center"
+                  >
+                    {isAr ? "مسح" : "Scan"}
+                  </button>
+                </div>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 {isAr ? "ملاحظات" : "Notes"}
               </label>
               <textarea
@@ -304,16 +312,16 @@ export default function EditClientPage({
                 onChange={(e) => handleChange("notes", e.target.value)}
                 placeholder={isAr ? "ملاحظات إضافية..." : "Notes complémentaires..."}
                 rows={3}
-                className="w-full rounded-lg border border-zinc-300 bg-transparent px-3.5 py-3 text-zinc-800 placeholder:text-zinc-500 outline-none focus:border-[#0059b3] transition"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
               />
             </div>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-1">
             <button
               type="submit"
               disabled={saving}
-              className="w-full rounded-lg bg-[#0059b3] hover:bg-[#004a99] text-white py-3.5 font-semibold text-[15px] shadow-sm transition disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full rounded-xl bg-[#0052ab] hover:bg-[#003d82] text-white py-3.5 font-bold text-sm shadow-sm transition disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
             >
               {saving ? (
                 <Save className="w-4 h-4 animate-spin" />

@@ -388,7 +388,7 @@ export default function DebtCollectionPage() {
   }
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100 dark:bg-[#090d16]">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       {selectedClient ? (
         /* ==================== SCREEN B: CLIENT PAYMENT COLLECTION ==================== */
         <>
@@ -686,14 +686,14 @@ export default function DebtCollectionPage() {
               </div>
 
               {/* Old Credit (> 0) Only Banner */}
-              <div className="rounded-2xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <History className="w-4 h-4 text-rose-700 shrink-0" />
+                  <History className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-rose-950 truncate">
+                    <p className="text-xs font-extrabold text-rose-950 dark:text-rose-200 truncate">
                       {isAr ? "الفواتير القديمة فقط (رصيد > 0)" : "Anciennes factures uniquement (solde > 0)"}
                     </p>
-                    <p className="text-[10px] text-rose-800/90 leading-snug">
+                    <p className="text-[10px] text-rose-800/90 dark:text-rose-300/80 leading-snug">
                       {isAr
                         ? "فواتير الكريدي الخاصة باليوم تُسوّى من شاشة مبيعات الكريدي"
                         : "Les factures crédit du jour se règlent dans Ventes à Crédit"}
@@ -702,7 +702,7 @@ export default function DebtCollectionPage() {
                 </div>
                 <Link
                   href="/sales/credit"
-                  className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-white border border-rose-200 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 hover:bg-purple-50 transition"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-slate-800 transition"
                 >
                   <CreditCard className="w-3.5 h-3.5" />
                   <span>{isAr ? "كريدي اليوم" : "Crédit Jour"}</span>

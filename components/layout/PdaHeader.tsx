@@ -40,10 +40,10 @@ import {
 } from "@/components/ui/dialog";
 
 export const POS_HEADER_ICON_BTN_CLASS =
-  "flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white transition active:scale-95 disabled:opacity-50 cursor-pointer";
+  "flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white transition active:scale-95 disabled:opacity-50 cursor-pointer";
 
 export const POS_HEADER_PILL_BTN_CLASS =
-  "inline-flex h-8 items-center gap-1 rounded-xl bg-white text-[#004a99] hover:bg-sky-50 px-2.5 text-xs font-extrabold shadow-2xs transition active:scale-95 disabled:opacity-50 cursor-pointer";
+  "inline-flex h-9 items-center gap-1 rounded-xl bg-white text-[#004a99] hover:bg-sky-50 px-3 text-xs font-extrabold shadow-2xs transition active:scale-95 disabled:opacity-50 cursor-pointer";
 
 export interface PdaHeaderProps {
   title?: string;
@@ -288,13 +288,13 @@ export default function PdaHeader({
         data-pos-unified-header="home"
         className="sticky top-0 z-50 shrink-0 print:hidden bg-gradient-to-r from-[#003d82] via-[#0052ab] to-[#0066cc] dark:from-[#0b1528] dark:via-[#0f2240] dark:to-[#132d54] text-white border-b border-sky-400/30 dark:border-sky-800/40 px-3 py-2 shadow-md select-none"
       >
-        <div className="max-w-md mx-auto w-full flex items-center justify-between gap-2">
+        <div className="max-w-lg mx-auto w-full flex items-center justify-between gap-2">
           {/* Left: Seller Badge with dropdown menu */}
           <div ref={sellerMenuRef} className="flex items-center gap-1.5 relative">
             <button
               type="button"
               onClick={() => setShowSellerMenu(!showSellerMenu)}
-              className="flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1 text-xs font-extrabold text-white transition cursor-pointer"
+              className="flex h-9 items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 text-xs font-extrabold text-white transition cursor-pointer"
               title={seller.full_name}
             >
               <span
@@ -307,15 +307,15 @@ export default function PdaHeader({
             </button>
 
             {showSellerMenu && (
-              <div className="absolute left-0 top-full z-50 mt-2 w-56 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl py-1.5 animate-in fade-in zoom-in-95 duration-150">
-                <div className="border-b border-slate-100 px-3.5 py-2.5 bg-slate-50/70">
-                  <p className="text-xs font-extrabold text-slate-900 truncate">
+              <div className="absolute left-0 top-full z-50 mt-2 w-60 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl py-1.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="border-b border-slate-100 dark:border-slate-800 px-3.5 py-2.5 bg-slate-50/80 dark:bg-slate-800/60">
+                  <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
                     {seller.full_name}
                   </p>
-                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                     {agency?.name || "SALGES Danone"} (#{shortSellerCode})
                   </p>
-                  <p className="text-[10px] font-mono text-sky-700 mt-0.5">
+                  <p className="text-[10px] font-mono text-sky-700 dark:text-sky-400 mt-0.5">
                     v{APP_VERSION} • Build #{APP_BUILD_NUMBER}
                   </p>
                 </div>
@@ -335,7 +335,7 @@ export default function PdaHeader({
                     }
                     window.location.reload();
                   }}
-                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-orange-600 transition hover:bg-orange-50 border-b border-slate-100 cursor-pointer"
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-orange-600 dark:text-orange-400 transition hover:bg-orange-50 dark:hover:bg-orange-950/30 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                 >
                   <RefreshCw className="h-4 w-4" />
                   {isAr ? "مسح الكاش وتحديث النسخة" : "Vider le cache et mettre à jour"}
@@ -346,17 +346,17 @@ export default function PdaHeader({
                     setShowSellerMenu(false);
                     router.push("/settings");
                   }}
-                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                 >
-                  <Settings className="h-4 w-4 text-sky-600" />
+                  <Settings className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                   {isAr ? "الإعدادات (Configuration)" : "Configuration"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setLanguage(isAr ? "fr" : "ar")}
-                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                 >
-                  <span className="h-4 w-4 text-sky-600 font-extrabold">
+                  <span className="h-4 w-4 text-sky-600 dark:text-sky-400 font-extrabold">
                     {isAr ? "FR" : "AR"}
                   </span>
                   {isAr ? "تبديل اللغة" : "Changer la langue"}
@@ -364,12 +364,12 @@ export default function PdaHeader({
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                 >
                   {isDark ? (
                     <Sun className="h-4 w-4 text-amber-500" />
                   ) : (
-                    <Moon className="h-4 w-4 text-sky-600" />
+                    <Moon className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                   )}
                   {isAr
                     ? isDark
@@ -386,7 +386,7 @@ export default function PdaHeader({
                     setShowSellerMenu(false);
                   }}
                   disabled={syncing || !syncStatus.isOnline || !syncStatus.supabaseConnected}
-                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 disabled:opacity-50 cursor-pointer"
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 disabled:opacity-50 cursor-pointer"
                 >
                   {syncing ? (
                     <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
@@ -404,7 +404,7 @@ export default function PdaHeader({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-50 cursor-pointer"
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" />
                   {t("logout")}
@@ -418,16 +418,16 @@ export default function PdaHeader({
             type="button"
             onClick={() => void handleSync()}
             disabled={syncing || !isOnline || !syncStatus.supabaseConnected}
-            className={`flex h-8 w-8 items-center justify-center rounded-xl transition active:scale-95 disabled:opacity-50 cursor-pointer ${
+            className={`flex h-9 w-9 items-center justify-center rounded-xl transition active:scale-95 disabled:opacity-50 cursor-pointer ${
               syncing
-                ? "bg-sky-500/80 animate-pulse"
+                ? "bg-sky-500/85 animate-pulse"
                 : !isOnline
-                ? "bg-amber-500/80"
+                ? "bg-amber-500/85"
                 : !syncStatus.supabaseConnected
-                ? "bg-red-500/80"
+                ? "bg-red-500/85"
                 : syncStatus.pendingCount > 0
-                ? "bg-amber-500/80"
-                : "bg-emerald-500/80"
+                ? "bg-amber-500/85"
+                : "bg-emerald-500/85"
             }`}
             title={
               syncing
@@ -464,7 +464,7 @@ export default function PdaHeader({
               type="button"
               onClick={handleNearbyClient}
               disabled={nearbyLoading}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500 hover:bg-sky-400 text-white shadow-xs transition active:scale-95 disabled:opacity-60 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500 hover:bg-sky-400 text-white shadow-xs transition active:scale-95 disabled:opacity-60 cursor-pointer"
               title={isAr ? "تحديد الزبون عبر GPS" : "Client via GPS"}
             >
               {nearbyLoading ? (
@@ -477,7 +477,7 @@ export default function PdaHeader({
             <button
               type="button"
               onClick={() => router.push("/sales/new?scanClient=1")}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition active:scale-95 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition active:scale-95 cursor-pointer"
               title={isAr ? "بيع مباشر BL" : "Vente Directe BL"}
             >
               <Scan className="h-4 w-4 stroke-[2.5]" />
@@ -486,7 +486,7 @@ export default function PdaHeader({
             <button
               type="button"
               onClick={() => router.push("/summary")}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500 hover:bg-rose-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500 hover:bg-rose-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
               title={isAr ? "إغلاق اليومية Ticket Z" : "Clôture Ticket Z"}
             >
               <BarChart2 className="h-4 w-4 stroke-[2.5]" />
@@ -495,7 +495,7 @@ export default function PdaHeader({
             <button
               type="button"
               onClick={() => router.push("/caisse")}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition active:scale-95 cursor-pointer"
               title={isAr ? "الخزينة المالية والتحصيل" : "Trésorerie & Recouvrement"}
             >
               <Landmark className="h-4 w-4 stroke-[2.2]" />
@@ -521,16 +521,16 @@ export default function PdaHeader({
                       "/sales/new?clientId=" + encodeURIComponent(r.client.id) + "&goCatalog=1"
                     );
                   }}
-                  className="w-full rounded-xl border border-zinc-200 bg-white p-3 flex items-center gap-3 text-right hover:bg-zinc-50 active:scale-[0.99] transition"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 flex items-center gap-3 text-start hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.99] transition cursor-pointer"
                 >
-                  <div className="h-9 w-9 shrink-0 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600 font-bold">
+                  <div className="h-9 w-9 shrink-0 rounded-lg bg-sky-50 dark:bg-sky-950/60 flex items-center justify-center text-sky-600 dark:text-sky-400 font-bold">
                     {idx + 1}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-zinc-900 truncate">{r.client.name}</p>
-                    <p className="text-xs text-zinc-500 truncate">{r.client.code}</p>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{r.client.name}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{r.client.code}</p>
                   </div>
-                  <div className="text-sm font-bold text-emerald-700 shrink-0">
+                  <div className="text-sm font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
                     {r.distance} {isAr ? "م" : "m"}
                   </div>
                 </button>
@@ -600,7 +600,7 @@ export default function PdaHeader({
                <button
                  type="button"
                  onClick={() => setShowSellerMenu(!showSellerMenu)}
-                 className="flex h-8 items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2 text-xs font-extrabold text-white transition cursor-pointer"
+                 className="flex h-9 items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 text-xs font-extrabold text-white transition cursor-pointer"
                  title={`${seller.full_name} — ${supabaseTooltip}`}
                >
                  {syncing ? (
@@ -624,15 +624,15 @@ export default function PdaHeader({
                </button>
 
               {showSellerMenu && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl py-1.5 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="border-b border-slate-100 px-3.5 py-2.5 bg-slate-50/70">
-                    <p className="text-xs font-extrabold text-slate-900 truncate">
+                <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl py-1.5 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="border-b border-slate-100 dark:border-slate-800 px-3.5 py-2.5 bg-slate-50/80 dark:bg-slate-800/60">
+                    <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
                       {seller.full_name}
                     </p>
-                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                       {agency?.name || "SALGES Danone"} (#{shortSellerCode})
                     </p>
-                    <p className="text-[10px] font-mono text-sky-700 mt-0.5">
+                    <p className="text-[10px] font-mono text-sky-700 dark:text-sky-400 mt-0.5">
                       v{APP_VERSION} • Build #{APP_BUILD_NUMBER}
                     </p>
                   </div>
@@ -652,7 +652,7 @@ export default function PdaHeader({
                       }
                       window.location.reload();
                     }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-orange-600 transition hover:bg-orange-50 border-b border-slate-100 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-orange-600 dark:text-orange-400 transition hover:bg-orange-50 dark:hover:bg-orange-950/30 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                   >
                     <RefreshCw className="h-4 w-4" />
                     {isAr ? "مسح الكاش وتحديث النسخة" : "Vider le cache et mettre à jour"}
@@ -664,9 +664,9 @@ export default function PdaHeader({
                       setShowSellerMenu(false);
                       router.push("/");
                     }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                   >
-                    <Home className="h-4 w-4 text-sky-600" />
+                    <Home className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                     {isAr ? "الرئيسية (Accueil)" : "Accueil"}
                   </button>
 
@@ -677,9 +677,9 @@ export default function PdaHeader({
                         setShowSellerMenu(false);
                         router.push("/sales/new");
                       }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                     >
-                      <Scan className="h-4 w-4 text-amber-600" />
+                      <Scan className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                       {isAr ? "بيع مباشر BL" : "Vente Directe BL"}
                     </button>
                   )}
@@ -691,9 +691,9 @@ export default function PdaHeader({
                         setShowSellerMenu(false);
                         router.push("/summary");
                       }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                     >
-                      <BarChart2 className="h-4 w-4 text-rose-600" />
+                      <BarChart2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                       {isAr ? "إغلاق اليومية Ticket Z" : "Clôture Ticket Z"}
                     </button>
                   )}
@@ -705,12 +705,42 @@ export default function PdaHeader({
                         setShowSellerMenu(false);
                         router.push("/settings");
                       }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 cursor-pointer"
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
                     >
-                      <Settings className="h-4 w-4 text-sky-600" />
+                      <Settings className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                       {isAr ? "الإعدادات (Configuration)" : "Configuration"}
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => setLanguage(isAr ? "fr" : "ar")}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
+                  >
+                    <span className="h-4 w-4 text-sky-600 dark:text-sky-400 font-extrabold">
+                      {isAr ? "FR" : "AR"}
+                    </span>
+                    {isAr ? "تبديل اللغة" : "Changer la langue"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 cursor-pointer"
+                  >
+                    {isDark ? (
+                      <Sun className="h-4 w-4 text-amber-500" />
+                    ) : (
+                      <Moon className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                    )}
+                    {isAr
+                      ? isDark
+                        ? "الوضع النهاري"
+                        : "الوضع الليلي"
+                      : isDark
+                      ? "Mode Jour"
+                      : "Mode Nuit"}
+                  </button>
 
                   <button
                     type="button"
@@ -719,7 +749,7 @@ export default function PdaHeader({
                       setShowSellerMenu(false);
                     }}
                     disabled={syncing || !isOnline}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-sky-50 border-b border-slate-100 disabled:opacity-50 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-sky-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 disabled:opacity-50 cursor-pointer"
                   >
                     {syncing ? (
                       <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
@@ -736,7 +766,7 @@ export default function PdaHeader({
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-50 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
                     {t("logout")}

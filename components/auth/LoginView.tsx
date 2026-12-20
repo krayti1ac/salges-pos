@@ -2,11 +2,12 @@
 
 const SELLER_STORAGE_KEY = "seller_session";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { X, Settings, Smartphone, User, Eye, EyeOff, Search, Check } from "lucide-react";
+import { X, Settings, Smartphone, User, Eye, EyeOff, Search, Check, ChevronDown, Sun, Moon } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
+import { useTheme } from "@/lib/context/ThemeContext";
 import { NoSavePasswordInput } from "@/components/common/NoSavePasswordInput";
 import { getAuthorizedAgenciesForUser, authenticateSeller } from "@/lib/actions/clients";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
@@ -21,10 +22,19 @@ interface AgencyOption {
 
 const DEFAULT_DEVICE_ID = "f90e37894f10b642ve";
 
+function formatAgencyLabel(agency: AgencyOption): string {
+  const code = (agency.code || "").trim();
+  const name = (agency.name || "").trim();
+  if (!name || name.toLowerCase() === code.toLowerCase()) return code;
+  if (name.toLowerCase().startsWith(code.toLowerCase() + ":")) return name;
+  return `${code}:${name}`;
+}
+
 export default function LoginView() {
   const router = useRouter();
   const { login, isAuthenticated } = useSeller();
-  const { language } = useLanguage();
+  const { language, setLanguage } = useLanguage();
+  const { isDark, toggleTheme } = useTheme();
   const isAr = language === "ar";
 
   const [agencies, setAgencies] = useState<AgencyOption[]>([]);
@@ -41,6 +51,7 @@ export default function LoginView() {
   const [deviceId, setDeviceId] = useState(DEFAULT_DEVICE_ID);
   const [infoModalMessage, setInfoModalMessage] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+  const agencyReqSeqRef = useRef(0);
 
   useEffect(() => {
     setMounted(true);
@@ -66,6 +77,7 @@ export default function LoginView() {
 
   // Fetch authorized agencies specifically for a given username (matches YOCOM business logic)
   const syncAgenciesForUser = async (val: string) => {
+    const reqId = ++agencyReqSeqRef.current;
     const clean = val.replace(/^dafouane\./i, "").trim();
     if (!clean) {
       setAgencies([]);
@@ -77,39 +89,56 @@ export default function LoginView() {
     setLoadingAgencies(true);
     try {
       const data = await getAuthorizedAgenciesForUser(clean);
-      const mapped: AgencyOption[] = data.map((a) => ({
-        id: a.id,
-        code: a.code,
-        name: a.name,
-        username: a.code,
-      })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+      if (reqId !== agencyReqSeqRef.current) return;
+
+      const byCode = new Map<string, AgencyOption>();
+      for (const a of data) {
+        const code = (a.code || "").trim();
+        if (!code) continue;
+        const key = code.toLowerCase();
+        if (!byCode.has(key)) {
+          byCode.set(key, {
+            id: a.id,
+            code,
+            name: (a.name || "").trim(),
+            username: code,
+          });
+        }
+      }
+      const mapped: AgencyOption[] = Array.from(byCode.values()).sort((a, b) =>
+        a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' })
+      );
 
       setAgencies(mapped);
 
       // Auto-select logic:
-      // If exactly 1 agency is authorized for this user, auto-select it immediately (like 315 -> 315: RACHID EL GOUMRI)
+      // 1 agency -> auto-select immediately
+      // >1 agencies -> keep previous only if still authorized, otherwise prompt explicit choice
       if (mapped.length === 1) {
         setSelectedAgency(mapped[0]);
       } else if (mapped.length > 1) {
-        // Keep selected if still valid, otherwise default to first authorized agency
         setSelectedAgency((prev) => {
-          if (prev && mapped.some((m) => m.code === prev.code)) return prev;
-          return mapped[0];
+          if (prev && mapped.some((m) => m.code.toLowerCase() === prev.code.toLowerCase())) return prev;
+          return null;
         });
       } else {
         setSelectedAgency(null);
       }
     } catch {
+      if (reqId !== agencyReqSeqRef.current) return;
       setAgencies([]);
       setSelectedAgency(null);
     } finally {
-      setLoadingAgencies(false);
+      if (reqId === agencyReqSeqRef.current) {
+        setLoadingAgencies(false);
+      }
     }
   };
 
   // Handle typing username
   const handleUsernameChange = (val: string) => {
     setUsername(val);
+    setSelectedAgency(null);
     setError("");
     void syncAgenciesForUser(val);
   };
@@ -139,12 +168,7 @@ export default function LoginView() {
 
   const handleAgencySelect = (agency: AgencyOption) => {
     setSelectedAgency(agency);
-    // If user already typed with 'dafouane.', preserve prefix; otherwise use clean code
-    setUsername((prev) =>
-      prev.toLowerCase().startsWith("dafouane.")
-        ? `dafouane.${agency.code}`
-        : prev || agency.code
-    );
+    setUsername((prev) => (prev.trim() ? prev : agency.code));
     setShowAgencyModal(false);
     setSearchAgency("");
     setError("");
@@ -157,25 +181,37 @@ export default function LoginView() {
   const handleConnexion = async () => {
     const sellerCode = username.replace(/^dafouane\./i, "").trim();
 
-    // Auto-resolve agency if user entered username directly
-    const targetAgency =
-      selectedAgency ||
-      agencies.find(
-        (a) => a.code.toLowerCase() === sellerCode.toLowerCase()
-      );
-
-    if (!sellerCode || !password) {
+    if (!sellerCode) {
       setError(
         isAr ? "يرجى ملء جميع الحقول المطلوبة" : "Veuillez remplir tous les champs"
       );
       return;
     }
 
+    // Only auto-resolve when the user has exactly one authorized agency
+    const targetAgency = selectedAgency || (agencies.length === 1 ? agencies[0] : null);
+
     if (!targetAgency) {
+      if (agencies.length > 1) {
+        setShowAgencyModal(true);
+        setError(
+          isAr
+            ? "لديك أكثر من وكالة مصرحة — يرجى اختيار الوكالة"
+            : "Plusieurs agences autorisées — veuillez choisir une agence"
+        );
+      } else {
+        setError(
+          isAr
+            ? "يرجى اختيار الوكالة المخصصة لهذا المستخدم"
+            : "Veuillez sélectionner l'agence assignée"
+        );
+      }
+      return;
+    }
+
+    if (!password) {
       setError(
-        isAr
-          ? "يرجى اختيار الوكالة المخصصة لهذا المستخدم"
-          : "Veuillez sélectionner l'agence assignée"
+        isAr ? "يرجى ملء جميع الحقول المطلوبة" : "Veuillez remplir tous les champs"
       );
       return;
     }
@@ -184,7 +220,11 @@ export default function LoginView() {
     setError("");
 
     try {
-      const result = await authenticateSeller(sellerCode, password);
+      const result = await authenticateSeller(sellerCode, password, {
+        id: targetAgency.id,
+        code: targetAgency.code,
+        name: targetAgency.name,
+      });
 
       if (!result) {
         setError(
@@ -205,11 +245,7 @@ export default function LoginView() {
             full_name: result.seller.full_name,
             seller_code: result.seller.seller_code,
           },
-          {
-            id: targetAgency.id || result.agency.id,
-            code: targetAgency.code || result.agency.code,
-            name: targetAgency.name || result.agency.name,
-          }
+          result.agency
         );
         window.location.assign("/");
       }, 450);
@@ -267,26 +303,47 @@ export default function LoginView() {
   });
 
   return (
-    <div dir="ltr" className="flex min-h-screen flex-col bg-[#f5f6f8]">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       {/* Top App Bar */}
-      <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-4 py-3 shadow-2xs border-b border-zinc-100">
-        <div className="flex items-center gap-3">
+      <header dir="ltr" className="sticky top-0 z-20 flex items-center justify-between bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-4 py-3 shadow-2xs border-b border-slate-200/80 dark:border-slate-800">
+        <div className="flex items-center gap-2.5">
           <span
-            className="text-lg font-bold text-zinc-900 font-mono"
+            className="text-base font-extrabold text-slate-900 dark:text-slate-100 font-mono"
             title={`Build #${APP_BUILD_NUMBER} • ${APP_VERSION_UPDATED_AT}`}
           >
             v{APP_VERSION}
-          </span>        </div>
+          </span>
+        </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          {/* Language Switcher */}
+          <button
+            type="button"
+            onClick={() => setLanguage(isAr ? "fr" : "ar")}
+            title={isAr ? "تبديل اللغة" : "Changer la langue"}
+            className="flex h-9 px-2.5 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 active:scale-95 transition cursor-pointer"
+          >
+            {isAr ? "FR" : "عربي"}
+          </button>
+
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isAr ? (isDark ? "الوضع النهاري" : "الوضع الليلي") : (isDark ? "Mode Jour" : "Mode Nuit")}
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 active:scale-95 transition cursor-pointer"
+          >
+            {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-sky-700" />}
+          </button>
+
           {/* Green Gear Settings Button -> Opens /settings */}
           <button
             type="button"
             onClick={() => router.push("/settings")}
             title={isAr ? "الإعدادات" : "Configuration"}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 border border-emerald-100 text-emerald-500 hover:bg-emerald-100 active:scale-95 transition cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-95 transition cursor-pointer"
           >
-            <Settings className="h-5 w-5" />
+            <Settings className="h-4 w-4" />
           </button>
 
           {/* Device / Update Icon Button */}
@@ -296,23 +353,23 @@ export default function LoginView() {
               void handleCheckUpdate();
             }}
             title={isAr ? "تحديث التطبيق" : "Mise à jour"}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 active:scale-95 transition cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer"
           >
-            <Smartphone className="h-6 w-6" />
+            <Smartphone className="h-5 w-5" />
           </button>
         </div>
       </header>
 
       {/* Main Centered Login Content */}
-      <main className="flex flex-1 flex-col items-center justify-between px-5 py-6 max-w-sm mx-auto w-full">
+      <main className="flex flex-1 flex-col items-center justify-between px-4 py-6 max-w-sm mx-auto w-full">
         {/* Top Icon + Form Card */}
         <div className="w-full flex flex-col items-center">
           {/* SALGES Gradient App Icon */}
-          <div className="my-4 flex h-28 w-28 items-center justify-center rounded-3xl bg-gradient-to-br from-[#0ea5e9] via-[#2563eb] to-[#7c3aed] text-white font-black text-xl tracking-tight shadow-md">
+          <div className="my-3 flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-[#0052ab] via-[#0284c7] to-[#2563eb] text-white font-black text-lg tracking-tight shadow-md">
             SALGES
           </div>
 
-          {/* White Form Card with Outlined Floating Labels */}
+          {/* Form Card with Clean Labeled Inputs */}
           <div
             onKeyDown={(e) => {
               if (e.key === "Enter" && !loading && !success) {
@@ -320,15 +377,15 @@ export default function LoginView() {
                 void handleConnexion();
               }
             }}
-            className="w-full rounded-2xl bg-white p-5 shadow-xs border border-zinc-100 space-y-4"
+            className="w-full rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-xs border border-slate-200/80 dark:border-slate-800 space-y-4"
           >
             {/* Utilisateur Input */}
-            <div className="relative">
-              <span className="absolute -top-2 left-3 bg-white px-1 text-[11px] font-medium text-zinc-600 z-10">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isAr ? "المستخدم" : "Utilisateur"}
-              </span>
-              <div className="flex items-center gap-2.5 rounded-xl border border-zinc-400 px-3.5 py-3 focus-within:border-[#007bff]">
-                <User className="h-4 w-4 text-zinc-500 shrink-0" />
+              </label>
+              <div dir="ltr" className="flex items-center gap-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 px-3.5 min-h-[46px] focus-within:border-sky-600 dark:focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20 transition">
+                <User className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" />
                 <input
                   type="text"
                   name="salges_pos_agent_ref"
@@ -343,28 +400,32 @@ export default function LoginView() {
                   value={username}
                   onChange={(e) => handleUsernameChange(e.target.value)}
                   placeholder="315"
-                  className="w-full bg-transparent text-sm font-semibold text-zinc-900 placeholder:text-zinc-400 outline-none"
+                  className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none"
                 />
               </div>
             </div>
 
             {/* Agence Selector */}
-            <div className="relative">
-              <span className="absolute -top-2 left-3 bg-white px-1 text-[11px] font-medium text-zinc-600 z-10">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isAr ? "الوكالة المخصصة" : "Agence"}
-              </span>
+              </label>
               <button
                 type="button"
                 onClick={handleOpenAgencySelector}
-                className="flex w-full items-center justify-between rounded-xl border border-zinc-400 px-3.5 py-3 text-sm transition hover:border-zinc-600 cursor-pointer text-left"
+                className="flex w-full items-center justify-between rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 px-3.5 min-h-[46px] text-sm transition hover:border-slate-400 dark:hover:border-slate-600 cursor-pointer text-start"
               >
                 <span
-                  className={`font-bold pl-2 truncate ${
-                    selectedAgency ? "text-zinc-900" : "text-zinc-400 font-normal"
+                  className={`truncate ${
+                    selectedAgency
+                      ? "font-bold text-slate-900 dark:text-slate-100"
+                      : !loadingAgencies && agencies.length > 1
+                      ? "font-bold text-sky-700 dark:text-sky-400"
+                      : "text-slate-400 dark:text-slate-500 font-normal"
                   }`}
                 >
                   {selectedAgency
-                    ? `${selectedAgency.code}:${selectedAgency.name}`
+                    ? formatAgencyLabel(selectedAgency)
                     : loadingAgencies
                     ? isAr
                       ? "جاري جلب الوكالات المصرحة..."
@@ -373,30 +434,44 @@ export default function LoginView() {
                     ? isAr
                       ? "أدخل المستخدم لعرض وكالاته المصرحة"
                       : "Saisir d'abord l'utilisateur"
+                    : agencies.length > 1
+                    ? isAr
+                      ? `اختر الوكالة (${agencies.length} وكالات مصرحة)`
+                      : `Choisir l'agence (${agencies.length} autorisées)`
                     : isAr
                     ? "اختر الوكالة المصرحة"
                     : "Sélectionner une agence"}
                 </span>
-                {selectedAgency && (
-                  <span
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      clearAgency();
-                    }}
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100"
-                  >
-                    <X className="h-4 w-4" />
-                  </span>
-                )}
+                <span className="flex items-center gap-1 shrink-0">
+                  {agencies.length > 1 && (
+                    <span className="rounded-full bg-sky-100 dark:bg-sky-950 px-2 py-0.5 text-[11px] font-extrabold text-sky-700 dark:text-sky-300">
+                      {agencies.length}
+                    </span>
+                  )}
+                  {selectedAgency && (
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        clearAgency();
+                      }}
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </span>
+                  )}
+                  {agencies.length > 1 && (
+                    <ChevronDown className="h-4 w-4 text-slate-500" />
+                  )}
+                </span>
               </button>
             </div>
 
             {/* Mot de passe Input */}
-            <div className="relative">
-              <span className="absolute -top-2 left-3 bg-white px-1 text-[11px] font-medium text-zinc-600 z-10">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isAr ? "كلمة المرور" : "Mot de passe"}
-              </span>
-              <div className="relative flex items-center rounded-xl border border-zinc-400 px-3.5 py-3 focus-within:border-[#007bff]">
+              </label>
+              <div dir="ltr" className="relative flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 px-3.5 min-h-[46px] focus-within:border-sky-600 dark:focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20 transition">
                 <NoSavePasswordInput
                   name="salges_pos_access_key"
                   revealed={showPassword}
@@ -406,13 +481,13 @@ export default function LoginView() {
                     setError("");
                   }}
                   placeholder="••••"
-                  className="w-full bg-transparent pl-2 pr-8 text-sm font-bold text-zinc-900 placeholder:text-zinc-400 outline-none"
+                  className="w-full bg-transparent pr-8 text-sm font-bold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? (isAr ? "إخفاء كلمة المرور" : "Masquer le mot de passe") : (isAr ? "إظهار كلمة المرور" : "Afficher le mot de passe")}
-                  className="absolute right-3 text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                  className="absolute right-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                 >
                   {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                 </button>
@@ -420,24 +495,24 @@ export default function LoginView() {
             </div>
 
             {error && (
-              <p className="text-center text-xs font-semibold text-red-600">
+              <p className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3 py-2 text-center text-xs font-semibold text-rose-700 dark:text-rose-300">
                 {error}
               </p>
             )}
 
             {success && (
-              <p className="text-center text-xs font-semibold text-emerald-600">
+              <p className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-3 py-2 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 {isAr ? "تم تسجيل الدخول بنجاح..." : "Connexion réussie..."}
               </p>
             )}
           </div>
 
-          {/* Blue Pill Connexion Button */}
+          {/* Primary Connexion Button */}
           <button
             type="button"
             onClick={handleConnexion}
             disabled={loading || success}
-            className="mt-7 w-full rounded-full bg-gradient-to-b from-[#0095ff] to-[#0066ff] py-3.5 text-base font-semibold text-white shadow-md hover:brightness-105 active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
+            className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#0052ab] to-[#0284c7] py-3.5 text-sm font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
           >
             {loading
               ? isAr
@@ -450,12 +525,12 @@ export default function LoginView() {
         </div>
 
         {/* Bottom Support, SALGES.COM, Device ID & Activation Button */}
-        <div className="mt-8 w-full border-t border-zinc-200 pt-5 flex flex-col items-center space-y-1.5">
-          <p className="text-base font-medium text-zinc-500">06.11.50.84.39</p>
-          <p className="text-lg font-bold tracking-wide text-[#0b57d0]">
+        <div dir="ltr" className="mt-6 w-full border-t border-slate-200 dark:border-slate-800 pt-4 flex flex-col items-center space-y-1">
+          <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">06.11.50.84.39</p>
+          <p className="text-base font-extrabold tracking-wide text-[#0052ab] dark:text-sky-400">
             SALGES.COM
           </p>
-          <p className="text-sm font-mono text-zinc-700 pb-2">{deviceId}</p>
+          <p className="text-xs font-mono text-slate-600 dark:text-slate-400 pb-2">{deviceId}</p>
 
           <button
             type="button"
@@ -466,7 +541,7 @@ export default function LoginView() {
                   : `Demande d'activation envoyée pour l'appareil (${deviceId}) sur SALGES.COM.`
               )
             }
-            className="w-full rounded-lg bg-[#0b65e6] hover:bg-[#0956c7] active:scale-[0.99] py-3 text-sm font-semibold text-white shadow-xs transition cursor-pointer"
+            className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.99] py-2.5 text-xs font-bold text-[#0052ab] dark:text-sky-300 shadow-2xs transition cursor-pointer"
           >
             {isAr ? "طلب التفعيل (Demander l'activation)" : "Demander l'activation"}
           </button>
@@ -477,15 +552,15 @@ export default function LoginView() {
       {showAgencyModal && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 bg-black/40"
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             onClick={() => {
               setShowAgencyModal(false);
               setSearchAgency("");
             }}
           />
-          <div className="relative z-10 w-full max-w-sm rounded-t-2xl bg-white p-4 shadow-lg sm:rounded-2xl max-h-[82vh] flex flex-col">
+          <div className="relative z-10 w-full max-w-sm rounded-t-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xl sm:rounded-2xl max-h-[82vh] flex flex-col">
             <div className="mb-3 flex items-center justify-between shrink-0">
-              <h3 className="text-base font-semibold text-zinc-900">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 {isAr
                   ? `الوكالات المصرحة (${username.replace(/^dafouane\./i, "").trim()})`
                   : `Agences autorisées (${username.replace(/^dafouane\./i, "").trim()})`}
@@ -496,7 +571,7 @@ export default function LoginView() {
                   setShowAgencyModal(false);
                   setSearchAgency("");
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -504,7 +579,7 @@ export default function LoginView() {
 
             {/* Search Input inside modal */}
             <div className="relative mb-3 shrink-0">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-zinc-400" />
+              <Search className="absolute start-3 top-3 h-4 w-4 text-slate-400" />
               <input
                 type="text"
                 value={searchAgency}
@@ -515,17 +590,17 @@ export default function LoginView() {
                     : "Rechercher agence ou code (ex: 315)..."
                 }
                 autoFocus
-                className="w-full rounded-xl border border-zinc-300 bg-zinc-50 pl-9 pr-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-[#007bff] focus:bg-white transition"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 ps-9 pe-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-sky-600 focus:bg-white dark:focus:bg-slate-900 transition"
               />
             </div>
 
-            <div className="space-y-2 overflow-y-auto pr-1">
+            <div className="space-y-2 overflow-y-auto pe-1">
               {loadingAgencies ? (
-                <p className="text-center text-sm text-zinc-500 py-4">
+                <p className="text-center text-sm text-slate-500 py-4">
                   {isAr ? "جاري التحميل..." : "Chargement..."}
                 </p>
               ) : filteredAgencies.length === 0 ? (
-                <p className="text-center text-sm text-zinc-500 py-4">
+                <p className="text-center text-sm text-slate-500 py-4">
                   {isAr ? "لا توجد نتائج مطابقة" : "Aucun résultat trouvé"}
                 </p>
               ) : (
@@ -536,15 +611,15 @@ export default function LoginView() {
                       key={agency.id}
                       type="button"
                       onClick={() => handleAgencySelect(agency)}
-                      className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm transition cursor-pointer text-left ${
+                      className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm transition cursor-pointer text-start ${
                         isSelected
-                          ? "border-sky-500 bg-sky-50"
-                          : "border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50"
+                          ? "border-sky-500 bg-sky-50 dark:bg-sky-950/60"
+                          : "border-slate-200 dark:border-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                       }`}
                     >
                       <div className="flex flex-col">
-                        <span className="font-bold text-zinc-900">
-                          {agency.code}:{agency.name}
+                        <span className="font-bold text-slate-900 dark:text-slate-100">
+                          {formatAgencyLabel(agency)}
                         </span>
                       </div>
                       {isSelected && (
@@ -563,15 +638,15 @@ export default function LoginView() {
 
       {/* Info Modal (Activation / Version Check) */}
       {infoModalMessage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-6">
-          <div className="w-full max-w-sm rounded-xs bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-zinc-900">SALGES.COM</h3>
-            <p className="mt-2.5 text-sm text-zinc-600">{infoModalMessage}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-6">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">SALGES.COM</h3>
+            <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{infoModalMessage}</p>
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
                 onClick={() => setInfoModalMessage(null)}
-                className="px-4 py-1.5 text-sm font-bold text-zinc-900 hover:bg-zinc-100 rounded cursor-pointer"
+                className="px-4 py-2 text-sm font-bold text-white bg-[#0052ab] hover:bg-[#003d82] rounded-xl cursor-pointer transition"
               >
                 {isAr ? "موافق" : "Ok"}
               </button>

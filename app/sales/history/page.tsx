@@ -389,7 +389,7 @@ export default function SalesHistoryPage() {
   };
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-zinc-100">
+    <div dir={isAr ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-[#f3f6fa] dark:bg-[#0b1120]">
       <PdaHeader
         subtitle={`${filteredSales.length} ${isAr ? "فاتورة" : "factures"}`}
         actions={
@@ -431,7 +431,7 @@ export default function SalesHistoryPage() {
           </div>
 
           {/* Selected-date indicator (Cash, Cheque, and Settled Credit) */}
-          <div className="rounded-2xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div className="rounded-2xl border border-sky-200 dark:border-sky-800/50 bg-sky-50/80 dark:bg-sky-950/30 px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Calendar className="w-4 h-4 text-sky-700 shrink-0" />
               <div className="min-w-0">
@@ -453,7 +453,7 @@ export default function SalesHistoryPage() {
             </div>
             <Link
               href="/sales/credit"
-              className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-white border border-sky-200 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 hover:bg-purple-50 transition"
+              className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-700/60 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition"
             >
               <CreditCard className="w-3.5 h-3.5" />
               <span>{isAr ? "مبيعات الكريدي" : "Crédits"}</span>
