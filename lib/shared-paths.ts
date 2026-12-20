@@ -164,6 +164,7 @@ export const SHARED_DATA_FILES = [
   'shared-ventes-factures.json',
   'shared-chargement-prep.json',
   'shared-sector-polygons.json',
+  'shared-roles.json',
 ] as const
 
 const SHARED_FILES_SET = new Set<string>(SHARED_DATA_FILES)
@@ -171,6 +172,7 @@ const NO_TTL_SHARED_FILES = new Set<string>([
   'shared-user-credentials.json',
   'shared-user-agencies.json',
   'shared-permissions.json',
+  'shared-roles.json',
   'shared-pos-sales.json',
   'shared-pos-operations.json',
   'shared-truck-inventory.json',
