@@ -1,4 +1,4 @@
-﻿import nextVitals from "eslint-config-next/core-web-vitals";
+import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 const eslintConfig = [
@@ -25,6 +25,12 @@ const eslintConfig = [
       ".next/**",
       "out/**",
       "build/**",
+      "SALGES_Desktop/**",
+      "SALGES_pos/**",
+      "YCOM/**",
+      "temp_backup/**",
+      ".agents/**",
+      ".kilo/**",
       "public/sw.js",
       "pdf/**",
       "backups/**",

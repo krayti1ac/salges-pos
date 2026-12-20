@@ -1,0 +1,50 @@
+name: CI (SALGES POS)
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: Typecheck, Tests & Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Repository hygiene guard
+        run: |
+          if [ -f "public/shared-article-images.json" ]; then
+            echo "::error::public/shared-article-images.json must not be committed (use WebP images in public/products/)"
+            exit 1
+          fi
+          if git ls-files "pdf/*.pdf" | grep -q .; then
+            echo "::error::Large PDF files must not be tracked in pdf/"
+            exit 1
+          fi
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run POS unit & contract tests
+        run: npm test
+
+      - name: ESLint report (non-blocking until legacy monolith cleanup)
+        continue-on-error: true
+        run: npm run lint -- --quiet
