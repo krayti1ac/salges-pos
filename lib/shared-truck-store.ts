@@ -242,6 +242,23 @@ function loadYocomCatalogSync(): RawYocomCatalogEntry[] {
   return []
 }
 
+async function loadProductImageIndex(): Promise<Map<string, string>> {
+  const index = new Map<string, string>()
+  try {
+    const publicPath = path.join(process.cwd(), 'public', 'products', 'index.json')
+    const raw = await fs.promises.readFile(publicPath, 'utf8')
+    const parsed = JSON.parse(raw.replace(/^\uFEFF/, '').trim())
+    for (const [code, entryRaw] of Object.entries(parsed ?? {})) {
+      const entry = entryRaw as any
+      if (entry && typeof entry === 'object' && entry.path) {
+        index.set(String(entry.code || code), String(entry.path))
+        const ref = String(entry.ref || '')
+        if (ref) index.set(ref, String(entry.path))
+      }
+    }
+  } catch {}
+  return index
+}
 function extractImageUrl(
   imagesMap: Record<string, any> | null | undefined,
   code: string,
@@ -443,8 +460,15 @@ export async function getSharedSellerTruckItems(sellerId?: string, sellerCodeHin
   }
 
   const nowIso = ledger.updatedAt || new Date().toISOString()
+  const imageIndex = await loadProductImageIndex()
   return ledger.items.map((it) => {
-    const imageUrl = extractImageUrl(imagesMap, it.code, it.ref, it.designation)
+    let imageUrl = extractImageUrl(imagesMap, it.code, it.ref, it.designation)
+    if (!imageUrl || imageUrl.startsWith('data:')) {
+      const byCode = imageIndex.get(it.code)
+      const byRef = imageIndex.get(it.ref)
+      if (byCode) imageUrl = byCode
+      else if (byRef) imageUrl = byRef
+    }
     return {
       id: `trk-${it.code}-${ctx.sellerCode}`,
       seller_id: ctx.sellerId,

@@ -1,0 +1,426 @@
+{
+  "1": {
+    "code": "1",
+    "ref": "C6546",
+    "designation": "1312.1 DANETTE TIRAMISU 80G",
+    "path": "/products/1.webp",
+    "width": 180,
+    "height": 152
+  },
+  "2": {
+    "code": "2",
+    "ref": "C6545",
+    "designation": "1312 DANETTE STYLE CHOCO DUBAI",
+    "path": "/products/2.webp",
+    "width": 186,
+    "height": 154
+  },
+  "150": {
+    "code": "150",
+    "ref": "C1229",
+    "designation": "1092 DANUP BUBBLES",
+    "path": "/products/150.webp",
+    "width": 155,
+    "height": 149
+  },
+  "1010": {
+    "code": "1010",
+    "ref": "C1035",
+    "designation": "1010  LP SALIM ELO 47CL",
+    "path": "/products/1010.webp",
+    "width": 142,
+    "height": 256
+  },
+  "1022": {
+    "code": "1022",
+    "ref": "C1180",
+    "designation": "1022 CENTRALE JIBI *24",
+    "path": "/products/1022.webp",
+    "width": 256,
+    "height": 256
+  },
+  "1040": {
+    "code": "1040",
+    "ref": "C1187",
+    "designation": "1040  SALIM 1L  ENTIER",
+    "path": "/products/1040.webp",
+    "width": 128,
+    "height": 256
+  },
+  "1050": {
+    "code": "1050",
+    "ref": "C1189",
+    "designation": "1050 SALIM  1/2L ENTIER",
+    "path": "/products/1050.webp",
+    "width": 116,
+    "height": 256
+  },
+  "1070": {
+    "code": "1070",
+    "ref": "C1267",
+    "designation": "1070 DANONE MAX 250G",
+    "path": "/products/1070.webp",
+    "width": 212,
+    "height": 256
+  },
+  "1080": {
+    "code": "1080",
+    "ref": "C1223",
+    "designation": "1080 DANONE A BOIRE   170 G",
+    "path": "/products/1080.webp",
+    "width": 79,
+    "height": 174
+  },
+  "1090": {
+    "code": "1090",
+    "ref": "C1244",
+    "designation": "1090 P'TIT DANUP 130G",
+    "path": "/products/1090.webp",
+    "width": 233,
+    "height": 256
+  },
+  "1100": {
+    "code": "1100",
+    "ref": "C1280",
+    "designation": "1100 ACTIMEL PROTECT   100G",
+    "path": "/products/1100.webp",
+    "width": 256,
+    "height": 230
+  },
+  "1111": {
+    "code": "1111",
+    "ref": "C1364",
+    "designation": "1111 DANAO  240ML",
+    "path": "/products/1111.webp",
+    "width": 250,
+    "height": 250
+  },
+  "1120": {
+    "code": "1120",
+    "ref": "C1370",
+    "designation": "1120 DANAO 150ML",
+    "path": "/products/1120.webp",
+    "width": 143,
+    "height": 149
+  },
+  "1125": {
+    "code": "1125",
+    "ref": "C1372",
+    "designation": "1125  DANAO 440G  TROPICAL",
+    "path": "/products/1125.webp",
+    "width": 49,
+    "height": 132
+  },
+  "1132": {
+    "code": "1132",
+    "ref": "C14770",
+    "designation": "1121 DANONE ASSIRI SACHE 700G",
+    "path": "/products/1132.webp",
+    "width": 99,
+    "height": 150
+  },
+  "1134": {
+    "code": "1134",
+    "ref": "C1248",
+    "designation": "1134 DANONE SACHET 200G",
+    "path": "/products/1134.webp",
+    "width": 191,
+    "height": 152
+  },
+  "1141": {
+    "code": "1141",
+    "ref": "C1463",
+    "designation": "1141 ASSIRI 440G",
+    "path": "/products/1141.webp",
+    "width": 166,
+    "height": 180
+  },
+  "1150": {
+    "code": "1150",
+    "ref": "C8013",
+    "designation": "1150 SALIM RAIB A BOIRE 440G",
+    "path": "/products/1150.webp",
+    "width": 62,
+    "height": 149
+  },
+  "1160": {
+    "code": "1160",
+    "ref": "C2001",
+    "designation": "1160 JAMILA GRENADINE 165G",
+    "path": "/products/1160.webp",
+    "width": 198,
+    "height": 256
+  },
+  "1161": {
+    "code": "1161",
+    "ref": "C2041",
+    "designation": "1161 JAMILA ELOPAK 440G",
+    "path": "/products/1161.webp",
+    "width": 61,
+    "height": 155
+  },
+  "1170": {
+    "code": "1170",
+    "ref": "C2042",
+    "designation": "1170 JAMILA CUP 220G",
+    "path": "/products/1170.webp",
+    "width": 256,
+    "height": 256
+  },
+  "1180": {
+    "code": "1180",
+    "ref": "C2043",
+    "designation": "1180 JAMILA MINI 75G",
+    "path": "/products/1180.webp",
+    "width": 162,
+    "height": 180
+  },
+  "1191": {
+    "code": "1191",
+    "ref": "C3402",
+    "designation": "1191 ASSIL 110G",
+    "path": "/products/1191.webp",
+    "width": 219,
+    "height": 219
+  },
+  "1195": {
+    "code": "1195",
+    "ref": "C3429",
+    "designation": "1195  NATURE 110G",
+    "path": "/products/1195.webp",
+    "width": 123,
+    "height": 140
+  },
+  "1200": {
+    "code": "1200",
+    "ref": "C3493",
+    "designation": "1200 DANONE 000% CERISE 105G",
+    "path": "/products/1200.webp",
+    "width": 250,
+    "height": 250
+  },
+  "1201": {
+    "code": "1201",
+    "ref": "C1479",
+    "designation": "1201 DANONE 000% POMME-KIWI",
+    "path": "/products/1201.webp",
+    "width": 62,
+    "height": 150
+  },
+  "1220": {
+    "code": "1220",
+    "ref": "C3102",
+    "designation": "1220 MOUFID VIT,VANILLE  50g",
+    "path": "/products/1220.webp",
+    "width": 256,
+    "height": 87
+  },
+  "1230": {
+    "code": "1230",
+    "ref": "C3331",
+    "designation": "1230 ACTIVIA  110G",
+    "path": "/products/1230.webp",
+    "width": 256,
+    "height": 256
+  },
+  "1240": {
+    "code": "1240",
+    "ref": "C3371",
+    "designation": "1240 ACTIVIA SELECTION",
+    "path": "/products/1240.webp",
+    "width": 256,
+    "height": 190
+  },
+  "1250": {
+    "code": "1250",
+    "ref": "C3367",
+    "designation": "1250 ACTIVIA A BOIRE 240G ANA FRAIS",
+    "path": "/products/1250.webp",
+    "width": 256,
+    "height": 230
+  },
+  "1251": {
+    "code": "1251",
+    "ref": "C3366",
+    "designation": "1251 ACTIVIA A BOIRE 240G",
+    "path": "/products/1251.webp",
+    "width": 256,
+    "height": 230
+  },
+  "1252": {
+    "code": "1252",
+    "ref": "C00001",
+    "designation": "1252  FAWAKIH BLADI",
+    "path": "/products/1252.webp",
+    "width": 112,
+    "height": 125
+  },
+  "1270": {
+    "code": "1270",
+    "ref": "C5009",
+    "designation": "1270 BEURRE  CL 2,5 Kg",
+    "path": "/products/1270.webp",
+    "width": 202,
+    "height": 103
+  },
+  "1280": {
+    "code": "1280",
+    "ref": "C5011",
+    "designation": "1280 BEURRE  CL  1 Kg",
+    "path": "/products/1280.webp",
+    "width": 54,
+    "height": 151
+  },
+  "1290": {
+    "code": "1290",
+    "ref": "C6505",
+    "designation": "1290 DANETTE CREME CHOC 80 G",
+    "path": "/products/1290.webp",
+    "width": 256,
+    "height": 256
+  },
+  "1300": {
+    "code": "1300",
+    "ref": "C6528",
+    "designation": "1300 DANETTE FLAN CARA 80G",
+    "path": "/products/1300.webp",
+    "width": 250,
+    "height": 250
+  },
+  "1310": {
+    "code": "1310",
+    "ref": "C6536",
+    "designation": "1310 DANETTE CREME DESS CARA",
+    "path": "/products/1310.webp",
+    "width": 250,
+    "height": 250
+  },
+  "1311": {
+    "code": "1311",
+    "ref": "C6538",
+    "designation": "1311 DANETTE FLAN MHALABYA 80G",
+    "path": "/products/1311.webp",
+    "width": 171,
+    "height": 150
+  },
+  "1313": {
+    "code": "1313",
+    "ref": "C6563",
+    "designation": "1313 DANETTE PANACOTTA",
+    "path": "/products/1313.webp",
+    "width": 250,
+    "height": 250
+  },
+  "1319": {
+    "code": "1319",
+    "ref": "C6544",
+    "designation": "1319 CREME DESSERT FRAISE",
+    "path": "/products/1319.webp",
+    "width": 153,
+    "height": 105
+  },
+  "1330": {
+    "code": "1330",
+    "ref": "C7032",
+    "designation": "1330 DANINO N,S 40G",
+    "path": "/products/1330.webp",
+    "width": 203,
+    "height": 256
+  },
+  "1340": {
+    "code": "1340",
+    "ref": "C7033",
+    "designation": "1340 DANINO FRAISE 40G",
+    "path": "/products/1340.webp",
+    "width": 204,
+    "height": 256
+  },
+  "1350": {
+    "code": "1350",
+    "ref": "C7070",
+    "designation": "1350 DANINO  FRAISE 80 G",
+    "path": "/products/1350.webp",
+    "width": 256,
+    "height": 231
+  },
+  "1360": {
+    "code": "1360",
+    "ref": "C7073",
+    "designation": "1360 DANINO A BOIRE FRAISE 130G",
+    "path": "/products/1360.webp",
+    "width": 128,
+    "height": 256
+  },
+  "1370": {
+    "code": "1370",
+    "ref": "C8017",
+    "designation": "1370 SALIM LBEN ELO",
+    "path": "/products/1370.webp",
+    "width": 119,
+    "height": 256
+  },
+  "1380": {
+    "code": "1380",
+    "ref": "C8018",
+    "designation": "1380 SALIM LBEN SACHET 440G",
+    "path": "/products/1380.webp",
+    "width": 177,
+    "height": 256
+  },
+  "1390": {
+    "code": "1390",
+    "ref": "C3448",
+    "designation": "1390 GERVAIS FROMAGE 80 GR",
+    "path": "/products/1390.webp",
+    "width": 250,
+    "height": 250
+  },
+  "1400": {
+    "code": "1400",
+    "ref": "F9013",
+    "designation": "1400 CDL  96P",
+    "path": "/products/1400.webp",
+    "width": 123,
+    "height": 180
+  },
+  "1401": {
+    "code": "1401",
+    "ref": "F9039",
+    "designation": "1401   CREMIO 96P",
+    "path": "/products/1401.webp",
+    "width": 158,
+    "height": 210
+  },
+  "1402": {
+    "code": "1402",
+    "ref": "F9058",
+    "designation": "1402 CREMIO CARRE 40P",
+    "path": "/products/1402.webp",
+    "width": 206,
+    "height": 150
+  },
+  "1420": {
+    "code": "1420",
+    "ref": "F9220",
+    "designation": "1420 JEBLI 190G",
+    "path": "/products/1420.webp",
+    "width": 256,
+    "height": 256
+  },
+  "1421": {
+    "code": "1421",
+    "ref": "F9309",
+    "designation": "1421 JEBLI 190G PROMO",
+    "path": "/products/1421.webp",
+    "width": 155,
+    "height": 112
+  },
+  "1022_C1179": {
+    "code": "1022_C1179",
+    "ref": "C1179",
+    "designation": "1022 CENTRALE JIBI CHOCO *24",
+    "path": "/products/1022_C1179.webp",
+    "width": 256,
+    "height": 256
+  }
+}
