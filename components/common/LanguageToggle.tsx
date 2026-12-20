@@ -11,7 +11,7 @@ export interface LanguageToggleProps {
 
 export function LanguageToggle({ className = "", variant }: LanguageToggleProps) {
   const { language, setLanguage } = useLanguage();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
 
   const isHeader = variant === "header";
 
@@ -71,7 +71,7 @@ export function LanguageToggle({ className = "", variant }: LanguageToggleProps)
           isHeader
             ? isDark
               ? "bg-white text-blue-900 shadow-sm"
-              : "isDark ? text-zinc-300 : text-white/70 hover:text-white"
+              : "text-white/70 hover:text-white"
             : isDark
             ? "bg-blue-600 text-white shadow-sm"
             : "text-slate-500 hover:text-slate-800"

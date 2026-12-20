@@ -1,8 +1,24 @@
 {
-  "version": "3.0.452",
-  "build": 452,
+  "version": "3.0.454",
+  "build": 454,
   "updatedAt": "2026-12-20",
   "history": [
+    {
+      "version": "3.0.454",
+      "build": 454,
+      "bumpType": "patch",
+      "date": "2026-12-20",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
+    {
+      "version": "3.0.453",
+      "build": 453,
+      "bumpType": "patch",
+      "date": "2026-12-20",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.452",
       "build": 452,
@@ -106,22 +122,6 @@
       "date": "2026-12-19",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (8 ملف)"
-    },
-    {
-      "version": "3.0.433",
-      "build": 434,
-      "bumpType": "patch",
-      "date": "2026-12-19",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.432",
-      "build": 433,
-      "bumpType": "patch",
-      "date": "2026-12-15",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.432"
     }
   ],
   "files": {
@@ -208,6 +208,10 @@
     "app/api/sync-emballages/route.ts": {
       "hash": "e884065688a6cdf3986df74d74efe7aed182d28aa186cbf5fbd24fbce9f2db8b",
       "lines": 32
+    },
+    "app/api/sync-health/heartbeat/route.ts": {
+      "hash": "92ab5b196c96438659b7e1eb8f93b46a21f66ae2ea22592de84d07673be758f8",
+      "lines": 187
     },
     "app/api/sync-loading-requests/route.ts": {
       "hash": "a46c2c8ec157cc3fc1afe97c07808207aab8e61a65c4e0e8f075ebee2fba7297",
@@ -430,7 +434,7 @@
       "lines": 295
     },
     "components/common/LanguageToggle.tsx": {
-      "hash": "74f17302a86e1899744da26cc1701d6a06e3fc8a0fe4ca79225f5af95eb06e77",
+      "hash": "ebc17316609510456c2e7f4255a3bec69921697b13617389abb6cc9dab632668",
       "lines": 80
     },
     "components/common/NoSavePasswordInput.tsx": {
@@ -470,8 +474,8 @@
       "lines": 216
     },
     "components/layout/LanguageToggle.tsx": {
-      "hash": "74f17302a86e1899744da26cc1701d6a06e3fc8a0fe4ca79225f5af95eb06e77",
-      "lines": 80
+      "hash": "18768d00922f98ee828d371d373f8a0816a813cbb41b0e2811cc9bdc94b714e1",
+      "lines": 1
     },
     "components/layout/PdaHeader.tsx": {
       "hash": "8096371c97cda6c087fe3d7f702080f2a3b748acb2869b6a39c558d11021fd6d",
@@ -494,8 +498,8 @@
       "lines": 114
     },
     "components/pwa/SWRegistrar.tsx": {
-      "hash": "a937ec74d2a5589697024a838780c8481e7fbca577c032c2ecebbbc408177fe9",
-      "lines": 116
+      "hash": "6eeeaa28ed620734dfc7571288e0dae66ce39551aafd1d726b9d8c7c34c8ff53",
+      "lines": 121
     },
     "components/qr-scanner.tsx": {
       "hash": "3fe81844180117e333c01352d23832b338a9be6e4ac60a2f0ee8b82558bc917b",
@@ -669,9 +673,13 @@
       "hash": "ce60d288c9f7155cab60c3944939ed862a54f768844b1711770be6433cc7cf37",
       "lines": 342
     },
+    "lib/offline/syncHealthReporter.ts": {
+      "hash": "272704b81def1f284fdd8a2b0c909948d175af72c749fa18d51c0c662b6aac1d",
+      "lines": 229
+    },
     "lib/offline/syncManager.ts": {
-      "hash": "4f9a5e515a9a2b05d88eb9c182b05ecb7f3fbd3812253222c6c10a3b75e7c06a",
-      "lines": 409
+      "hash": "818df273bf5595f68f6640159b24d54af60179233c374426eaa53cfe0708e777",
+      "lines": 420
     },
     "lib/pos-header-meta.ts": {
       "hash": "9b5a2aaa4f8d2edd5949841eae3a31f1c3682404576fe29a5c35a9a3d35e0aa5",
@@ -726,8 +734,8 @@
       "lines": 108
     },
     "lib/shared-paths.ts": {
-      "hash": "98503326ca3e63c974f56d155de9390672a917b2ccbcd1f3f573080cda1d7e0c",
-      "lines": 404
+      "hash": "fc7ecebfa2b2fda430d1d64ab7f8e02f82a07ab226b459cc64e157aed082ef93",
+      "lines": 406
     },
     "lib/shared-truck-store.ts": {
       "hash": "f52f09b72a805d145121d2eec62c16485a30dc5726829210b55bff22dc272f77",
