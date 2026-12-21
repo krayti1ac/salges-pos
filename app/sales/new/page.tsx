@@ -1,7 +1,12 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
+import type { TruckInventoryItem } from "@/lib/types/inventory";
+import {
+  formatExpiryBadgeLabel,
+  lookupNearestExpiry,
+} from "@/lib/fefo-engine";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle from "@/components/common/ViewModeToggle";
 import FastBarcodeScanner from "@/components/common/FastBarcodeScanner";
@@ -24,6 +29,37 @@ import { useNewSaleController } from "@/hooks/useNewSaleController";
 function VenteClientInner() {
   const c = useNewSaleController();
   const { isAr } = c;
+
+  const renderExpiryBadge = useCallback(
+    (item: TruckInventoryItem) => {
+      const expiry = lookupNearestExpiry(
+        c.nearestExpiryMap,
+        item.product.code,
+        item.product.ref
+      );
+      if (!expiry) return null;
+      if (expiry.status === "OK" && !c.fefoSortActive) return null;
+
+      const toneClass =
+        expiry.status === "EXPIRED"
+          ? "bg-rose-600 text-white border-rose-700"
+          : expiry.status === "CRITICAL"
+          ? "bg-red-100 dark:bg-red-950/70 text-red-800 dark:text-red-300 border-red-300 dark:border-red-700"
+          : expiry.status === "WARNING"
+          ? "bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700"
+          : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800";
+
+      return (
+        <span
+          className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-bold font-mono leading-none ${toneClass}`}
+          title={`DLC: ${expiry.nearestDlcDate}${expiry.lotNumber ? ` · Lot ${expiry.lotNumber}` : ""}`}
+        >
+          {formatExpiryBadgeLabel(expiry, isAr)}
+        </span>
+      );
+    },
+    [c.nearestExpiryMap, c.fefoSortActive, isAr]
+  );
 
   /* Direct / Scan entry guards before rendering the CLI client picker */
   if (c.goCatalog && c.urlClientId && !c.hasSelectedClient) {
@@ -307,6 +343,10 @@ function VenteClientInner() {
           onOpenBarcodeScanner={c.handleOpenBarcodeScanner}
           onSelectItem={c.handleSelectCatalogItem}
           onOpenCheckout={c.handleOpenCheckout}
+          fefoSortActive={c.fefoSortActive}
+          onToggleFefoSort={c.handleToggleFefoSort}
+          fefoUrgentCount={c.fefoUrgentCount}
+          renderExpiryBadge={renderExpiryBadge}
         />
 
         <SaleQuantityModal

@@ -74,6 +74,11 @@ import {
   NEARBY_MAX_CLIENTS,
 } from "@/lib/sales/sale-calculations";
 import {
+  getExpirySortPriority,
+  lookupNearestExpiry,
+  type NearestExpirySummary,
+} from "@/lib/fefo-engine";
+import {
   DEFAULT_DAILY_CHANGE_QUOTA_DH,
   DEFAULT_EXCHANGE_REASONS,
   EMPTY_CLIENT,
@@ -87,6 +92,7 @@ import {
 } from "@/components/sales/sale-types";
 
 const fmt = (n: number) => formatAmount(n);
+const POS_NEAREST_EXPIRY_CACHE_KEY = "salges_pos_nearest_expiry_v1";
 
 export function useNewSaleController() {
   const router = useRouter();
@@ -148,6 +154,10 @@ export function useNewSaleController() {
   const [selectedExchangeItem, setSelectedExchangeItem] =
     useState<TruckInventoryItem | null>(null);
   const [families, setFamilies] = useState<string[]>([]);
+  const [nearestExpiryMap, setNearestExpiryMap] = useState<
+    Record<string, NearestExpirySummary>
+  >({});
+  const [fefoSortActive, setFefoSortActive] = useState<boolean>(false);
 
   /* Client Picker state */
   const [clientsList, setClientsList] = useState<Client[]>([]);
@@ -649,6 +659,40 @@ export function useNewSaleController() {
     };
   }, [client.id, client.code, seller?.seller_code, seller?.id]);
 
+  /* Load nearest DLC/FEFO expiry map (Offline-First via safe-storage cache + live API refresh) */
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      const cachedRaw = localStorage.getItem(POS_NEAREST_EXPIRY_CACHE_KEY);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          setNearestExpiryMap(parsed as Record<string, NearestExpirySummary>);
+        }
+      }
+    } catch {
+      // ignore local cache read failures
+    }
+
+    fetch("/api/product-lots/nearest", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.nearestByProduct || typeof json.nearestByProduct !== "object") {
+          return;
+        }
+        const map = json.nearestByProduct as Record<string, NearestExpirySummary>;
+        setNearestExpiryMap(map);
+        safeLocalStorageSetItem(POS_NEAREST_EXPIRY_CACHE_KEY, JSON.stringify(map));
+      })
+      .catch(() => {
+        // Offline-first fail-open: keep cached nearestExpiryMap
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [seller?.seller_code]);
+
   /* Load clients & today's scheduled sectors for Client Picker view */
   useEffect(() => {
     let cancelled = false;
@@ -792,7 +836,33 @@ export function useNewSaleController() {
     }
   }, [fromPreOrder, products, isAr]);
 
-  /* Filtered products */
+  /* Count of active catalog items with urgent FEFO status (EXPIRED / CRITICAL / WARNING) */
+  const fefoUrgentCount = useMemo(() => {
+    const source =
+      catalogMode === "exchange" && exchangeCatalogProducts.length > 0
+        ? exchangeCatalogProducts
+        : products;
+    let count = 0;
+    for (const item of source) {
+      if ((item.stock || 0) <= 0) continue;
+      const exp = lookupNearestExpiry(
+        nearestExpiryMap,
+        item.product.code,
+        item.product.ref
+      );
+      if (
+        exp &&
+        (exp.status === "EXPIRED" ||
+          exp.status === "CRITICAL" ||
+          exp.status === "WARNING")
+      ) {
+        count++;
+      }
+    }
+    return count;
+  }, [catalogMode, exchangeCatalogProducts, products, nearestExpiryMap]);
+
+  /* Filtered products (with optional FEFO priority sorting) */
   const filteredProducts = useMemo(() => {
     let list =
       catalogMode === "exchange" && exchangeCatalogProducts.length > 0
@@ -811,6 +881,26 @@ export function useNewSaleController() {
           (i.product.ref && i.product.ref.toLowerCase().includes(q))
       );
     }
+    if (fefoSortActive) {
+      return [...list].sort((a, b) => {
+        const expA = lookupNearestExpiry(
+          nearestExpiryMap,
+          a.product.code,
+          a.product.ref
+        );
+        const expB = lookupNearestExpiry(
+          nearestExpiryMap,
+          b.product.code,
+          b.product.ref
+        );
+        const prioDiff =
+          getExpirySortPriority(expA) - getExpirySortPriority(expB);
+        if (prioDiff !== 0) return prioDiff;
+        const daysA = expA ? expA.daysRemaining : 9999;
+        const daysB = expB ? expB.daysRemaining : 9999;
+        return daysA - daysB;
+      });
+    }
     return list;
   }, [
     catalogMode,
@@ -818,6 +908,8 @@ export function useNewSaleController() {
     products,
     familyFilter,
     searchQuery,
+    fefoSortActive,
+    nearestExpiryMap,
   ]);
 
   const filteredExchangePickerProducts = useMemo(() => {
@@ -1104,16 +1196,32 @@ export function useNewSaleController() {
     [isAr]
   );
 
+  const handleToggleFefoSort = useCallback(() => {
+    setFefoSortActive((v) => !v);
+  }, []);
+
   const handleSelectCatalogItem = useCallback(
     (item: TruckInventoryItem) => {
       if (!requireSelectedClient()) return;
       if (catalogMode === "exchange") {
         setSelectedExchangeItem(item);
       } else {
+        const exp = lookupNearestExpiry(
+          nearestExpiryMap,
+          item.product.code,
+          item.product.ref
+        );
+        if (exp?.status === "EXPIRED") {
+          toast.warning(
+            isAr
+              ? `⛔ تحذير صلاحية: المنتوج "${item.product.designation}" لديه دفعة منتهية الصلاحية (${exp.nearestDlcDate}) — تحقق من الدفعة قبل التسليم!`
+              : `⛔ Alerte DLC : "${item.product.designation}" a un lot expiré (${exp.nearestDlcDate}) — vérifiez le lot avant livraison !`
+          );
+        }
         setSelectedTruckItem(item);
       }
     },
-    [requireSelectedClient, catalogMode]
+    [requireSelectedClient, catalogMode, nearestExpiryMap, isAr]
   );
 
   const handleOpenBarcodeScanner = useCallback(() => {
@@ -1143,6 +1251,18 @@ export function useNewSaleController() {
         return;
       }
       if (!requireSelectedClient()) return;
+      const exp = lookupNearestExpiry(
+        nearestExpiryMap,
+        item.product.code,
+        item.product.ref
+      );
+      if (exp?.status === "EXPIRED") {
+        toast.warning(
+          isAr
+            ? `⛔ تحذير: تم إدراج "${item.product.designation}" مع وجود دفعة منتهية (${exp.nearestDlcDate}) — تأكد من تسليم دفعة صالحة!`
+            : `⛔ Attention : "${item.product.designation}" ajouté malgré un lot expiré (${exp.nearestDlcDate}) — vérifiez la DLC !`
+        );
+      }
       setCart((prev) => {
         const existing = prev.find(
           (l) => l.product.id === item.product.id && !l.isPromo
@@ -1180,6 +1300,7 @@ export function useNewSaleController() {
       applyPromotionsToCart,
       promotionRules,
       products,
+      nearestExpiryMap,
     ]
   );
 
@@ -1812,6 +1933,10 @@ export function useNewSaleController() {
     selectedExchangeItem,
     setSelectedExchangeItem,
     families,
+    nearestExpiryMap,
+    fefoSortActive,
+    fefoUrgentCount,
+    handleToggleFefoSort,
     clientsList,
     loadingClients,
     clientSearchText,

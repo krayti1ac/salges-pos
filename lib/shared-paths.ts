@@ -166,6 +166,7 @@ export const SHARED_DATA_FILES = [
   'shared-sector-polygons.json',
   'shared-roles.json',
   'shared-sync-health.json',
+  'shared-product-lots.json',
 ] as const
 
 const SHARED_FILES_SET = new Set<string>(SHARED_DATA_FILES)
@@ -183,6 +184,7 @@ const NO_TTL_SHARED_FILES = new Set<string>([
   'shared-frigo-breakdowns.json',
   'shared-system-settings.json',
   'shared-sync-health.json',
+  'shared-product-lots.json',
 ])
 const BLOB_CACHE_TTL_MS = 2000
 

@@ -314,6 +314,9 @@ export interface SaleProductCatalogProps {
   onOpenBarcodeScanner: () => void;
   onSelectItem: (item: TruckInventoryItem) => void;
   onOpenCheckout: () => void;
+  fefoSortActive?: boolean;
+  onToggleFefoSort?: () => void;
+  fefoUrgentCount?: number;
   renderExpiryBadge?: (item: TruckInventoryItem) => React.ReactNode;
 }
 
@@ -348,6 +351,9 @@ export function SaleProductCatalog({
   onOpenBarcodeScanner,
   onSelectItem,
   onOpenCheckout,
+  fefoSortActive = false,
+  onToggleFefoSort,
+  fefoUrgentCount = 0,
   renderExpiryBadge,
 }: SaleProductCatalogProps) {
   const cartQtyMap = useMemo(() => {
@@ -413,6 +419,38 @@ export function SaleProductCatalog({
               ? "وضع التبديل (Change): اختر المواد التالفة أو المنتهية الصلاحية لخصم قيمتها مباشرة من إجمالي الفاتورة."
               : "Mode Change : sélectionnez les produits avariés/périmés pour les déduire directement de la facture."}
           </div>
+        )}
+
+        {/* Quick FEFO Priority Sort/Filter Button */}
+        {onToggleFefoSort && (
+          <button
+            type="button"
+            onClick={onToggleFefoSort}
+            className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer shadow-2xs active:scale-[0.99] ${
+              fefoSortActive
+                ? "bg-amber-600 border-amber-700 text-white"
+                : fefoUrgentCount > 0
+                ? "bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70"
+                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50"
+            }`}
+          >
+            <span className="truncate">
+              {isAr
+                ? "⚡ FEFO (أولوية التصريف)"
+                : "⚡ FEFO (Priorité DLC)"}
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-extrabold ${
+                fefoSortActive
+                  ? "bg-white/20 text-white"
+                  : fefoUrgentCount > 0
+                  ? "bg-red-600 text-white"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+              }`}
+            >
+              {fefoUrgentCount}
+            </span>
+          </button>
         )}
 
         {/* Filter & View Bar: [FAM] [🔍 Article + Scan] [Prix Switch] [View Mode] */}

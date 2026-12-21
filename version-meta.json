@@ -1,8 +1,16 @@
 {
-  "version": "3.0.456",
-  "build": 456,
-  "updatedAt": "2026-12-20",
+  "version": "3.0.458",
+  "build": 458,
+  "updatedAt": "2026-12-21",
   "history": [
+    {
+      "version": "3.0.458",
+      "build": 458,
+      "bumpType": "patch",
+      "date": "2026-12-21",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (5 ملف)"
+    },
     {
       "version": "3.0.456",
       "build": 456,
@@ -114,14 +122,6 @@
       "date": "2026-12-19",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.436",
-      "build": 437,
-      "bumpType": "patch",
-      "date": "2026-12-19",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
     }
   ],
   "files": {
@@ -164,6 +164,10 @@
     "app/api/payments/route.ts": {
       "hash": "92b65494764b0cc4c96b44c5268f48d146270813ad3c5cdba2fae1119b3ea3cd",
       "lines": 216
+    },
+    "app/api/product-lots/nearest/route.ts": {
+      "hash": "cb1a320824e912d6bdd55ec2d49d7076c28f6647dc22fa17624ee41823110881",
+      "lines": 132
     },
     "app/api/products/search/route.ts": {
       "hash": "0910addb095cb498778a120581248f8856e0535297a19728b4d8769bad711df7",
@@ -382,8 +386,8 @@
       "lines": 805
     },
     "app/sales/new/page.tsx": {
-      "hash": "b68ec7d5d135e4b74756f20a03ad995ce081ce4aa8012160632ac709b3b507f6",
-      "lines": 387
+      "hash": "dec6933e5c088abc07cf2c44f89035091dc2ddc94b0edd3245942d99db15323f",
+      "lines": 424
     },
     "app/sales/pre-orders/page.tsx": {
       "hash": "14e0fd17b3eac7585d64f6bc0550898ab60bb573efc3c2fe4d57c1260f3f4163",
@@ -534,8 +538,8 @@
       "lines": 430
     },
     "components/sales/SaleProductCatalog.tsx": {
-      "hash": "4a4d24202d7d3ac8e487eb7f55f2f18ed5b8aadfea092097b02f7396ce2df856",
-      "lines": 690
+      "hash": "4185802568735b357dadc4f37325d909b88e4bc461fc2e5fc570ed3def2a2fba",
+      "lines": 727
     },
     "components/sales/SaleQuantityModal.tsx": {
       "hash": "2f810459efd2b28c000044d3ca0503f4d1723f042d56c44fed91ddc85a6fd4f5",
@@ -693,6 +697,10 @@
       "hash": "6e1f6540fc7569b82ec0953da9022fb2f05fabdfc35b7eaf893c1005ff36c007",
       "lines": 46
     },
+    "lib/fefo-engine.ts": {
+      "hash": "be4fa6fadabbf53f33dcc530ab8bebfdfa6bbe44fdf411083c26b0e284ee1bd7",
+      "lines": 382
+    },
     "lib/i18n/fr-ar-dictionary.ts": {
       "hash": "101bcc17f89534b32bff96e27f5622ca904a861640913df9915dfecc6cec10f8",
       "lines": 2690
@@ -774,8 +782,8 @@
       "lines": 108
     },
     "lib/shared-paths.ts": {
-      "hash": "fc7ecebfa2b2fda430d1d64ab7f8e02f82a07ab226b459cc64e157aed082ef93",
-      "lines": 406
+      "hash": "9b4fe9dc7809b3c6b5ee2569c119d68a1eccb26d672cac79f279c9f1e77921fb",
+      "lines": 408
     },
     "lib/shared-truck-store.ts": {
       "hash": "f52f09b72a805d145121d2eec62c16485a30dc5726829210b55bff22dc272f77",
@@ -858,7 +866,7 @@
       "lines": 6
     },
     "package.json#config": {
-      "hash": "b4ed2c7b05c90f1d99fc6559a5b3744fb56614bb51fa015fb8966637a023c9f1",
+      "hash": "d76bc30897cae76861a9630a55e66c2916d068ce9f10a6667235a9697228aa37",
       "lines": 1
     }
   }
