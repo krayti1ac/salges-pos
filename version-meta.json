@@ -1,8 +1,16 @@
 {
-  "version": "3.0.458",
-  "build": 458,
+  "version": "3.0.459",
+  "build": 459,
   "updatedAt": "2026-12-21",
   "history": [
+    {
+      "version": "3.0.459",
+      "build": 459,
+      "bumpType": "patch",
+      "date": "2026-12-21",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
+    },
     {
       "version": "3.0.458",
       "build": 458,
@@ -110,14 +118,6 @@
     {
       "version": "3.0.441",
       "build": 442,
-      "bumpType": "patch",
-      "date": "2026-12-19",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.440",
-      "build": 441,
       "bumpType": "patch",
       "date": "2026-12-19",
       "deployId": "local",
@@ -282,8 +282,8 @@
       "lines": 491
     },
     "app/clients/page.tsx": {
-      "hash": "78a92afa04e294a4f431513badcf0499206ff34cde596fd934f15125058a49d0",
-      "lines": 2204
+      "hash": "e0b8d47a842cb19393c914369faefcbee5e5b4756bafbde7f1a1afd98c7ed810",
+      "lines": 220
     },
     "app/clients/[id]/edit/page.tsx": {
       "hash": "01cf7df95f05b334e59742c5d97b8c668101e8663b42b507fabd06b70bdab7bb",
@@ -428,6 +428,22 @@
     "components/client-payment-form.tsx": {
       "hash": "2206c0859926f555527739aded9262cb2986c67bfe5dcbbafce58a78a92a66ae",
       "lines": 94
+    },
+    "components/clients/ClientCardRow.tsx": {
+      "hash": "72dcbdb11bfb02405e6e6d1b001f2f78ec32c939b631833e9d97f27d90598cb2",
+      "lines": 587
+    },
+    "components/clients/ClientMdfAuditModal.tsx": {
+      "hash": "fe32736beb08ea2b4344c5970d79336c2d381736e44281773d6bdf435b676b47",
+      "lines": 279
+    },
+    "components/clients/ClientQuickVisitModal.tsx": {
+      "hash": "3124657e6ced1d6795faab3249f9141aa4ddd14fa31d5b40e7f984241cc0a4aa",
+      "lines": 108
+    },
+    "components/clients/ClientsSearchAndTabsBar.tsx": {
+      "hash": "9e679fc68ab41a6c17d84af3d97e94f587ce801bc11027a4418e7bf3aa52bf3d",
+      "lines": 251
     },
     "components/clients/SecteursModal.tsx": {
       "hash": "6d2754b3f41502501be4e1453baca54308173d01b9c16f424d7a5213511af9c4",
@@ -668,6 +684,10 @@
     "lib/client-visit-rate.ts": {
       "hash": "9d4f3f37b15b92ef77786a1cd59874912dbcabaab59de84a0d13f7db577cc355",
       "lines": 112
+    },
+    "lib/clients/pos-clients-utils.ts": {
+      "hash": "5d8baa7d01e1620746adafbeaf750a5452e77bf259ade80f14032a60bdff1e87",
+      "lines": 348
     },
     "lib/context/LanguageContext.tsx": {
       "hash": "82859b4d1a13e133b8702605ce0bca75bf9dc527184385ff64f565d409176b17",
