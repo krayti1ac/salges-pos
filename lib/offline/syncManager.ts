@@ -4,6 +4,7 @@ import type {
   OfflineSaleQueueItem,
   OfflineProduct,
   OfflineClient,
+  OfflineCollection,
 } from "@/lib/offline/db"
 import {
   getPendingSales,
@@ -18,6 +19,11 @@ import {
   addSaleToSyncQueue,
   updateOfflineProductTruckStock,
   updateOfflineClientBalance,
+  addCollectionToSyncQueue,
+  getPendingCollections,
+  updateCollectionQueueStatus,
+  removeCollectionFromQueue,
+  getAllCollections,
 } from "@/lib/offline/db"
 import { reportPosSyncHealth } from "@/lib/offline/syncHealthReporter"
 import { toast } from "sonner"
@@ -261,6 +267,55 @@ export async function queueOfflineSale(
   return queueId
 }
 
+export async function queueOfflineCollection(
+  collectionInput: {
+    sellerId: string
+    agencyId: string
+    clientId: string
+    clientCode: string
+    clientName: string
+    amount: number
+    paymentMethod: "ESPECE" | "CHEQ/EFF"
+    checkNumber?: string | null
+    notes?: string | null
+    previousBalance: number
+    newBalance: number
+    receiptNumber: string
+  }
+): Promise<string> {
+  const queueId = await addCollectionToSyncQueue({
+    seller_id: collectionInput.sellerId,
+    agency_id: collectionInput.agencyId,
+    client_id: collectionInput.clientId,
+    client_code: collectionInput.clientCode,
+    client_name: collectionInput.clientName,
+    amount: collectionInput.amount,
+    payment_method: collectionInput.paymentMethod,
+    check_number: collectionInput.checkNumber ?? null,
+    notes: collectionInput.notes ?? null,
+    previous_balance: collectionInput.previousBalance,
+    new_balance: collectionInput.newBalance,
+    receipt_number: collectionInput.receiptNumber,
+  })
+
+  // Deduct collected amount from offline client balance immediately
+  try {
+    await updateOfflineClientBalance(collectionInput.clientId, -collectionInput.amount)
+  } catch {
+    // client balance update failed silently
+  }
+
+  setStatus({ pendingCount: currentStatus.pendingCount + 1 })
+
+  if (!isOnline()) {
+    toast.info("Encaissement enregistré hors ligne. Il sera synchronisé à la reconnexion.", {
+      duration: 3000,
+    })
+  }
+
+  return queueId
+}
+
 async function attemptSync(
   item: OfflineSaleQueueItem
 ): Promise<{ success: boolean; invoiceNumber?: string; error?: string; status?: number; code?: string }> {
@@ -393,12 +448,26 @@ export async function syncPendingSales(): Promise<{
       }
 
       const remainingPending = await getPendingSales()
+      const remainingCollections = await getPendingCollections()
       const syncedAt = new Date().toISOString()
       setStatus({
         isSyncing: false,
-        pendingCount: remainingPending.length,
+        pendingCount: remainingPending.length + remainingCollections.length,
         lastSyncAt: syncedAt,
       })
+
+      // Also sync pending collections
+      if (isOnline()) {
+        const collectionResult = await syncPendingCollections()
+        if (collectionResult.errors.length > 0) {
+          errors.push(...collectionResult.errors)
+          failed += collectionResult.failed
+          synced += collectionResult.synced
+        }
+        if (collectionResult.synced > 0) {
+          toast.success(`${collectionResult.synced} encaissement(s) synchronisé(s) avec succès`)
+        }
+      }
 
       void reportPosSyncHealth({
         reason: errors.length > 0 || failed > 0 ? "sync_error" : "sync_complete",
@@ -430,6 +499,98 @@ export async function syncPendingSales(): Promise<{
   })()
 
   return activeSyncPromise
+}
+
+async function attemptSyncCollection(
+  item: OfflineCollection
+): Promise<{ success: boolean; receiptNumber?: string; error?: string; status?: number }> {
+  try {
+    const response = await fetch("/api/payments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        queueId: item.id,
+        clientId: item.client_id,
+        clientCode: item.client_code,
+        clientName: item.client_name,
+        amount: item.amount,
+        paymentMethod: item.payment_method,
+        checkNumber: item.check_number,
+        notes: item.notes,
+        previousBalance: item.previous_balance,
+        newBalance: item.new_balance,
+        receiptNumber: item.receipt_number,
+        sellerId: item.seller_id,
+        agencyId: item.agency_id,
+      }),
+    })
+    const responseText = await response.text()
+    if (!response.ok) {
+      let errorMessage = `Erreur HTTP: ${response.status}`
+      try {
+        const errorData = JSON.parse(responseText)
+        errorMessage = errorData.error || errorData.message || errorMessage
+      } catch {
+        if (responseText) errorMessage = responseText
+      }
+      return { success: false, error: errorMessage, status: response.status }
+    }
+    let data: { receiptNumber?: string } = {}
+    try { data = JSON.parse(responseText) } catch {}
+    return { success: true, receiptNumber: data.receiptNumber }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Erreur réseau"
+    return { success: false, error: message }
+  }
+}
+
+export async function syncPendingCollections(): Promise<{
+  synced: number
+  failed: number
+  errors: string[]
+}> {
+  if (!isOnline()) {
+    return { synced: 0, failed: 0, errors: ["Hors ligne"] }
+  }
+
+  const pending = await getPendingCollections()
+  let synced = 0
+  let failed = 0
+  const errors: string[] = []
+
+  for (const item of pending) {
+    try {
+      await updateCollectionQueueStatus(item.id, "syncing")
+
+      const result = await attemptSyncCollection(item)
+
+      if (result.success) {
+        await removeCollectionFromQueue(item.id)
+        synced++
+      } else {
+        const authFailure = result.status === 401
+        if (authFailure) {
+          await updateCollectionQueueStatus(item.id, 'failed', result.error || 'Session invalide')
+          errors.push(`Recette ${item.receipt_number}: session invalide, reconnexion requise`)
+          failed++
+          break
+        }
+        const shouldRetry = (item.retry_count ?? 0) < MAX_RETRIES
+        if (shouldRetry) {
+          await updateCollectionQueueStatus(item.id, "pending", result.error)
+        } else {
+          await updateCollectionQueueStatus(item.id, "failed", result.error)
+          errors.push(`Recette ${item.receipt_number}: ${result.error}`)
+        }
+        failed++
+      }
+    } catch {
+      failed++
+      errors.push(`Recette ${item.receipt_number}: Erreur inattendue`)
+    }
+  }
+
+  return { synced, failed, errors }
 }
 
 export async function initializeOfflineData(sellerId: string, agencyId: string): Promise<void> {
@@ -470,6 +631,17 @@ function startSupabaseHealthCheck(): void {
     const connected = await checkSupabaseHealth()
     setStatus({ supabaseConnected: connected })
   }, 30000)
+}
+
+// Auto-sync pending sales & collections when browser comes back online
+if (typeof window !== "undefined") {
+  window.addEventListener("online", async () => {
+    try {
+      await syncPendingSales()
+    } catch {
+      // Auto-sync failed silently; will retry on next online event
+    }
+  })
 }
 
 export async function resetOfflineData(): Promise<void> {

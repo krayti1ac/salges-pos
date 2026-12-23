@@ -87,7 +87,7 @@ const STORAGE_KEY_SETTLEMENTS = "salges_credit_settlements_v1";
 const SUPERVISOR_PINS = ["2026", "1050", "9999"];
 
 export default function SalesHistoryPage() {
-  const { seller, agency, isAuthenticated } = useSeller();
+  const { seller, agency, isAuthenticated, canPerform } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -834,7 +834,7 @@ export default function SalesHistoryPage() {
                   <span>WhatsApp</span>
                 </Button>
 
-                {!selectedSale.cancelled && (
+                {!selectedSale.cancelled && canPerform("suppTicket") && (
                   <Button
                     type="button"
                     variant="outline"

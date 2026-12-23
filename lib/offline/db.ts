@@ -91,6 +91,27 @@ export interface OfflineMovement {
   synced_at: string | null
 }
 
+export interface OfflineCollection {
+  id: string
+  seller_id: string
+  agency_id: string
+  client_id: string
+  client_code: string
+  client_name: string
+  amount: number
+  payment_method: "ESPECE" | "CHEQ/EFF"
+  check_number?: string | null
+  notes?: string | null
+  previous_balance: number
+  new_balance: number
+  receipt_number: string
+  status: "pending" | "syncing" | "completed" | "failed"
+  error_message: string | null
+  retry_count: number
+  created_at: string
+  updated_at: string
+}
+
 interface SalgesOfflineDB extends DBSchema {
   offline_products: {
     key: string
@@ -125,30 +146,47 @@ interface SalgesOfflineDB extends DBSchema {
       "by-created": string
     }
   }
+  collections_sync_queue: {
+    key: string
+    value: OfflineCollection
+    indexes: {
+      "by-status": string
+      "by-created": string
+      "by-seller": string
+    }
+  }
 }
 
 let dbPromise: Promise<IDBPDatabase<SalgesOfflineDB>> | null = null
 
 function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<SalgesOfflineDB>("salges-offline", 1, {
-      upgrade(db) {
-        const productStore = db.createObjectStore("offline_products", { keyPath: "id" })
-        productStore.createIndex("by-synced", "synced_at")
-        productStore.createIndex("by-code", "code")
+    dbPromise = openDB<SalgesOfflineDB>("salges-offline", 2, {
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          const productStore = db.createObjectStore("offline_products", { keyPath: "id" })
+          productStore.createIndex("by-synced", "synced_at")
+          productStore.createIndex("by-code", "code")
 
-        const clientStore = db.createObjectStore("offline_clients", { keyPath: "id" })
-        clientStore.createIndex("by-synced", "synced_at")
-        clientStore.createIndex("by-code", "code")
+          const clientStore = db.createObjectStore("offline_clients", { keyPath: "id" })
+          clientStore.createIndex("by-synced", "synced_at")
+          clientStore.createIndex("by-code", "code")
 
-        const queueStore = db.createObjectStore("sales_sync_queue", { keyPath: "id" })
-        queueStore.createIndex("by-status", "status")
-        queueStore.createIndex("by-created", "created_at")
-        queueStore.createIndex("by-seller", "seller_id")
+          const queueStore = db.createObjectStore("sales_sync_queue", { keyPath: "id" })
+          queueStore.createIndex("by-status", "status")
+          queueStore.createIndex("by-created", "created_at")
+          queueStore.createIndex("by-seller", "seller_id")
 
-        const movementStore = db.createObjectStore("offline_movements", { keyPath: "id" })
-        movementStore.createIndex("by-synced", "synced_at")
-        movementStore.createIndex("by-created", "created_at")
+          const movementStore = db.createObjectStore("offline_movements", { keyPath: "id" })
+          movementStore.createIndex("by-synced", "synced_at")
+          movementStore.createIndex("by-created", "created_at")
+        }
+        if (oldVersion < 2) {
+          const collectionStore = db.createObjectStore("collections_sync_queue", { keyPath: "id" })
+          collectionStore.createIndex("by-status", "status")
+          collectionStore.createIndex("by-created", "created_at")
+          collectionStore.createIndex("by-seller", "seller_id")
+        }
       },
       blocked() {
         console.warn("[DB] Database upgrade blocked")
@@ -164,7 +202,7 @@ function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
 export async function clearAllOfflineData(): Promise<void> {
   const db = await getDB()
   const tx = db.transaction(
-    ["offline_products", "offline_clients", "sales_sync_queue", "offline_movements"],
+    ["offline_products", "offline_clients", "sales_sync_queue", "offline_movements", "collections_sync_queue"],
     "readwrite"
   )
   await Promise.all([
@@ -172,8 +210,86 @@ export async function clearAllOfflineData(): Promise<void> {
     tx.objectStore("offline_clients").clear(),
     tx.objectStore("sales_sync_queue").clear(),
     tx.objectStore("offline_movements").clear(),
+    tx.objectStore("collections_sync_queue").clear(),
   ])
   await tx.done
+}
+
+export async function addCollectionToSyncQueue(collection: Omit<OfflineCollection, "id" | "created_at" | "updated_at" | "retry_count" | "status" | "error_message">): Promise<string> {
+  const db = await getDB()
+  const now = new Date().toISOString()
+  const id = `coll_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+
+  const record: OfflineCollection = {
+    ...collection,
+    id,
+    status: "pending",
+    error_message: null,
+    retry_count: 0,
+    created_at: now,
+    updated_at: now,
+  }
+
+  const tx = db.transaction("collections_sync_queue", "readwrite")
+  await tx.objectStore("collections_sync_queue").put(record)
+  await tx.done
+
+  if ("SyncManager" in window) {
+    try {
+      const swReg = await navigator.serviceWorker.ready
+      const registration = swReg as unknown as ServiceWorkerRegistration & {
+        sync: { register: (tag: string) => Promise<void> }
+      }
+      await registration.sync.register("sync-pending-collections")
+    } catch {
+      console.warn("[DB] Background sync registration failed for collections")
+    }
+  }
+
+  return id
+}
+
+export async function getPendingCollections(): Promise<OfflineCollection[]> {
+  const db = await getDB()
+  const tx = db.transaction("collections_sync_queue", "readonly")
+  const store = tx.objectStore("collections_sync_queue")
+  const index = store.index("by-status")
+  const items = await index.getAll("pending")
+  return items.sort((a, b) => a.created_at.localeCompare(b.created_at))
+}
+
+export async function updateCollectionQueueStatus(
+  id: string,
+  status: OfflineCollection["status"],
+  errorMessage: string | null = null
+): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction("collections_sync_queue", "readwrite")
+  const store = tx.objectStore("collections_sync_queue")
+  const record = await store.get(id)
+  if (!record) return
+
+  record.status = status
+  record.error_message = errorMessage
+  record.updated_at = new Date().toISOString()
+  if (status === "pending" && record.retry_count !== undefined) {
+    record.retry_count += 1
+  }
+  await store.put(record)
+  await tx.done
+}
+
+export async function removeCollectionFromQueue(id: string): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction("collections_sync_queue", "readwrite")
+  await tx.objectStore("collections_sync_queue").delete(id)
+  await tx.done
+}
+
+export async function getAllCollections(): Promise<OfflineCollection[]> {
+  const db = await getDB()
+  const tx = db.transaction("collections_sync_queue", "readonly")
+  return tx.objectStore("collections_sync_queue").getAll()
 }
 
 export async function getPendingSyncCount(): Promise<number> {

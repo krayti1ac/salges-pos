@@ -18,6 +18,7 @@ import {
   Snowflake,
   Lock,
   Unlock,
+  AlertCircle,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/common/WhatsAppIcon";
 import { formatClosedSince } from "@/lib/client-list-filters";
@@ -25,6 +26,7 @@ import { formatWeeklyVisitRate } from "@/lib/client-visit-rate";
 import { formatPhone } from "@/lib/utils";
 import type { Client } from "@/lib/types/sales";
 import type { ClientVisitEvaluation } from "@/lib/visit-scheduler";
+import type { PdaAction } from "@/lib/auth/pda-permissions-utils";
 import {
   calculateDistanceKm,
   formatDistanceLabel,
@@ -43,6 +45,7 @@ export interface ClientCardRowProps {
   isCalibratingGps: boolean;
   hasFrigoBreakdown: boolean;
   mdfAudit?: MdfAuditRecord;
+  canPerform: (action: PdaAction) => boolean;
   onClientClick: (client: Client) => void;
   onToggleActions: (clientId: string) => void;
   onCloseActions: () => void;
@@ -65,6 +68,7 @@ export const ClientCardRow = React.memo(function ClientCardRow({
   isCalibratingGps,
   hasFrigoBreakdown,
   mdfAudit,
+  canPerform,
   onClientClick,
   onToggleActions,
   onCloseActions,
@@ -470,12 +474,20 @@ export const ClientCardRow = React.memo(function ClientCardRow({
 
             <button
               type="button"
-              onClick={(e) => onEditClient(e, client)}
-              className="px-2.5 py-1 rounded-md bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-50 font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer"
+              onClick={(e) => {
+                if (canPerform("modifierClient")) {
+                  onEditClient(e, client);
+                }
+              }}
+              disabled={!canPerform("modifierClient")}
+              className={`px-2.5 py-1 rounded-md bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-50 font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer ${
+                !canPerform("modifierClient") ? "opacity-50 cursor-not-allowed" : ""
+              }`}
               title={isAr ? "تعديل بيانات الزبون" : "Modifier le client"}
             >
               <Edit className="w-3 h-3 text-[#0059b3]" />
               <span>{isAr ? "تعديل" : "Modifier"}</span>
+              {!canPerform("modifierClient") && <AlertCircle className="h-3 w-3 text-rose-500" />}
             </button>
 
             <button

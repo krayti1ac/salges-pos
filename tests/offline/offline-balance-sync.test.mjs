@@ -68,3 +68,32 @@ test('offline-balance: no double-counting when sync replays — balance delta is
   assert.equal(coll1, -100)
   assert.equal(coll2, -100)
 })
+
+test('offline-balance: collection reduces client balance (offline queue simulation)', () => {
+  // محاكاة طابور التحصيل أوفلاين: الرصيد الحالي 500، التحصيل 120 → الرصيد الجديد 380
+  const currentBalance = 500
+  const collected = 120
+  const delta = computeOfflineBalanceDelta({ total: 0, paid: collected, isCollection: true })
+  assert.equal(delta, -collected)
+  const newBalance = Math.max(0, currentBalance + delta)
+  assert.equal(newBalance, 380)
+})
+
+test('offline-balance: collection cannot reduce balance below zero', () => {
+  // الرصيد الحالي 50، التحصيل 200 → لا يمكن أن يصبح الرصيد سالباً
+  const currentBalance = 50
+  const collected = 200
+  const delta = computeOfflineBalanceDelta({ total: 0, paid: collected, isCollection: true })
+  const newBalance = Math.max(0, currentBalance + delta)
+  assert.equal(newBalance, 0)
+})
+
+test('offline-balance: cash sale with change does not affect client balance', () => {
+  // بيع نقدي مع تغيير: total=100, paid=150 → delta=0 (لا يؤثر على رصيد الزبون)
+  assert.equal(computeOfflineBalanceDelta({ total: 100, paid: 150 }), 0)
+})
+
+test('offline-balance: partial credit sale affects balance by remaining amount', () => {
+  // بيع جزئي آجل: total=200, paid=80 → delta=120 (يُضاف لرصيد الزبون)
+  assert.equal(computeOfflineBalanceDelta({ total: 200, paid: 80 }), 120)
+})

@@ -1,5 +1,5 @@
 // SALGES Mobile - Production Offline Service Worker v4.0
-const CACHE_NAME = 'salges-pos-v3.0.463-b463';
+const CACHE_NAME = 'salges-pos-v3.0.467-b467';
 const TILE_CACHE = 'salges-tiles-v1';
 const TILE_HOSTS = ['tile.openstreetmap.org'];
 const OFFLINE_URL = '/offline.html';

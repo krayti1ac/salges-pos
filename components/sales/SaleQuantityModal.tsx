@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PackageX } from "lucide-react";
+import { PackageX, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -18,6 +18,7 @@ import {
   type ClientLastProductPurchase,
 } from "@/lib/actions/sales";
 import { getClientOrderHistory } from "@/lib/sales/suggestedOrderEngine";
+import { useSeller } from "@/lib/context/SellerContext";
 import {
   computeColisageUnits,
   computeLineTotal,
@@ -53,6 +54,7 @@ export function SaleQuantityModal({
   onClose,
   onAddToCart,
 }: SaleQuantityModalProps) {
+  const { canPerform } = useSeller();
   /* Cartons & units are typed separately; empty string = 0 (kept invisible until the seller types). */
   const [cartonsInput, setCartonsInput] = useState("");
   const [unitsInput, setUnitsInput] = useState("");
@@ -317,18 +319,25 @@ export function SaleQuantityModal({
             <label className="text-xs font-semibold text-zinc-600">
               {isAr ? "نسبة التخفيض %" : "Remise %"}
             </label>
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              value={discount}
-              onChange={(e) =>
-                setDiscount(
-                  Math.min(100, Math.max(0, parseInt(e.target.value) || 0))
-                )
-              }
-              className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm"
-            />
+            {canPerform("remiseClient") ? (
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={discount}
+                onChange={(e) =>
+                  setDiscount(
+                    Math.min(100, Math.max(0, parseInt(e.target.value) || 0))
+                  )
+                }
+                className="mt-1 h-9 rounded border border-zinc-300 bg-white px-3 text-sm"
+              />
+            ) : (
+              <div className="mt-1 h-9 rounded border border-zinc-300 bg-zinc-50 px-3 text-sm text-zinc-400 flex items-center gap-2 opacity-50 cursor-not-allowed">
+                <AlertCircle className="h-3 w-3 text-rose-500" />
+                <span>{isAr ? "لا يوجد لديك صلاحية التخفيض" : "Pas de permission pour la remise"}</span>
+              </div>
+            )}
           </div>
 
           {/* P.Min Security Guard Indicator */}

@@ -1,12 +1,15 @@
 "use client";
 
 import { Suspense } from "react";
-import { Clock, Landmark, Store } from "lucide-react";
+import { Clock, Landmark, Store, AlertCircle } from "lucide-react";
 import PdaHeader, { POS_HEADER_PILL_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle from "@/components/common/ViewModeToggle";
 import QrScanner from "@/components/qr-scanner";
 import { usePosClientsController } from "@/hooks/usePosClientsController";
+import { useSeller } from "@/lib/context/SellerContext";
+import { useLanguage } from "@/lib/context/LanguageContext";
 import { OVERDUE_FRAME_STYLES } from "@/lib/clients/pos-clients-utils";
+import { toast } from "sonner";
 import {
   ClientsSearchAndKpiBar,
   ClientsVisitTabsBar,
@@ -18,6 +21,7 @@ import { ClientMdfAuditModal } from "@/components/clients/ClientMdfAuditModal";
 function ClientsContent() {
   const c = usePosClientsController();
   const { isAr, counters, filteredList, displaySections } = c;
+  const { canPerform } = useSeller();
 
   return (
     <div
@@ -40,13 +44,25 @@ function ClientsContent() {
                 onToggle={() => c.toggleViewMode()}
                 isAr={isAr}
               />
-              <button
-                type="button"
-                onClick={() => c.router.push("/clients/new")}
-                className={POS_HEADER_PILL_BTN_CLASS}
-              >
-                + {isAr ? "جديد" : "Nouveau"}
-              </button>
+              {canPerform("ajClient") ? (
+                <button
+                  type="button"
+                  onClick={() => c.router.push("/clients/new")}
+                  className={POS_HEADER_PILL_BTN_CLASS}
+                >
+                  + {isAr ? "جديد" : "Nouveau"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className={`${POS_HEADER_PILL_BTN_CLASS} opacity-50 cursor-not-allowed`}
+                  title={isAr ? "ليس لديك صلاحية إضافة زبون" : "Pas de permission pour ajouter un client"}
+                >
+                  + {isAr ? "جديد" : "Nouveau"}
+                  <AlertCircle className="h-3 w-3 ml-1" />
+                </button>
+              )}
             </>
           }
           bottomBar={
@@ -186,6 +202,7 @@ function ClientsContent() {
                             isCalibratingGps={c.calibratingClientId === client.id}
                             hasFrigoBreakdown={c.frigoBreakdownCodes.has(String(client.code))}
                             mdfAudit={c.mdfAuditMap[client.id]}
+                            canPerform={canPerform}
                             onClientClick={c.handleClientClick}
                             onToggleActions={c.handleToggleActions}
                             onCloseActions={c.handleCloseActions}

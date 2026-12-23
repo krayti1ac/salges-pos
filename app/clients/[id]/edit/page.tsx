@@ -18,7 +18,7 @@ export default function EditClientPage({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { agency, seller, isAuthenticated } = useSeller();
+  const { agency, seller, isAuthenticated, canPerform } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -99,6 +99,12 @@ export default function EditClientPage({
     if (!client) return;
     if (!form.name.trim()) {
       toast.error(isAr ? "يرجى إدخال اسم الزبون" : "Veuillez saisir le nom");
+      return;
+    }
+    if (!canPerform("modifierClient")) {
+      toast.error(
+        isAr ? "ليس لديك صلاحية تعديل بيانات الزبون" : "Vous n'avez pas la permission de modifier le client"
+      );
       return;
     }
 

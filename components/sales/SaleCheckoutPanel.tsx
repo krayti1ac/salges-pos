@@ -12,6 +12,7 @@ import {
   Boxes,
   PackageX,
   Plus,
+  AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ import {
 } from "@/lib/user-emballages";
 import SignaturePad from "@/components/common/SignaturePad";
 import SupervisorOverrideModal from "@/components/credit/SupervisorOverrideModal";
+import { useSeller } from "@/lib/context/SellerContext";
 import {
   calculateChangeBreakdown,
   computeLineTotal,
@@ -155,6 +157,7 @@ export function SaleCheckoutPanel({
   submitting,
   onValidateSale,
 }: SaleCheckoutPanelProps) {
+  const { canPerform } = useSeller();
   const paymentMethodLabel = (m: PaymentMethod) => {
     if (!isAr) return m;
     if (m === "ESPECE") return "نقداً";
@@ -464,11 +467,21 @@ export function SaleCheckoutPanel({
                 m === "CREDIT" &&
                 creditEvaluation.isBlocked &&
                 !creditUnlockedBySupervisor;
+              const hasCreditPerm = m !== "CREDIT" || canPerform("credit");
               return (
                 <button
                   key={m}
                   type="button"
+                  disabled={!hasCreditPerm}
                   onClick={() => {
+                    if (!hasCreditPerm) {
+                      toast.error(
+                        isAr
+                          ? "ليس لديك صلاحية البيع بالكريدي"
+                          : "Vous n'avez pas la permission pour la vente à crédit"
+                      );
+                      return;
+                    }
                     if (isBlockedCredit) {
                       onShowSupervisorModalChange(true);
                       return;
@@ -478,12 +491,19 @@ export function SaleCheckoutPanel({
                   className={`flex-1 flex items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-bold transition cursor-pointer ${
                     payment.method === m
                       ? "border-[#0052ab] dark:border-blue-500 bg-blue-50 dark:bg-blue-950/50 text-[#0052ab] dark:text-blue-300"
-                      : isBlockedCredit
-                      ? "border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100/60 dark:hover:bg-rose-950/50"
-                      : "border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-600 dark:text-slate-300"
+                      : !hasCreditPerm
+                        ? "opacity-50 cursor-not-allowed border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-400 dark:text-zinc-500"
+                        : isBlockedCredit
+                          ? "border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100/60 dark:hover:bg-rose-950/50"
+                          : "border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-600 dark:text-slate-300"
                   }`}
                 >
-                  {isBlockedCredit ? (
+                  {!hasCreditPerm ? (
+                    <span className="flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3 text-rose-500" />
+                      <span>{paymentMethodLabel(m)}</span>
+                    </span>
+                  ) : isBlockedCredit ? (
                     <span className="flex items-center gap-1">
                       <Lock className="h-3 w-3 text-rose-600" />
                       <span>{paymentMethodLabel(m)}</span>

@@ -16,6 +16,7 @@ import {
   Wallet,
   History,
   Clock,
+  AlertCircle,
 } from "lucide-react";
 import PdaHeader, { POS_HEADER_ICON_BTN_CLASS } from "@/components/layout/PdaHeader";
 import ViewModeToggle, { useViewMode } from "@/components/common/ViewModeToggle";
@@ -29,6 +30,7 @@ import {
 } from "@/lib/actions/clients";
 import { getCreditSales } from "@/lib/actions/sales";
 import { getAllSyncQueueItems } from "@/lib/offline/db";
+import { queueOfflineCollection, isOnline } from "@/lib/offline/syncManager";
 import type { Client } from "@/lib/types/sales";
 import { formatAmount, formatPhone } from "@/lib/utils";
 import { getWhatsAppUrl, buildClientBalanceWhatsAppMessage } from "@/lib/whatsapp";
@@ -67,7 +69,7 @@ const STORAGE_KEY_QUITTANCES = "salges_caisse_quittances_v1";
 const STORAGE_KEY_SETTLEMENTS = "salges_credit_settlements_v1";
 
 export default function DebtCollectionPage() {
-  const { agency, seller, isAuthenticated } = useSeller();
+  const { agency, seller, isAuthenticated, canPerform } = useSeller();
   const { language } = useLanguage();
   const isAr = language === "ar";
 
@@ -315,17 +317,65 @@ export default function DebtCollectionPage() {
       return;
     }
 
+    // Permission gate: reglement (Encaissements / Règlements)
+    if (!canPerform("reglement")) {
+      toast.error(
+        isAr ? "ليس لديك صلاحية تسجيل التحصيل" : "Vous n'avez pas la permission d'enregistrer l'encaissement"
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const res = await recordSellerEncaissement({
-        clientId: selectedClient.id,
-        clientCode: selectedClient.code,
-        amount: paidAmount,
-        paymentMethod,
-        checkNumber: paymentMethod === "CHEQ/EFF" ? checkNumber.trim() : null,
-        notes: notes.trim() || null,
-        sellerCode: seller?.seller_code || "105",
-      });
+      const online = isOnline();
+      let res: { receiptNumber: string; timestamp: string; previousBalance: number; newBalance: number };
+      
+      if (online) {
+        // Online mode - use existing API
+        const apiRes = await recordSellerEncaissement({
+          clientId: selectedClient.id,
+          clientCode: selectedClient.code,
+          amount: paidAmount,
+          paymentMethod,
+          checkNumber: paymentMethod === "CHEQ/EFF" ? checkNumber.trim() : null,
+          notes: notes.trim() || null,
+          sellerCode: seller?.seller_code || "105",
+        });
+        res = {
+          receiptNumber: apiRes.receiptNumber,
+          timestamp: apiRes.timestamp,
+          previousBalance: apiRes.previousBalance,
+          newBalance: apiRes.newBalance,
+        };
+      } else {
+        // Offline mode - queue for later sync
+        const offlineReceiptNumber = `REC-OFF-${seller?.seller_code || "105"}-${String(Date.now()).slice(-6)}`;
+        await queueOfflineCollection({
+          sellerId: seller?.id || "",
+          agencyId: agency?.id || "",
+          clientId: selectedClient.id,
+          clientCode: selectedClient.code,
+          clientName: selectedClient.name,
+          amount: paidAmount,
+          paymentMethod,
+          checkNumber: paymentMethod === "CHEQ/EFF" ? checkNumber.trim() : null,
+          notes: notes.trim() || null,
+          previousBalance,
+          newBalance,
+          receiptNumber: offlineReceiptNumber,
+        });
+        res = {
+          receiptNumber: offlineReceiptNumber,
+          timestamp: new Date().toISOString(),
+          previousBalance,
+          newBalance,
+        };
+        toast.info(
+          isAr
+            ? "تم تسجيل التحصيل في وضع عدم الاتصال. سيتم مزامنته عند استعادة الاتصال."
+            : "Encaissement enregistré hors ligne. Sera synchronisé à la reconnexion."
+        );
+      }
 
       const newQuittance: LocalQuittanceRecord = {
         id: `quit-${Date.now()}`,
@@ -477,28 +527,48 @@ export default function DebtCollectionPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setPaymentMethod("ESPECE")}
+                      onClick={() => {
+                        if (canPerform("reglement")) {
+                          setPaymentMethod("ESPECE");
+                        } else {
+                          toast.error(isAr ? "ليس لديك صلاحية تسجيل التحصيل" : "Pas de permission pour l'encaissement");
+                        }
+                      }}
+                      disabled={!canPerform("reglement")}
                       className={`py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
-                        paymentMethod === "ESPECE"
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600"
-                          : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
+                        !canPerform("reglement")
+                          ? "opacity-50 cursor-not-allowed border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500"
+                          : paymentMethod === "ESPECE"
+                            ? "border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600"
+                            : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
                       }`}
                     >
                       <Banknote className="h-4 w-4 text-emerald-600" />
                       <span>{isAr ? "نقداً" : "Espèces"}</span>
+                      {!canPerform("reglement") && <AlertCircle className="h-3 w-3 text-rose-500" />}
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => setPaymentMethod("CHEQ/EFF")}
+                      onClick={() => {
+                        if (canPerform("reglement") && canPerform("modeReglement")) {
+                          setPaymentMethod("CHEQ/EFF");
+                        } else {
+                          toast.error(isAr ? "ليس لديك صلاحية اختيار طريقة الأداء" : "Pas de permission pour choisir le mode de règlement");
+                        }
+                      }}
+                      disabled={!canPerform("reglement") || !canPerform("modeReglement")}
                       className={`py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
-                        paymentMethod === "CHEQ/EFF"
-                          ? "border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600"
-                          : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
+                        !canPerform("reglement") || !canPerform("modeReglement")
+                          ? "opacity-50 cursor-not-allowed border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500"
+                          : paymentMethod === "CHEQ/EFF"
+                            ? "border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600"
+                            : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
                       }`}
                     >
                       <CreditCard className="h-4 w-4 text-blue-600" />
                       <span>{isAr ? "شيك / كمبيالة" : "Chèque / Effet"}</span>
+                      {!canPerform("reglement") || !canPerform("modeReglement") ? <AlertCircle className="h-3 w-3 text-rose-500" /> : null}
                     </button>
                   </div>
                 </div>
