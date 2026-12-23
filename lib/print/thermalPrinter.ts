@@ -1,6 +1,8 @@
-const LINE_WIDTH_58 = 32
+import type { ClotureBalanceStatus } from "@/lib/summary/cloture-summary-utils"
 
-function padToWidth(text: string, width: number, align: "left" | "right" | "center" = "left"): string {
+export const LINE_WIDTH_58 = 32
+
+export function padToWidth(text: string, width: number, align: "left" | "right" | "center" = "left"): string {
   const clean = text.replace(/[\u0000-\u001F\u007F]/g, "").trim()
   const visibleLength = [...clean].reduce((count, char) => {
     const code = char.codePointAt(0) ?? 0
@@ -42,11 +44,11 @@ function buildLine(
   return padToWidth(truncatedLeft, maxLeft) + separator + padToWidth(truncatedRight, maxRight)
 }
 
-function buildDivider(char: string = "-", width: number = LINE_WIDTH_58): string {
+export function buildDivider(char: string = "-", width: number = LINE_WIDTH_58): string {
   return char.repeat(width)
 }
 
-function buildDottedDivider(width: number = LINE_WIDTH_58): string {
+export function buildDottedDivider(width: number = LINE_WIDTH_58): string {
   return ".".repeat(width)
 }
 
@@ -323,7 +325,7 @@ const COMMON_PRINTER_SERVICES = [
   "0000ff00-0000-1000-8000-00805f9b34fb",
 ]
 
-export async function printViaWebBluetooth(data: ThermalReceiptData): Promise<void> {
+async function writeBluetoothCommands(commands: Uint8Array): Promise<void> {
   if (typeof navigator === "undefined" || !("bluetooth" in navigator)) {
     throw new Error("L'API Web Bluetooth n'est pas supportée sur cet appareil ou ce navigateur.")
   }
@@ -364,8 +366,6 @@ export async function printViaWebBluetooth(data: ThermalReceiptData): Promise<vo
       throw new Error("Impossible de trouver le canal d'impression de l'imprimante thermique.")
     }
 
-    const commands = generateEscPosCommands(data)
-
     // Send in chunks of 64 bytes to prevent buffer overflow on mobile thermal printers
     const CHUNK_SIZE = 64
     for (let offset = 0; offset < commands.length; offset += CHUNK_SIZE) {
@@ -384,6 +384,215 @@ export async function printViaWebBluetooth(data: ThermalReceiptData): Promise<vo
     }
     throw error
   }
+}
+
+export async function printViaWebBluetooth(data: ThermalReceiptData): Promise<void> {
+  await writeBluetoothCommands(generateEscPosCommands(data))
+}
+
+export function normalizeTextForThermal(text: string): string {
+  const arabicDigits: Record<string, string> = {
+    "٠": "0",
+    "١": "1",
+    "٢": "2",
+    "٣": "3",
+    "٤": "4",
+    "٥": "5",
+    "٦": "6",
+    "٧": "7",
+    "٨": "8",
+    "٩": "9",
+  }
+  return text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/…/g, "...")
+    .replace(/[^\x00-\x7F]/g, (ch) => {
+      if (arabicDigits[ch]) return arabicDigits[ch]
+      return " "
+    })
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+export interface ClotureZTicketData {
+  sellerCode: string
+  sellerName: string
+  agencyName?: string | null
+  date: string
+  time: string
+  ticketNumber: string
+  venteBrute: number
+  reductions: number
+  venteNet: number
+  especes: number
+  collectionsEspeces: number
+  cheques: number
+  credits: number
+  depenses: number
+  recette: number
+  resultat: number
+  difference: number
+  balanceStatus: ClotureBalanceStatus
+  billetageCounts: Record<string, number>
+  pendingOfflineCount: number
+}
+
+function fmtTicket(value: number): string {
+  const n = Math.round(Number(value || 0) * 100) / 100
+  const parts = n.toFixed(2).split(".")
+  const int = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ")
+  return `${int},${parts[1]}`
+}
+
+function clotureStatusLabel(status: ClotureBalanceStatus): string {
+  if (status === "BALANCED") return "EQUILIBRE"
+  if (status === "SHORTAGE") return "MANQUANT / DEFICIT"
+  return "EXCEDENT"
+}
+
+export function generateClotureZTicketText(data: ClotureZTicketData): string {
+  const W = LINE_WIDTH_58
+  const lines: string[] = []
+
+  lines.push(padToWidth(normalizeTextForThermal("SALGES"), W, "center"))
+  lines.push(padToWidth(normalizeTextForThermal("Cloture Vendeur / Ticket Z"), W, "center"))
+  lines.push("")
+  lines.push(padToWidth(`Vendeur : ${normalizeTextForThermal(data.sellerName)} (${data.sellerCode})`, W))
+  if (data.agencyName) {
+    lines.push(padToWidth(`Agence  : ${normalizeTextForThermal(String(data.agencyName))}`, W))
+  }
+  lines.push(buildDivider("-", W))
+  lines.push(padToWidth(`Date      : ${data.date} ${data.time}`, W))
+  lines.push(padToWidth(`Ticket    : ${data.ticketNumber}`, W))
+  lines.push(buildDivider("-", W))
+  lines.push(padToWidth(`VENTE BRUTE     : ${fmtTicket(data.venteBrute)} DH`, W))
+  lines.push(padToWidth(`REDUCTIONS      : ${fmtTicket(data.reductions)} DH`, W))
+  lines.push(padToWidth(`VENTE NET       : ${fmtTicket(data.venteNet)} DH`, W))
+  lines.push(buildDivider("-", W))
+  lines.push(padToWidth(`ESPECES         : ${fmtTicket(data.especes)} DH`, W))
+  lines.push(padToWidth(`COLLECTES       : ${fmtTicket(data.collectionsEspeces)} DH`, W))
+  lines.push(padToWidth(`CHEQUES/EFF     : ${fmtTicket(data.cheques)} DH`, W))
+  lines.push(padToWidth(`CREDITS         : ${fmtTicket(data.credits)} DH`, W))
+  lines.push(padToWidth(`DEPENSES        : ${fmtTicket(data.depenses)} DH`, W))
+  lines.push(buildDivider("-", W))
+  lines.push(padToWidth(`RECETTE A LIVRER: ${fmtTicket(data.recette)} DH`, W))
+  lines.push(buildDivider("-", W))
+  lines.push(padToWidth(`RESULTAT REEL   : ${fmtTicket(data.resultat)} DH`, W))
+  lines.push(padToWidth(`DIFFERENCE      : ${fmtTicket(data.difference)} DH`, W))
+  lines.push(padToWidth(`STATUT          : ${clotureStatusLabel(data.balanceStatus)}`, W))
+  lines.push(buildDivider("-", W))
+  lines.push(padToWidth(normalizeTextForThermal("BILLETAGE TRESORERIE"), W))
+
+  const denominations: Array<{ label: string; value: number; key: string }> = [
+    { label: "200 DH", value: 200, key: "b200" },
+    { label: "100 DH", value: 100, key: "b100" },
+    { label: "50 DH", value: 50, key: "b50" },
+    { label: "20 DH", value: 20, key: "b20" },
+    { label: "10 DH", value: 10, key: "p10" },
+    { label: "5 DH", value: 5, key: "p5" },
+    { label: "2 DH", value: 2, key: "p2" },
+    { label: "1 DH", value: 1, key: "p1" },
+    { label: "0.50 DH", value: 0.5, key: "p05" },
+  ]
+
+  for (const d of denominations) {
+    const count = Number(data.billetageCounts[d.key] || 0)
+    if (count > 0) {
+      lines.push(padToWidth(`${d.label} x ${count} = ${fmtTicket(count * d.value)} DH`, W))
+    }
+  }
+
+  lines.push(buildDivider("-", W))
+  lines.push(padToWidth("EMARGEMENT VENDEUR: ____________", W))
+  lines.push(padToWidth("EMARGEMENT CAISSE : ____________", W))
+  lines.push(buildDivider("-", W))
+  lines.push(
+    padToWidth(
+      normalizeTextForThermal(
+        "Quartier olad mimoun rue 8 n24 nador / Tel : 0536 60 00 45 / 0668 80 64 00"
+      ),
+      W,
+      "center"
+    )
+  )
+
+  return lines.join("\n")
+}
+
+export function generateClotureZTicketCommands(data: ClotureZTicketData): Uint8Array {
+  const encoder = new TextEncoder()
+  const commands: number[] = [0x1b, 0x40, 0x1b, 0x61, 0x01]
+  const text = generateClotureZTicketText(data)
+  for (const line of text.split("\n")) {
+    commands.push(...encoder.encode(line), 0x0a)
+  }
+  commands.push(0x1b, 0x69, 0x00)
+  return new Uint8Array(commands)
+}
+
+export async function printClotureZTicketViaBluetooth(data: ClotureZTicketData): Promise<void> {
+  await writeBluetoothCommands(generateClotureZTicketCommands(data))
+}
+
+export function openClotureZTicketPrintWindow(data: ClotureZTicketData): void {
+  const receiptText = generateClotureZTicketText(data)
+  const receiptHtml = receiptText
+    .split("\n")
+    .map((line) => `<div>${escapeHtml(line)}</div>`)
+    .join("")
+
+  const printWindow = window.open("", "_blank", "width=320,height=700")
+  if (!printWindow) {
+    window.print()
+    return
+  }
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="fr">
+      <head>
+        <meta charset="UTF-8" />
+        <title>Ticket Z ${data.ticketNumber}</title>
+        <style>
+          @page {
+            size: 58mm auto;
+            margin: 0;
+          }
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+          }
+          body {
+            font-family: "Courier New", Courier, "JetBrains Mono", monospace;
+            font-size: 11px;
+            line-height: 1.3;
+            color: #000;
+            background: #fff;
+            padding: 3mm;
+            width: 58mm;
+          }
+          div {
+            white-space: pre;
+            overflow: hidden;
+          }
+          @media print {
+            body {
+              padding: 0;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        ${receiptHtml}
+      </body>
+    </html>
+  `)
+  printWindow.document.close()
+  printWindow.focus()
+  printWindow.print()
 }
 
 export function openPrintWindow(data: ThermalReceiptData): void {

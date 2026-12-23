@@ -1,8 +1,16 @@
 {
-  "version": "3.0.468",
-  "build": 468,
+  "version": "3.0.470",
+  "build": 470,
   "updatedAt": "2026-12-23",
   "history": [
+    {
+      "version": "3.0.470",
+      "build": 470,
+      "bumpType": "patch",
+      "date": "2026-12-23",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
+    },
     {
       "version": "3.0.468",
       "build": 468,
@@ -114,14 +122,6 @@
       "date": "2026-12-12",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.413"
-    },
-    {
-      "version": "3.0.412",
-      "build": 413,
-      "bumpType": "patch",
-      "date": "2026-12-12",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.412"
     }
   ],
   "files": {
@@ -164,6 +164,10 @@
     "app/api/payments/route.ts": {
       "hash": "92b65494764b0cc4c96b44c5268f48d146270813ad3c5cdba2fae1119b3ea3cd",
       "lines": 216
+    },
+    "app/api/pos-clotures/route.ts": {
+      "hash": "ddc3181f62c88b93b498b97bbd18dadaef631928cc3215541a74135340bb70b1",
+      "lines": 46
     },
     "app/api/product-lots/nearest/route.ts": {
       "hash": "cb1a320824e912d6bdd55ec2d49d7076c28f6647dc22fa17624ee41823110881",
@@ -406,8 +410,8 @@
       "lines": 742
     },
     "app/summary/page.tsx": {
-      "hash": "a5146053a69a578382692fd89e03ae086c07a2f38e87dafc9be920e7299dbbbb",
-      "lines": 834
+      "hash": "4c51982fa881e8164a26cf6c4459aa53b382ef0fe398811bcfcf2ac472504c10",
+      "lines": 1336
     },
     "app/transfers/new/page.tsx": {
       "hash": "29f9e8559fca9a6da0617a88a1c06c4051ba0cf48647b4a1c6a178588dba644a",
@@ -742,8 +746,8 @@
       "lines": 229
     },
     "lib/offline/syncManager.ts": {
-      "hash": "ea42abaf4e2275948aa8be54950dd56bd2c67d1087a10afab5925faf66e7d710",
-      "lines": 573
+      "hash": "08aa264a95ae70653fa99204bd4bc63f1570ebbc320f6befefee966263a11618",
+      "lines": 575
     },
     "lib/pos-header-meta.ts": {
       "hash": "9b5a2aaa4f8d2edd5949841eae3a31f1c3682404576fe29a5c35a9a3d35e0aa5",
@@ -754,8 +758,8 @@
       "lines": 139
     },
     "lib/print/thermalPrinter.ts": {
-      "hash": "4ddc519b08c12f93e5f99b09ca2f07688b88d90810e33742630f3bf224249e08",
-      "lines": 408
+      "hash": "91dabbc8bd91eb21a4022e05e0d756774a19ee914b4954e984125f20dc1e16c7",
+      "lines": 601
     },
     "lib/product-image-index.ts": {
       "hash": "bc6165f276d4b74ab4a15c80cbf5126c6757d7896ca44d4f4c374311457e4245",
@@ -816,6 +820,14 @@
     "lib/storage-keys.ts": {
       "hash": "124c7ff967077bc1b34882413c863a2f3a2e09875f7dda50528841766ff806f0",
       "lines": 1
+    },
+    "lib/summary/cloture-storage.ts": {
+      "hash": "279731fd655d00ba08e231d750764b1fd5332a498c0078f1baac29153e9fb63f",
+      "lines": 100
+    },
+    "lib/summary/cloture-summary-utils.ts": {
+      "hash": "12a20fb8679e939307e5b31eb888e7a2e676e2a79b1196cb59bf716eb06d1530",
+      "lines": 137
     },
     "lib/supabase/auth.ts": {
       "hash": "fc5317062723400f9a0fd09066ad1c2baae676a4d7d749dff55f21ac549563b4",

@@ -26,6 +26,7 @@ import {
   getAllCollections,
 } from "@/lib/offline/db"
 import { reportPosSyncHealth } from "@/lib/offline/syncHealthReporter"
+import { syncPendingClotures } from "@/lib/summary/cloture-storage"
 import { toast } from "sonner"
 
 const MAX_RETRIES = 3
@@ -638,6 +639,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("online", async () => {
     try {
       await syncPendingSales()
+      await syncPendingClotures()
     } catch {
       // Auto-sync failed silently; will retry on next online event
     }
