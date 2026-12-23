@@ -21,7 +21,7 @@ self.addEventListener('install', (event) => {
       });
     })
   );
-  self.skipWaiting();
+  // skipWaiting deferred to message handler for safe updates
 });
 
 self.addEventListener('activate', (event) => {
