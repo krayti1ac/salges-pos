@@ -1,8 +1,16 @@
 {
-  "version": "3.0.470",
-  "build": 470,
+  "version": "3.0.471",
+  "build": 471,
   "updatedAt": "2026-12-23",
   "history": [
+    {
+      "version": "3.0.471",
+      "build": 471,
+      "bumpType": "patch",
+      "date": "2026-12-23",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.470",
       "build": 470,
@@ -114,14 +122,6 @@
       "date": "2026-12-12",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.414"
-    },
-    {
-      "version": "3.0.413",
-      "build": 414,
-      "bumpType": "patch",
-      "date": "2026-12-12",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.413"
     }
   ],
   "files": {
@@ -166,8 +166,8 @@
       "lines": 216
     },
     "app/api/pos-clotures/route.ts": {
-      "hash": "ddc3181f62c88b93b498b97bbd18dadaef631928cc3215541a74135340bb70b1",
-      "lines": 46
+      "hash": "e452bcd0dab08e79d4fc8520c9bbf263ef74dc354880d464f0745e6be1d7266f",
+      "lines": 88
     },
     "app/api/product-lots/nearest/route.ts": {
       "hash": "cb1a320824e912d6bdd55ec2d49d7076c28f6647dc22fa17624ee41823110881",
