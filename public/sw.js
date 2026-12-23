@@ -1,5 +1,5 @@
 // SALGES Mobile - Production Offline Service Worker v4.0
-const CACHE_NAME = 'salges-pos-v3.0.460-b460';
+const CACHE_NAME = 'salges-pos-v3.0.463-b463';
 const TILE_CACHE = 'salges-tiles-v1';
 const TILE_HOSTS = ['tile.openstreetmap.org'];
 const OFFLINE_URL = '/offline.html';
@@ -21,7 +21,7 @@ self.addEventListener('install', (event) => {
       });
     })
   );
-  // Wait for explicit SKIP_WAITING from SWRegistrar once sales_sync_queue is empty
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -62,25 +62,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Product images: cache-first for /products/ (offline sales screen)
-  if (url.pathname.startsWith('/products/')) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req).then((cached) => {
-          if (cached) return cached;
-          return fetch(req).then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              const copy = networkResponse.clone();
-              cache.put(req, copy);
-            }
-            return networkResponse;
-          });
-        })
-      )
-    );
-    return;
-  }
-
   // Cache static assets (CSS, JS, Fonts, Images)
   if (
     url.pathname.startsWith('/_next/static/') ||
@@ -89,6 +70,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(req).then((cachedResponse) => {
         if (cachedResponse) {
+          // Fetch updated version in background
           fetch(req)
             .then((networkResponse) => {
               if (networkResponse && networkResponse.status === 200) {

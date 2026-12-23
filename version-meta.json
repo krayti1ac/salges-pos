@@ -1,127 +1,127 @@
 {
-  "version": "3.0.460",
-  "build": 460,
+  "version": "3.0.463",
+  "build": 463,
   "updatedAt": "2026-12-23",
   "history": [
     {
-      "version": "3.0.460",
-      "build": 460,
+      "version": "3.0.463",
+      "build": 463,
       "bumpType": "patch",
       "date": "2026-12-23",
       "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.459",
-      "build": 459,
-      "bumpType": "patch",
-      "date": "2026-12-21",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
-    },
-    {
-      "version": "3.0.458",
-      "build": 458,
-      "bumpType": "patch",
-      "date": "2026-12-21",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (5 ملف)"
-    },
-    {
-      "version": "3.0.456",
-      "build": 456,
-      "bumpType": "patch",
-      "date": "2026-12-20",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (11 ملف)"
-    },
-    {
-      "version": "3.0.455",
-      "build": 455,
-      "bumpType": "patch",
-      "date": "2026-12-20",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (5 ملف)"
-    },
-    {
-      "version": "3.0.454",
-      "build": 454,
-      "bumpType": "patch",
-      "date": "2026-12-20",
-      "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
     },
     {
-      "version": "3.0.453",
-      "build": 453,
+      "version": "3.0.462",
+      "build": 462,
       "bumpType": "patch",
-      "date": "2026-12-20",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
+      "date": "2026-12-23",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
     },
     {
-      "version": "3.0.452",
-      "build": 452,
+      "version": "3.0.432",
+      "build": 433,
       "bumpType": "patch",
-      "date": "2026-12-20",
+      "date": "2026-12-15",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.432"
+    },
+    {
+      "version": "3.0.431",
+      "build": 432,
+      "bumpType": "patch",
+      "date": "2026-12-15",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     },
     {
-      "version": "3.0.451",
-      "build": 451,
+      "version": "3.0.430",
+      "build": 431,
       "bumpType": "patch",
-      "date": "2026-12-20",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
-    },
-    {
-      "version": "3.0.450",
-      "build": 450,
-      "bumpType": "patch",
-      "date": "2026-12-20",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
-    },
-    {
-      "version": "3.0.448",
-      "build": 449,
-      "bumpType": "patch",
-      "date": "2026-12-20",
+      "date": "2026-12-15",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
     },
     {
-      "version": "3.0.447",
-      "build": 448,
+      "version": "3.0.427",
+      "build": 428,
       "bumpType": "patch",
-      "date": "2026-12-20",
+      "date": "2026-12-15",
       "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
+      "summary": "ترقية محلية (patch) إلى v3.0.427"
     },
     {
-      "version": "3.0.446",
-      "build": 447,
+      "version": "3.0.418",
+      "build": 419,
       "bumpType": "patch",
-      "date": "2026-12-20",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.445",
-      "build": 446,
-      "bumpType": "patch",
-      "date": "2026-12-20",
+      "date": "2026-12-14",
       "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
+      "summary": "ترقية محلية (patch) إلى v3.0.418"
     },
     {
-      "version": "3.0.442",
-      "build": 443,
+      "version": "3.0.417",
+      "build": 418,
       "bumpType": "patch",
-      "date": "2026-12-20",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (56 ملف)"
+      "date": "2026-12-13",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.417"
+    },
+    {
+      "version": "3.0.416",
+      "build": 417,
+      "bumpType": "patch",
+      "date": "2026-12-13",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.416"
+    },
+    {
+      "version": "3.0.415",
+      "build": 416,
+      "bumpType": "patch",
+      "date": "2026-12-13",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.415"
+    },
+    {
+      "version": "3.0.414",
+      "build": 415,
+      "bumpType": "patch",
+      "date": "2026-12-12",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.414"
+    },
+    {
+      "version": "3.0.413",
+      "build": 414,
+      "bumpType": "patch",
+      "date": "2026-12-12",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.413"
+    },
+    {
+      "version": "3.0.412",
+      "build": 413,
+      "bumpType": "patch",
+      "date": "2026-12-12",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.412"
+    },
+    {
+      "version": "3.0.411",
+      "build": 412,
+      "bumpType": "patch",
+      "date": "2026-12-12",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.411"
+    },
+    {
+      "version": "3.0.410",
+      "build": 411,
+      "bumpType": "patch",
+      "date": "2026-12-12",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.410"
     }
   ],
   "files": {
@@ -258,8 +258,8 @@
       "lines": 18
     },
     "app/caisse/collection/page.tsx": {
-      "hash": "d7e18a9474c618ee28104a42ea3c1b9e6c4e5dc75b39f12f9311c74d6b8405d5",
-      "lines": 918
+      "hash": "98dc338316a0bd38d850742c2253a8210d257152a09eb2b090345c5609e06faa",
+      "lines": 852
     },
     "app/caisse/movements/page.tsx": {
       "hash": "923bc096fa7e3da4183fbb1f4c650569160425aec5366de177abd00715a9f1f4",
@@ -282,12 +282,12 @@
       "lines": 491
     },
     "app/clients/page.tsx": {
-      "hash": "7df3a37bdd9b0392045a1efee0117c11927b3509c90b3574064900183ea1e8f3",
-      "lines": 237
+      "hash": "e0b8d47a842cb19393c914369faefcbee5e5b4756bafbde7f1a1afd98c7ed810",
+      "lines": 220
     },
     "app/clients/[id]/edit/page.tsx": {
-      "hash": "df624e7db41cc5aa880d9a5e46aa3be69fad96604176409bdfc3d4c14cc34e16",
-      "lines": 328
+      "hash": "01cf7df95f05b334e59742c5d97b8c668101e8663b42b507fabd06b70bdab7bb",
+      "lines": 322
     },
     "app/crates/page.tsx": {
       "hash": "839b545949ce99bf381897c054cd10a9bad64192c784553f15d1e4d0505b07cd",
@@ -358,7 +358,7 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "b42a23b0bd82b8d8fb2c02236f3977d96858c3edbd0c8ac29dd2b7811fb50b56",
+      "hash": "a19874a363a913ed7bdd587c96530945145c0f31b4c1788c73b991fc9e0d5376",
       "lines": 322
     },
     "app/pos-map/page.tsx": {
@@ -382,8 +382,8 @@
       "lines": 864
     },
     "app/sales/history/page.tsx": {
-      "hash": "735e3c45292546be0a514464bc8a294b74047b3f5fe1213109f43e5e93cbff76",
-      "lines": 806
+      "hash": "b9959905eecca54c4f512b900f7286dcb68ec7f83d2740f1d9c6a31ced6a9b38",
+      "lines": 805
     },
     "app/sales/new/page.tsx": {
       "hash": "dec6933e5c088abc07cf2c44f89035091dc2ddc94b0edd3245942d99db15323f",
@@ -430,8 +430,8 @@
       "lines": 94
     },
     "components/clients/ClientCardRow.tsx": {
-      "hash": "b75f64616540c854cb858b7762ad2a8bf7dfa10c47407ba766c2a577878f8249",
-      "lines": 599
+      "hash": "72dcbdb11bfb02405e6e6d1b001f2f78ec32c939b631833e9d97f27d90598cb2",
+      "lines": 587
     },
     "components/clients/ClientMdfAuditModal.tsx": {
       "hash": "fe32736beb08ea2b4344c5970d79336c2d381736e44281773d6bdf435b676b47",
@@ -538,8 +538,8 @@
       "lines": 61
     },
     "components/sales/SaleCheckoutPanel.tsx": {
-      "hash": "b68978c175cc73cea8b31a00dfae39d095a5020611ff0b2b234f7b36fa1af2ef",
-      "lines": 1046
+      "hash": "506911b801f6d41fdd7930d9f43c3ef4a9e2b4f0174107f955adfacfa78b31be",
+      "lines": 1026
     },
     "components/sales/SaleClientBar.tsx": {
       "hash": "48a423eeb6bbfd9a19f0d38723f7dd19c13c9e3c0a2f203f2ffcb517f91c7acd",
@@ -558,8 +558,8 @@
       "lines": 727
     },
     "components/sales/SaleQuantityModal.tsx": {
-      "hash": "b4bd6334518f258b6e6f63dddc8d2add30a708cdba669633d060f0c508ffa23a",
-      "lines": 617
+      "hash": "2f810459efd2b28c000044d3ca0503f4d1723f042d56c44fed91ddc85a6fd4f5",
+      "lines": 604
     },
     "components/sales/SaleReceiptModal.tsx": {
       "hash": "1f8c77d520d18034e90af41d7370e4ebcff1d72624afdd3a34968c0434006904",
@@ -661,6 +661,10 @@
       "hash": "d0f28c3db9c7ff5949aa97b4d1971416e810b86dd03eb66f7cbdfa2ec32b125d",
       "lines": 1253
     },
+    "lib/auth/pda-permissions-utils.ts": {
+      "hash": "4b8533950e14664bb18b5687d70e135be07a7111bb0631a341b818f605941c83",
+      "lines": 207
+    },
     "lib/auth/require-seller-session.ts": {
       "hash": "ccd6ccad395313ef06072f1a0c35dc228d0e4475247ecf2835253a22b104b910",
       "lines": 11
@@ -694,8 +698,8 @@
       "lines": 299
     },
     "lib/context/SellerContext.tsx": {
-      "hash": "c88b7d041649257e76febc60a8c996751c86556daac2a9eb3e90d47306139530",
-      "lines": 168
+      "hash": "990e2da20869501d056da815bb36a03ca9c19c3f75532c807f34c0576f2e7a64",
+      "lines": 224
     },
     "lib/context/ThemeContext.tsx": {
       "hash": "9eacd69f00f9f342df21f49f71fe2b7916238024eec14ad63f141f65de6e0cd6",
@@ -734,8 +738,8 @@
       "lines": 178
     },
     "lib/offline/db.ts": {
-      "hash": "5f68e81ac5bc1dfbd7b3413718fe4604edbca0b5c5461eb36107eedad80fb37c",
-      "lines": 448
+      "hash": "ce60d288c9f7155cab60c3944939ed862a54f768844b1711770be6433cc7cf37",
+      "lines": 342
     },
     "lib/offline/offline-balance-utils.ts": {
       "hash": "30aed6aa686569e3de5283ff4d2e48b8960f886fa80928818b581dbb41f32cd7",
@@ -746,8 +750,8 @@
       "lines": 229
     },
     "lib/offline/syncManager.ts": {
-      "hash": "9276ae8e7a5796cfd94002aab3a1b996f7fe7e50c011daabcb207e3974354ac6",
-      "lines": 571
+      "hash": "818df273bf5595f68f6640159b24d54af60179233c374426eaa53cfe0708e777",
+      "lines": 420
     },
     "lib/pos-header-meta.ts": {
       "hash": "9b5a2aaa4f8d2edd5949841eae3a31f1c3682404576fe29a5c35a9a3d35e0aa5",
@@ -890,7 +894,7 @@
       "lines": 6
     },
     "package.json#config": {
-      "hash": "d76bc30897cae76861a9630a55e66c2916d068ce9f10a6667235a9697228aa37",
+      "hash": "1ec5bf73236962387fc3f50f8e82111b7f83a4f292cf8e715a8ea22964fcdd0d",
       "lines": 1
     }
   }

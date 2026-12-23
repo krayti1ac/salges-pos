@@ -8,89 +8,89 @@ export interface AppVersionHistoryEntry {
   summary: string
 }
 
-export const APP_VERSION = "3.0.460"
-export const APP_BUILD_NUMBER = 460
+export const APP_VERSION = "3.0.463"
+export const APP_BUILD_NUMBER = 463
 export const APP_VERSION_UPDATED_AT = "2026-12-23"
 export const APP_DEPLOY_ID = "git-commit"
 export const APP_VERSION_HISTORY: AppVersionHistoryEntry[] = [
   {
-    "version": "3.0.460",
-    "build": 460,
+    "version": "3.0.463",
+    "build": 463,
     "bumpType": "patch",
     "date": "2026-12-23",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-  },
-  {
-    "version": "3.0.459",
-    "build": 459,
-    "bumpType": "patch",
-    "date": "2026-12-21",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
-  },
-  {
-    "version": "3.0.458",
-    "build": 458,
-    "bumpType": "patch",
-    "date": "2026-12-21",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (5 ملف)"
-  },
-  {
-    "version": "3.0.456",
-    "build": 456,
-    "bumpType": "patch",
-    "date": "2026-12-20",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (11 ملف)"
-  },
-  {
-    "version": "3.0.455",
-    "build": 455,
-    "bumpType": "patch",
-    "date": "2026-12-20",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (5 ملف)"
-  },
-  {
-    "version": "3.0.454",
-    "build": 454,
-    "bumpType": "patch",
-    "date": "2026-12-20",
     "deployId": "git-commit",
     "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
   },
   {
-    "version": "3.0.453",
-    "build": 453,
+    "version": "3.0.462",
+    "build": 462,
     "bumpType": "patch",
-    "date": "2026-12-20",
+    "date": "2026-12-23",
+    "deployId": "git-commit",
+    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+  },
+  {
+    "version": "3.0.432",
+    "build": 433,
+    "bumpType": "patch",
+    "date": "2026-12-15",
+    "deployId": "local",
+    "summary": "ترقية محلية (patch) إلى v3.0.432"
+  },
+  {
+    "version": "3.0.431",
+    "build": 432,
+    "bumpType": "patch",
+    "date": "2026-12-15",
+    "deployId": "git-commit",
+    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+  },
+  {
+    "version": "3.0.430",
+    "build": 431,
+    "bumpType": "patch",
+    "date": "2026-12-15",
     "deployId": "local",
     "summary": "تحديث تلقائي مع تغييرات محلية"
   },
   {
-    "version": "3.0.452",
-    "build": 452,
+    "version": "3.0.427",
+    "build": 428,
     "bumpType": "patch",
-    "date": "2026-12-20",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    "date": "2026-12-15",
+    "deployId": "local",
+    "summary": "ترقية محلية (patch) إلى v3.0.427"
   },
   {
-    "version": "3.0.451",
-    "build": 451,
+    "version": "3.0.418",
+    "build": 419,
     "bumpType": "patch",
-    "date": "2026-12-20",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    "date": "2026-12-14",
+    "deployId": "local",
+    "summary": "ترقية محلية (patch) إلى v3.0.418"
   },
   {
-    "version": "3.0.450",
-    "build": 450,
+    "version": "3.0.417",
+    "build": 418,
     "bumpType": "patch",
-    "date": "2026-12-20",
-    "deployId": "git-commit",
-    "summary": "تحديث تلقائي قبل الرفع إلى GitHub (3 ملف)"
+    "date": "2026-12-13",
+    "deployId": "local",
+    "summary": "ترقية محلية (patch) إلى v3.0.417"
+  },
+  {
+    "version": "3.0.416",
+    "build": 417,
+    "bumpType": "patch",
+    "date": "2026-12-13",
+    "deployId": "local",
+    "summary": "ترقية محلية (patch) إلى v3.0.416"
+  },
+  {
+    "version": "3.0.415",
+    "build": 416,
+    "bumpType": "patch",
+    "date": "2026-12-13",
+    "deployId": "local",
+    "summary": "ترقية محلية (patch) إلى v3.0.415"
   }
 ]
