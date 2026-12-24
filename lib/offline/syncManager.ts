@@ -29,6 +29,7 @@ import {
   getRecentSyncErrors,
 } from "@/lib/offline/db"
 import { reportPosSyncHealth } from "@/lib/offline/syncHealthReporter"
+import { flushPendingAuditLogs, logFieldAuditEvent } from "@/lib/audit/field-audit-reporter"
 import { syncPendingClotures } from "@/lib/summary/cloture-storage"
 import { toast } from "sonner"
 
@@ -366,6 +367,27 @@ export async function queueOfflineCollection(
     new_balance: collectionInput.newBalance,
     receipt_number: collectionInput.receiptNumber,
   })
+  logFieldAuditEvent({
+    actionType: "PAYMENT_RECORDED",
+    sellerCode: collectionInput.sellerId,
+    sellerName: null,
+    agencyCode: collectionInput.agencyId,
+    entityType: "payment",
+    entityId: queueId,
+    amount: collectionInput.amount,
+    summary: `Encaissement hors ligne ${collectionInput.receiptNumber}`,
+    isOffline: true,
+    metadata: {
+      client_id: collectionInput.clientId,
+      client_code: collectionInput.clientCode,
+      client_name: collectionInput.clientName,
+      payment_method: collectionInput.paymentMethod,
+      check_number: collectionInput.checkNumber ?? null,
+      previous_balance: collectionInput.previousBalance,
+      new_balance: collectionInput.newBalance,
+      receipt_number: collectionInput.receiptNumber,
+    },
+  })
 
   // Deduct collected amount from offline client balance immediately
   try {
@@ -603,6 +625,8 @@ export async function syncPendingSales(): Promise<{
         })
       }
 
+      void flushPendingAuditLogs()
+
       return { synced, failed, errors }
     } catch (error) {
       const category = categorizeError(error)
@@ -796,6 +820,7 @@ if (typeof window !== "undefined") {
     try {
       await syncPendingSales()
       await syncPendingClotures()
+      void flushPendingAuditLogs()
     } catch (error) {
       const category = categorizeError(error)
       await logSyncError({

@@ -21,6 +21,7 @@ import RecordDateBar from "@/components/common/RecordDateBar";
 import { getCreditSales } from "@/lib/actions/sales";
 import { getAllSyncQueueItems } from "@/lib/offline/db";
 import { useSeller } from "@/lib/context/SellerContext";
+import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { formatAmount, formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -313,6 +314,27 @@ export default function CreditSalesPage() {
       });
 
       if (!res.ok) throw new Error("Failed to record payment");
+
+      logFieldAuditEvent({
+        actionType: "PAYMENT_RECORDED",
+        sellerCode: seller?.seller_code || "UNKNOWN",
+        sellerName: seller?.full_name || null,
+        agencyCode: agency?.code || null,
+        entityType: "payment",
+        entityId: selectedSale.id,
+        amount: paidAmount,
+        summary: `Encaissement de ${paidAmount.toFixed(2)} DH — facture ${selectedSale.invoice_number}`,
+        metadata: {
+          invoice_number: selectedSale.invoice_number,
+          client_id: clientId,
+          client_code: clientCode,
+          payment_method: paymentMethod,
+          check_number: paymentMethod === "CHEQ/EFF" ? checkNumber.trim() : null,
+          previous_balance: previousBalance,
+          new_balance: newBalance,
+          source: "credit_settlement",
+        },
+      });
 
       const newSettlement: SettlementRecord = {
         id: `settle-${Date.now()}`,

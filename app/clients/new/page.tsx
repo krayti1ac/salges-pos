@@ -7,6 +7,7 @@ import PdaHeader from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getSectors, addClient } from "@/lib/actions/clients";
+import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter";
 import {
   VISIT_FREQUENCY_OPTIONS,
   DAY_NAMES_AR,
@@ -185,6 +186,19 @@ export default function NewClientPage() {
         notes: form.type || form.address || null,
         visit_frequency: form.visit_frequency,
         visit_days: form.visit_days,
+      });
+      logFieldAuditEvent({
+        actionType: "CLIENT_CREATED",
+        sellerCode: seller?.seller_code || "UNKNOWN",
+        sellerName: seller?.full_name || null,
+        agencyCode: agency?.code || null,
+        entityType: "client",
+        entityId: created.id,
+        summary: `Client créé: ${created.name} (${created.code})`,
+        metadata: {
+          client_code: created.code,
+          source: "pos_new_client",
+        },
       });
       toast.success(
         isAr ? "تم حفظ الزبون بنجاح" : "Client enregistré avec succès"

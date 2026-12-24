@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter";
 
 interface PaymentFormProps {
   clientId: string;
@@ -20,6 +21,7 @@ export default function PaymentForm({ clientId, onPaymentRecorded }: PaymentForm
     setError(null);
     setSuccess(false);
     setIsSubmitting(true);
+    const numericAmount = Number.parseFloat(amount);
 
     try {
       const response = await fetch("/api/payments", {
@@ -29,7 +31,7 @@ export default function PaymentForm({ clientId, onPaymentRecorded }: PaymentForm
         },
         body: JSON.stringify({
           client_id: clientId,
-          amount: parseFloat(amount),
+          amount: numericAmount,
           description,
         }),
       });
@@ -45,6 +47,19 @@ export default function PaymentForm({ clientId, onPaymentRecorded }: PaymentForm
       setSuccess(true);
       setAmount("");
       setDescription("");
+      logFieldAuditEvent({
+        actionType: "PAYMENT_RECORDED",
+        sellerCode: "UNKNOWN",
+        entityType: "payment",
+        entityId: clientId,
+        amount: Number.isFinite(numericAmount) ? numericAmount : null,
+        summary: `Encaissement de ${numericAmount.toFixed(2)} DH`,
+        metadata: {
+          client_id: clientId,
+          description,
+          source: "client_payment_form",
+        },
+      });
       onPaymentRecorded();
       setTimeout(() => setSuccess(false), 3000);
     } catch {

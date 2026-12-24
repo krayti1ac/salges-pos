@@ -7,6 +7,7 @@ import PdaHeader from "@/components/layout/PdaHeader";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { getClientsByAgency, updateClient } from "@/lib/actions/clients";
+import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter";
 import { toast } from "sonner";
 import QrScanner from "@/components/qr-scanner";
 import type { Client } from "@/lib/types/sales";
@@ -121,6 +122,30 @@ export default function EditClientPage({
         latitude: form.latitude ? parseFloat(form.latitude) : null,
         longitude: form.longitude ? parseFloat(form.longitude) : null,
         notes: form.notes || null,
+      });
+      logFieldAuditEvent({
+        actionType: "CLIENT_EDITED",
+        sellerCode: seller?.seller_code || "UNKNOWN",
+        sellerName: seller?.full_name || null,
+        agencyCode: agency?.code || null,
+        entityType: "client",
+        entityId: client.id,
+        summary: `Client mis à jour: ${form.name.trim()}`,
+        metadata: {
+          client_code: client.code,
+          source: "pos_client_edit",
+          fields: [
+            "qr_code",
+            "name",
+            "phone",
+            "ice",
+            "fridge_number",
+            "address",
+            "latitude",
+            "longitude",
+            "notes",
+          ],
+        },
       });
       toast.success(isAr ? "تم تحديث بيانات الزبون بنجاح" : "Client mis à jour");
       router.push(`/clients`);

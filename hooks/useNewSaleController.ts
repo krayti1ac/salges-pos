@@ -53,7 +53,9 @@ import {
   type DayOfWeek,
 } from "@/lib/visit-scheduler";
 import { createSale } from "@/lib/actions/sales";
-import { isOnline, queueOfflineSale } from "@/lib/offline/syncManager";
+import { isOnline, queueOfflineSale } from "@/lib/offline/syncManager"
+import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter"
+import type { BuildFieldAuditEventInput } from "@/lib/audit/field-audit-engine";
 import { getPromotions, type PromotionRule } from "@/lib/actions/promotions";
 import {
   evaluateCartPromotions,
@@ -93,6 +95,20 @@ import {
 
 const fmt = (n: number) => formatAmount(n);
 const POS_NEAREST_EXPIRY_CACHE_KEY = "salges_pos_nearest_expiry_v1";
+
+function logAudit(
+  sellerCode: string,
+  sellerName: string | null,
+  agencyCode: string | null,
+  input: Omit<BuildFieldAuditEventInput, "sellerCode" | "sellerName" | "agencyCode">
+): void {
+  logFieldAuditEvent({
+    ...input,
+    sellerCode,
+    sellerName,
+    agencyCode,
+  });
+}
 
 export function useNewSaleController() {
   const router = useRouter();
@@ -1263,11 +1279,11 @@ export function useNewSaleController() {
             : `⛔ Attention : "${item.product.designation}" ajouté malgré un lot expiré (${exp.nearestDlcDate}) — vérifiez la DLC !`
         );
       }
+      const up = computeUnitPrice(item.product.pu, priceType);
       setCart((prev) => {
         const existing = prev.find(
           (l) => l.product.id === item.product.id && !l.isPromo
         );
-        const up = computeUnitPrice(item.product.pu, priceType);
         let updatedList: CartLine[] = [];
         if (existing) {
           updatedList = prev.map((l) =>
@@ -1290,6 +1306,27 @@ export function useNewSaleController() {
 
         return applyPromotionsToCart(updatedList, promotionRules, products);
       });
+      if (discount > 0) {
+        logAudit(
+          seller?.seller_code || "UNKNOWN",
+          seller?.full_name || null,
+          agency?.code || null,
+          {
+            actionType: "DISCOUNT_APPLIED",
+            entityType: "cart",
+            entityId: item.product.id,
+            amount: computeLineTotal(qty, up, discount),
+            summary: `Remise ${discount}% sur ${item.product.designation}`,
+            metadata: {
+              product_code: item.product.code,
+              product_id: item.product.id,
+              quantity: qty,
+              discount_percent: discount,
+              price_type: priceType,
+            },
+          }
+        );
+      }
       setSelectedTruckItem(null);
       toast.success(isAr ? "تمت الإضافة إلى السلة" : "Ajouté au panier");
     },
@@ -1489,6 +1526,30 @@ export function useNewSaleController() {
     );
   }, []);
 
+  const clearCart = useCallback(() => {
+    if (cart.length === 0) return
+    logAudit(
+      seller?.seller_code || "UNKNOWN",
+      seller?.full_name || null,
+      agency?.code || null,
+      {
+        actionType: "CART_CLEARED",
+        entityType: "cart",
+        amount: cartTotal,
+        summary: `Panier vidé (${cart.length} article(s))`,
+        metadata: {
+          item_count: cart.length,
+          items: cart.map((line) => ({
+            product_code: line.product.code,
+            quantity: line.quantity,
+            discount: line.discount,
+          })),
+        },
+      }
+    );
+    setCart([]);
+  }, [cart, cartTotal, seller?.seller_code, seller?.full_name, agency?.code]);
+
   const handleValidateSale = useCallback(async () => {
     if (!seller?.id || cart.length === 0) return;
     if (!hasSelectedClient) {
@@ -1576,6 +1637,27 @@ export function useNewSaleController() {
       creditEvaluation.isBlocked &&
       !creditUnlockedBySupervisor
     ) {
+      logAudit(
+        seller.seller_code,
+        seller.full_name,
+        agency?.code || null,
+        {
+          actionType: "CREDIT_LIMIT_BLOCKED",
+          entityType: "client",
+          entityId: client.id || null,
+          amount: netInvoiceTotal,
+          summary: "Vente à crédit bloquée: plafond de crédit dépassé",
+          metadata: {
+            client_code: client.code || null,
+            payment_method: payment.method,
+            credit_status: creditEvaluation.status,
+            current_balance: creditEvaluation.balance,
+            credit_limit: creditEvaluation.creditLimit,
+            new_balance_after_sale: creditEvaluation.newBalanceAfterSale,
+            overdue_amount: creditEvaluation.overdueAmount,
+          },
+        }
+      );
       setShowSupervisorModal(true);
       toast.error(
         isAr
@@ -1752,6 +1834,26 @@ export function useNewSaleController() {
           casiersBalanceAfter: newCasierBalance,
         });
         persistDailyExchangeLog(queueId);
+        logAudit(
+          seller.seller_code,
+          seller.full_name,
+          agency?.code || null,
+          {
+            actionType: "SALE_CREATED",
+            entityType: "sale",
+            entityId: queueId,
+            amount: netInvoiceTotal,
+            summary: `Vente enregistrée hors ligne ${queueId}`,
+            isOffline: true,
+            metadata: {
+              client_code: client.code || "999",
+              items_count: items.length,
+              payment_method: payment.method,
+              total: netInvoiceTotal,
+              exchange_total: exchangeTotal,
+            },
+          }
+        );
         if (client.id && client.id !== "divers") {
           recordClientVisit({
             clientId: client.id,
@@ -1767,7 +1869,7 @@ export function useNewSaleController() {
             ? "تم تسجيل المبيعة محلياً — ستتم المزامنة عند الاتصال"
             : "Vente enregistrée hors-ligne — synchronisation dès connexion"
         );
-        setCart([]);
+        clearCart();
         setClient(EMPTY_CLIENT);
         setExchangeCart([]);
         setCatalogMode("sale");
@@ -1809,6 +1911,25 @@ export function useNewSaleController() {
           gpsLat: gpsLat ?? null,
           gpsLng: gpsLng ?? null,
         });
+        logAudit(
+          seller.seller_code,
+          seller.full_name,
+          agency?.code || null,
+          {
+            actionType: "SALE_CREATED",
+            entityType: "sale",
+            entityId: invoice.id || invoice.invoice_number,
+            amount: netInvoiceTotal,
+            summary: `Vente enregistrée ${invoice.invoice_number}`,
+            metadata: {
+              client_code: client.code || "999",
+              items_count: items.length,
+              payment_method: payment.method,
+              total: netInvoiceTotal,
+              exchange_total: exchangeTotal,
+            },
+          }
+        );
         persistDailyExchangeLog(invoice.invoice_number);
         if (client.id && client.id !== "divers") {
           recordClientVisit({
@@ -1838,7 +1959,7 @@ export function useNewSaleController() {
         }
         setLastInvoice(invoice);
         setShowReceipt(true);
-        setCart([]);
+        clearCart();
         setClient(EMPTY_CLIENT);
         setExchangeCart([]);
         setCatalogMode("sale");
@@ -1886,6 +2007,7 @@ export function useNewSaleController() {
     boxesDelivered,
     boxesReturned,
     resetEmballageCounts,
+    clearCart,
     newCasierBalance,
     payment,
     agency,
@@ -2031,6 +2153,7 @@ export function useNewSaleController() {
     handleUpdateExchangeQty,
     handleRemoveFromExchangeCart,
     handleBarcodeScanned,
+    clearCart,
     handleValidateSale,
   };
 }

@@ -114,6 +114,32 @@ export interface OfflineCollection {
 
 export type SyncErrorCategory = "network" | "auth" | "server" | "timeout" | "unknown"
 
+export type FieldAuditActionType =
+  | "SALE_CREATED"
+  | "SALE_EDITED"
+  | "SALE_DELETED"
+  | "CART_CLEARED"
+  | "PAYMENT_RECORDED"
+  | "PAYMENT_EDITED"
+  | "CLIENT_CREATED"
+  | "CLIENT_EDITED"
+  | "PRICE_OVERRIDE"
+  | "DISCOUNT_APPLIED"
+  | "CREDIT_LIMIT_BLOCKED"
+  | "CLOTURE_SUBMITTED"
+
+export interface OfflineFieldAuditEntry {
+  id: string
+  seller_id: string
+  agency_id: string
+  action_type: FieldAuditActionType
+  entity_type: string | null
+  entity_id: string | null
+  details: Record<string, unknown> | null
+  created_at: string
+  synced_at: string | null
+}
+
 export interface OfflineSyncError {
   id: string
   category: SyncErrorCategory
@@ -174,13 +200,22 @@ interface SalgesOfflineDB extends DBSchema {
       "by-category": string
     }
   }
+  offline_field_audit: {
+    key: string
+    value: OfflineFieldAuditEntry
+    indexes: {
+      "by-created": string
+      "by-seller": string
+      "by-synced": string
+    }
+  }
 }
 
 let dbPromise: Promise<IDBPDatabase<SalgesOfflineDB>> | null = null
 
 function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<SalgesOfflineDB>("salges-offline", 3, {
+    dbPromise = openDB<SalgesOfflineDB>("salges-offline", 5, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) {
           const productStore = db.createObjectStore("offline_products", { keyPath: "id" })
@@ -211,6 +246,12 @@ function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
           errorStore.createIndex("by-occurred", "occurred_at")
           errorStore.createIndex("by-category", "category")
         }
+        if (oldVersion < 5) {
+          const auditStore = db.createObjectStore("offline_field_audit", { keyPath: "id" })
+          auditStore.createIndex("by-created", "created_at")
+          auditStore.createIndex("by-seller", "seller_id")
+          auditStore.createIndex("by-synced", "synced_at")
+        }
       },
       blocked() {
         console.warn("[DB] Database upgrade blocked")
@@ -226,7 +267,7 @@ function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
 export async function clearAllOfflineData(): Promise<void> {
   const db = await getDB()
   const tx = db.transaction(
-    ["offline_products", "offline_clients", "sales_sync_queue", "offline_movements", "collections_sync_queue", "offline_sync_errors"],
+    ["offline_products", "offline_clients", "sales_sync_queue", "offline_movements", "collections_sync_queue", "offline_sync_errors", "offline_field_audit"],
     "readwrite"
   )
   await Promise.all([
@@ -236,6 +277,7 @@ export async function clearAllOfflineData(): Promise<void> {
     tx.objectStore("offline_movements").clear(),
     tx.objectStore("collections_sync_queue").clear(),
     tx.objectStore("offline_sync_errors").clear(),
+    tx.objectStore("offline_field_audit").clear(),
   ])
   await tx.done
 }

@@ -1,4 +1,5 @@
 import type { ClotureSnapshotOutput } from "./cloture-summary-utils"
+import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter"
 
 export interface ClotureSnapshotRecord extends ClotureSnapshotOutput {
   id: string
@@ -101,6 +102,22 @@ export async function syncPendingClotures(): Promise<{ synced: number; failed: n
     const result = await syncClotureSnapshotToServer(record)
     if (result.ok) {
       markClotureSynced(record.date)
+      logFieldAuditEvent({
+        actionType: "CLOTURE_SUBMITTED",
+        sellerCode: "UNKNOWN",
+        entityType: "cloture",
+        entityId: record.id,
+        amount: record.venteNet,
+        summary: `Clôture du ${record.date} soumise`,
+        metadata: {
+          date: record.date,
+          vente_net: record.venteNet,
+          recette: record.recette,
+          resultat: record.resultat,
+          difference: record.difference,
+          balance_status: record.balanceStatus,
+        },
+      })
       synced++
     } else {
       failed++

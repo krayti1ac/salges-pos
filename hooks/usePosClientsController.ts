@@ -38,6 +38,7 @@ import {
   type DayOfWeek,
 } from "@/lib/visit-scheduler";
 import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter";
 import { getTodayLocalDate } from "@/lib/date-range";
 import {
   getScheduledSectorsForDate,
@@ -486,6 +487,20 @@ export function usePosClientsController() {
           clientId: client.id,
           shopStatus: nextStatus,
           reason: nextStatus === "FERME" ? "Magasin fermé signalé depuis POS" : null,
+        });
+        logFieldAuditEvent({
+          actionType: "CLIENT_EDITED",
+          sellerCode: seller?.seller_code || "UNKNOWN",
+          sellerName: seller?.full_name || null,
+          agencyCode: agency?.code || null,
+          entityType: "client",
+          entityId: client.id,
+          summary: `Statut du magasin du client ${client.name} mis à jour: ${nextStatus}`,
+          metadata: {
+            client_code: client.code || null,
+            shop_status: nextStatus,
+            source: "pos",
+          },
         });
         toast.success(
           nextStatus === "ACTIF"
