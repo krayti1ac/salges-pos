@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SupabaseProvider } from "@/components/supabase-provider";
 import { SellerProvider } from "@/lib/context/SellerContext";
+import { KioskProvider } from "@/lib/context/KioskContext";
 import { LanguageProvider } from "@/lib/context/LanguageContext";
 import { ThemeProvider } from "@/lib/context/ThemeContext";
 import { Toaster } from "sonner";
@@ -66,10 +67,12 @@ export default function RootLayout({
           <ThemeProvider>
             <LanguageProvider>
               <SellerProvider>
-                <SWRegistrar />
-                <div className="w-full min-h-full flex-1 flex flex-col">
-                  {children}
-                </div>
+                <KioskProvider>
+                  <SWRegistrar />
+                  <div className="w-full min-h-full flex-1 flex flex-col">
+                    {children}
+                  </div>
+                </KioskProvider>
               </SellerProvider>
             </LanguageProvider>
           </ThemeProvider>

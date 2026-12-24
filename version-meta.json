@@ -1,8 +1,16 @@
 {
-  "version": "3.0.472",
-  "build": 472,
+  "version": "3.0.473",
+  "build": 473,
   "updatedAt": "2026-12-24",
   "history": [
+    {
+      "version": "3.0.473",
+      "build": 473,
+      "bumpType": "patch",
+      "date": "2026-12-24",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (2 ملف)"
+    },
     {
       "version": "3.0.472",
       "build": 472,
@@ -114,14 +122,6 @@
       "date": "2026-12-13",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.416"
-    },
-    {
-      "version": "3.0.415",
-      "build": 416,
-      "bumpType": "patch",
-      "date": "2026-12-13",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.415"
     }
   ],
   "files": {
@@ -346,8 +346,8 @@
       "lines": 717
     },
     "app/layout.tsx": {
-      "hash": "e43b5f8f88de415b1309947d901786c05090675ba71f6de106f07df44e931a23",
-      "lines": 76
+      "hash": "72b55bb4adeba7e0df7b977e15db7c8de50a8db2101daecee008c9ee92e615d1",
+      "lines": 79
     },
     "app/loading.tsx": {
       "hash": "cf7a4ba76765dddbb35989b91c329b3ef9f8f5cd941df2bd8d669124df3c21a0",
@@ -688,6 +688,10 @@
     "lib/clients/pos-clients-utils.ts": {
       "hash": "5d8baa7d01e1620746adafbeaf750a5452e77bf259ade80f14032a60bdff1e87",
       "lines": 348
+    },
+    "lib/context/KioskContext.tsx": {
+      "hash": "d8ba87bf451afd15485b0b351c619f25057a5200abf38a4c8c626e55a5ea8883",
+      "lines": 26
     },
     "lib/context/LanguageContext.tsx": {
       "hash": "82859b4d1a13e133b8702605ce0bca75bf9dc527184385ff64f565d409176b17",
