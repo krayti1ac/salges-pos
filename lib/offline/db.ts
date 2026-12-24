@@ -112,6 +112,17 @@ export interface OfflineCollection {
   updated_at: string
 }
 
+export type SyncErrorCategory = "network" | "auth" | "server" | "timeout" | "unknown"
+
+export interface OfflineSyncError {
+  id: string
+  category: SyncErrorCategory
+  message: string
+  endpoint?: string | null
+  status?: number | null
+  occurred_at: string
+}
+
 interface SalgesOfflineDB extends DBSchema {
   offline_products: {
     key: string
@@ -155,13 +166,21 @@ interface SalgesOfflineDB extends DBSchema {
       "by-seller": string
     }
   }
+  offline_sync_errors: {
+    key: string
+    value: OfflineSyncError
+    indexes: {
+      "by-occurred": string
+      "by-category": string
+    }
+  }
 }
 
 let dbPromise: Promise<IDBPDatabase<SalgesOfflineDB>> | null = null
 
 function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<SalgesOfflineDB>("salges-offline", 2, {
+    dbPromise = openDB<SalgesOfflineDB>("salges-offline", 3, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) {
           const productStore = db.createObjectStore("offline_products", { keyPath: "id" })
@@ -187,6 +206,11 @@ function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
           collectionStore.createIndex("by-created", "created_at")
           collectionStore.createIndex("by-seller", "seller_id")
         }
+        if (oldVersion < 3) {
+          const errorStore = db.createObjectStore("offline_sync_errors", { keyPath: "id" })
+          errorStore.createIndex("by-occurred", "occurred_at")
+          errorStore.createIndex("by-category", "category")
+        }
       },
       blocked() {
         console.warn("[DB] Database upgrade blocked")
@@ -202,7 +226,7 @@ function getDB(): Promise<IDBPDatabase<SalgesOfflineDB>> {
 export async function clearAllOfflineData(): Promise<void> {
   const db = await getDB()
   const tx = db.transaction(
-    ["offline_products", "offline_clients", "sales_sync_queue", "offline_movements", "collections_sync_queue"],
+    ["offline_products", "offline_clients", "sales_sync_queue", "offline_movements", "collections_sync_queue", "offline_sync_errors"],
     "readwrite"
   )
   await Promise.all([
@@ -211,6 +235,7 @@ export async function clearAllOfflineData(): Promise<void> {
     tx.objectStore("sales_sync_queue").clear(),
     tx.objectStore("offline_movements").clear(),
     tx.objectStore("collections_sync_queue").clear(),
+    tx.objectStore("offline_sync_errors").clear(),
   ])
   await tx.done
 }
@@ -485,6 +510,70 @@ export async function markMovementSynced(id: string): Promise<void> {
   if (record) {
     record.synced_at = new Date().toISOString()
     await store.put(record)
+  }
+  await tx.done
+}
+
+const MAX_SYNC_ERRORS = 50
+
+export async function logSyncError(error: {
+  category: SyncErrorCategory
+  message: string
+  endpoint?: string | null
+  status?: number | null
+}): Promise<void> {
+  const db = await getDB()
+  const id = `err_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+  const record: OfflineSyncError = {
+    id,
+    category: error.category,
+    message: error.message,
+    endpoint: error.endpoint ?? null,
+    status: error.status ?? null,
+    occurred_at: new Date().toISOString(),
+  }
+
+  const tx = db.transaction("offline_sync_errors", "readwrite")
+  await tx.objectStore("offline_sync_errors").put(record)
+  await tx.done
+
+  // Evict oldest errors beyond the cap to prevent unbounded growth
+  try {
+    const all = await db.transaction("offline_sync_errors", "readonly").objectStore("offline_sync_errors").getAll()
+    if (all.length > MAX_SYNC_ERRORS) {
+      const sorted = all.sort((a, b) => a.occurred_at.localeCompare(b.occurred_at))
+      const toDelete = sorted.slice(0, all.length - MAX_SYNC_ERRORS)
+      const delTx = db.transaction("offline_sync_errors", "readwrite")
+      for (const item of toDelete) {
+        await delTx.objectStore("offline_sync_errors").delete(item.id)
+      }
+      await delTx.done
+    }
+  } catch {
+    // eviction is best-effort
+  }
+}
+
+export async function getRecentSyncErrors(limit = 10): Promise<OfflineSyncError[]> {
+  const db = await getDB()
+  const tx = db.transaction("offline_sync_errors", "readonly")
+  const store = tx.objectStore("offline_sync_errors")
+  const index = store.index("by-occurred")
+  const all = await index.getAll(IDBKeyRange.upperBound(new Date().toISOString()))
+  return all
+    .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))
+    .slice(0, limit)
+}
+
+export async function clearOldSyncErrors(olderThanDays = 7): Promise<void> {
+  const db = await getDB()
+  const cutoff = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000).toISOString()
+  const tx = db.transaction("offline_sync_errors", "readwrite")
+  const store = tx.objectStore("offline_sync_errors")
+  const index = store.index("by-occurred")
+  const old = await index.getAll(IDBKeyRange.upperBound(cutoff))
+  for (const item of old) {
+    await store.delete(item.id)
   }
   await tx.done
 }

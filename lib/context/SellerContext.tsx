@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { logoutSellerSession } from "@/lib/actions/auth-session";
 import { safeLocalStorageSetItem } from '@/lib/safe-storage'
 import {
@@ -207,7 +207,7 @@ export function SellerProvider({ children }: { children: React.ReactNode }) {
       const sellerList = parsed.sellerList as Seller[] | undefined;
       const found = sellerList?.find((s) => s.id === sellerId);
       if (found) {
-        let basePerms = parsed.permissions ?? {};
+        const basePerms = parsed.permissions ?? {};
         // Load cached PDA permissions for the new seller
         let pdaPerms: NormalizedPdaPermissions;
         const cached = getCachedPdaPermissions(sellerId);

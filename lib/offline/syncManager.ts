@@ -5,6 +5,8 @@ import type {
   OfflineProduct,
   OfflineClient,
   OfflineCollection,
+  OfflineSyncError,
+  SyncErrorCategory,
 } from "@/lib/offline/db"
 import {
   getPendingSales,
@@ -23,13 +25,15 @@ import {
   getPendingCollections,
   updateCollectionQueueStatus,
   removeCollectionFromQueue,
-  getAllCollections,
+  logSyncError,
+  getRecentSyncErrors,
 } from "@/lib/offline/db"
 import { reportPosSyncHealth } from "@/lib/offline/syncHealthReporter"
 import { syncPendingClotures } from "@/lib/summary/cloture-storage"
 import { toast } from "sonner"
 
 const MAX_RETRIES = 3
+const BACKOFF_BASE_MS = 1000
 
 export type SyncStatus = {
   isOnline: boolean
@@ -38,6 +42,9 @@ export type SyncStatus = {
   lastSyncAt: string | null
   error: string | null
   supabaseConnected: boolean
+  lastErrorCategory: SyncErrorCategory | null
+  nextRetryAt: string | null
+  sessionExpired: boolean
 }
 
 type StatusListener = (status: SyncStatus) => void
@@ -66,12 +73,19 @@ const initialStatus: SyncStatus = {
   lastSyncAt: null,
   error: null,
   supabaseConnected: false,
+  lastErrorCategory: null,
+  nextRetryAt: null,
+  sessionExpired: false,
 }
 
 let currentStatus: SyncStatus = { ...initialStatus }
 
 export function getSyncStatus(): SyncStatus {
   return { ...currentStatus }
+}
+
+export function getRecentErrors(limit = 10): Promise<OfflineSyncError[]> {
+  return getRecentSyncErrors(limit)
 }
 
 function setStatus(partial: Partial<SyncStatus>) {
@@ -82,6 +96,38 @@ function setStatus(partial: Partial<SyncStatus>) {
 export function isOnline(): boolean {
   if (typeof navigator === "undefined") return true
   return navigator.onLine
+}
+
+function categorizeError(error: unknown, status?: number): SyncErrorCategory {
+  if (status === 401 || status === 403) return "auth"
+  if (status === 408 || status === 504) return "timeout"
+  if (status !== undefined && status >= 500) return "server"
+  if (status === 0) return "network"
+  const message = error instanceof Error ? error.message : String(error)
+  const lower = message.toLowerCase()
+  if (
+    lower.includes("fetch") ||
+    lower.includes("network") ||
+    lower.includes("failed to fetch") ||
+    lower.includes("connection")
+  ) {
+    return "network"
+  }
+  if (lower.includes("session") || lower.includes("token") || lower.includes("unauthorized")) {
+    return "auth"
+  }
+  if (lower.includes("timeout") || lower.includes("abort")) {
+    return "timeout"
+  }
+  return "unknown"
+}
+
+function backoffDelayMs(retryCount: number): number {
+  return Math.min(BACKOFF_BASE_MS * Math.pow(2, retryCount), 30000)
+}
+
+async function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 async function checkSupabaseHealth(): Promise<boolean> {
@@ -130,8 +176,15 @@ async function syncProductData(): Promise<void> {
     if (products.length > 0) {
       await cacheProducts(products)
     }
-  } catch {
-    // products sync failed silently
+  } catch (error) {
+    const status = (error as { status?: number })?.status
+    await logSyncError({
+      category: categorizeError(error, status),
+      message: error instanceof Error ? error.message : "Échec de la synchronisation des produits",
+      endpoint: "/api/products/search",
+      status,
+    })
+    setStatus({ error: "Échec de la synchronisation des produits", lastErrorCategory: categorizeError(error, status) })
   }
 }
 
@@ -155,8 +208,15 @@ async function syncClientData(agencyId: string): Promise<void> {
     if (clients.length > 0) {
       await cacheClients(clients)
     }
-  } catch {
-    // clients sync failed silently
+  } catch (error) {
+    const status = (error as { status?: number })?.status
+    await logSyncError({
+      category: categorizeError(error, status),
+      message: error instanceof Error ? error.message : "Échec de la synchronisation des clients",
+      endpoint: `/api/clients?agencyId=${encodeURIComponent(agencyId)}`,
+      status,
+    })
+    setStatus({ error: "Échec de la synchronisation des clients", lastErrorCategory: categorizeError(error, status) })
   }
 }
 
@@ -243,8 +303,12 @@ export async function queueOfflineSale(
         reference_id: queueId,
         notes: `Vente hors ligne - ${tempInvoiceNumber}`,
       })
-    } catch {
-      // movement logging failed
+    } catch (error) {
+      await logSyncError({
+        category: "unknown",
+        message: error instanceof Error ? error.message : "Échec de l'enregistrement du mouvement hors ligne",
+        endpoint: "indexedDB:offline_movements",
+      })
     }
   }
 
@@ -252,8 +316,12 @@ export async function queueOfflineSale(
   if (balanceDue > 0 && saleInput.clientId) {
     try {
       await updateOfflineClientBalance(saleInput.clientId, balanceDue)
-    } catch {
-      // client balance update failed silently
+    } catch (error) {
+      await logSyncError({
+        category: "unknown",
+        message: error instanceof Error ? error.message : "Échec de la mise à jour du solde client hors ligne",
+        endpoint: "indexedDB:offline_clients",
+      })
     }
   }
 
@@ -302,8 +370,12 @@ export async function queueOfflineCollection(
   // Deduct collected amount from offline client balance immediately
   try {
     await updateOfflineClientBalance(collectionInput.clientId, -collectionInput.amount)
-  } catch {
-    // client balance update failed silently
+  } catch (error) {
+    await logSyncError({
+      category: "unknown",
+      message: error instanceof Error ? error.message : "Échec de la mise à jour du solde client (encaissement) hors ligne",
+      endpoint: "indexedDB:offline_clients",
+    })
   }
 
   setStatus({ pendingCount: currentStatus.pendingCount + 1 })
@@ -399,8 +471,17 @@ export async function syncPendingSales(): Promise<{
             await removeSaleFromQueue(item.id)
             synced++
           } else {
+            const category = categorizeError(new Error(result.error || "Erreur de synchronisation"), result.status)
+            await logSyncError({
+              category,
+              message: result.error || "Erreur de synchronisation inconnue",
+              endpoint: "/api/sales/sync",
+              status: result.status,
+            })
+
             const authFailure = result.status === 401 || result.code === 'INVALID_SESSION'
             if (authFailure) {
+              setStatus({ sessionExpired: true, error: "Session expirée, reconnexion requise", lastErrorCategory: "auth" })
               await updateSaleQueueStatus(item.id, 'failed', result.error || 'Session invalide')
               errors.push(`BL ${item.temporary_invoice_number}: session invalide, reconnexion requise`)
               failed++
@@ -409,6 +490,13 @@ export async function syncPendingSales(): Promise<{
             }
             const shouldRetry = (item.retry_count ?? 0) < MAX_RETRIES
             if (shouldRetry) {
+              const delay = backoffDelayMs(item.retry_count ?? 0)
+              await sleep(delay)
+              setStatus({
+                error: `Nouvelle tentative dans ${Math.round(delay / 1000)}s`,
+                lastErrorCategory: category,
+                nextRetryAt: new Date(Date.now() + delay).toISOString(),
+              })
               await updateSaleQueueStatus(item.id, "pending", result.error)
             } else {
               await updateSaleQueueStatus(item.id, "failed", result.error)
@@ -416,7 +504,14 @@ export async function syncPendingSales(): Promise<{
             }
             failed++
           }
-        } catch {
+        } catch (error) {
+          const category = categorizeError(error)
+          await logSyncError({
+            category,
+            message: error instanceof Error ? error.message : "Erreur inattendue",
+            endpoint: "/api/sales/sync",
+          })
+          setStatus({ error: error instanceof Error ? error.message : "Erreur inattendue", lastErrorCategory: category })
           failed++
           errors.push(`BL ${item.temporary_invoice_number}: Erreur inattendue`)
         }
@@ -440,11 +535,30 @@ export async function syncPendingSales(): Promise<{
           if (response.ok) {
             await markMovementSynced(movement.id)
           } else if (response.status === 401) {
+            setStatus({ sessionExpired: true, error: "Session expirée, reconnexion requise", lastErrorCategory: "auth" })
             toast.error('Session expirée. Reconnectez-vous pour synchroniser.', { duration: 5000 })
+            await logSyncError({
+              category: "auth",
+              message: "Session expirée lors de la synchronisation des mouvements",
+              endpoint: "/api/inventory/sync-movement",
+              status: 401,
+            })
             break
+          } else {
+            await logSyncError({
+              category: categorizeError(null, response.status),
+              message: `Erreur HTTP ${response.status} lors de la synchronisation du mouvement`,
+              endpoint: "/api/inventory/sync-movement",
+              status: response.status,
+            })
           }
-        } catch {
-          // movement sync failed
+        } catch (error) {
+          const category = categorizeError(error)
+          await logSyncError({
+            category,
+            message: error instanceof Error ? error.message : "Échec de la synchronisation du mouvement",
+            endpoint: "/api/inventory/sync-movement",
+          })
         }
       }
 
@@ -455,6 +569,9 @@ export async function syncPendingSales(): Promise<{
         isSyncing: false,
         pendingCount: remainingPending.length + remainingCollections.length,
         lastSyncAt: syncedAt,
+        error: errors.length > 0 ? errors[0] : null,
+        sessionExpired: false,
+        nextRetryAt: null,
       })
 
       // Also sync pending collections
@@ -487,11 +604,17 @@ export async function syncPendingSales(): Promise<{
       }
 
       return { synced, failed, errors }
-    } catch {
-      setStatus({ isSyncing: false, error: "Erreur lors de la synchronisation" })
+    } catch (error) {
+      const category = categorizeError(error)
+      await logSyncError({
+        category,
+        message: error instanceof Error ? error.message : "Erreur inattendue lors de la synchronisation",
+        endpoint: "/api/sales/sync",
+      })
+      setStatus({ isSyncing: false, error: error instanceof Error ? error.message : "Erreur lors de la synchronisation", lastErrorCategory: category })
       void reportPosSyncHealth({
         reason: "sync_error",
-        lastError: "Erreur lors de la synchronisation",
+        lastError: error instanceof Error ? error.message : "Erreur lors de la synchronisation",
       })
       return { synced: 0, failed: 0, errors: ["Erreur inattendue"] }
     } finally {
@@ -569,8 +692,17 @@ export async function syncPendingCollections(): Promise<{
         await removeCollectionFromQueue(item.id)
         synced++
       } else {
+        const category = categorizeError(new Error(result.error || "Erreur de synchronisation"), result.status)
+        await logSyncError({
+          category,
+          message: result.error || "Erreur de synchronisation inconnue",
+          endpoint: "/api/payments",
+          status: result.status,
+        })
+
         const authFailure = result.status === 401
         if (authFailure) {
+          setStatus({ sessionExpired: true, error: "Session expirée, reconnexion requise", lastErrorCategory: "auth" })
           await updateCollectionQueueStatus(item.id, 'failed', result.error || 'Session invalide')
           errors.push(`Recette ${item.receipt_number}: session invalide, reconnexion requise`)
           failed++
@@ -578,6 +710,13 @@ export async function syncPendingCollections(): Promise<{
         }
         const shouldRetry = (item.retry_count ?? 0) < MAX_RETRIES
         if (shouldRetry) {
+          const delay = backoffDelayMs(item.retry_count ?? 0)
+          await sleep(delay)
+          setStatus({
+            error: `Nouvelle tentative dans ${Math.round(delay / 1000)}s`,
+            lastErrorCategory: category,
+            nextRetryAt: new Date(Date.now() + delay).toISOString(),
+          })
           await updateCollectionQueueStatus(item.id, "pending", result.error)
         } else {
           await updateCollectionQueueStatus(item.id, "failed", result.error)
@@ -585,7 +724,14 @@ export async function syncPendingCollections(): Promise<{
         }
         failed++
       }
-    } catch {
+    } catch (error) {
+      const category = categorizeError(error)
+      await logSyncError({
+        category,
+        message: error instanceof Error ? error.message : "Erreur inattendue",
+        endpoint: "/api/payments",
+      })
+      setStatus({ error: error instanceof Error ? error.message : "Erreur inattendue", lastErrorCategory: category })
       failed++
       errors.push(`Recette ${item.receipt_number}: Erreur inattendue`)
     }
@@ -599,14 +745,24 @@ export async function initializeOfflineData(sellerId: string, agencyId: string):
 
   try {
     await syncProductData()
-  } catch {
-    // product sync failed
+  } catch (error) {
+    const category = categorizeError(error)
+    await logSyncError({
+      category,
+      message: error instanceof Error ? error.message : "Échec de l'initialisation des produits hors ligne",
+      endpoint: "/api/products/search",
+    })
   }
 
   try {
     await syncClientData(agencyId)
-  } catch {
-    // client sync failed
+  } catch (error) {
+    const category = categorizeError(error)
+    await logSyncError({
+      category,
+      message: error instanceof Error ? error.message : "Échec de l'initialisation des clients hors ligne",
+      endpoint: "/api/clients",
+    })
   }
 
   await refreshPendingCount()
@@ -640,8 +796,14 @@ if (typeof window !== "undefined") {
     try {
       await syncPendingSales()
       await syncPendingClotures()
-    } catch {
-      // Auto-sync failed silently; will retry on next online event
+    } catch (error) {
+      const category = categorizeError(error)
+      await logSyncError({
+        category,
+        message: error instanceof Error ? error.message : "Échec de la resynchronisation automatique à la reconnexion",
+        endpoint: "online-event",
+      })
+      setStatus({ error: error instanceof Error ? error.message : "Resynchronisation automatique échouée", lastErrorCategory: category })
     }
   })
 }
@@ -649,9 +811,15 @@ if (typeof window !== "undefined") {
 export async function resetOfflineData(): Promise<void> {
   try {
     await clearAllOfflineData()
-    setStatus({ pendingCount: 0, error: null, lastSyncAt: null })
+    setStatus({ pendingCount: 0, error: null, lastSyncAt: null, sessionExpired: false, nextRetryAt: null, lastErrorCategory: null })
     toast.success("Données hors ligne réinitialisées")
-  } catch {
+  } catch (error) {
+    const category = categorizeError(error)
+    await logSyncError({
+      category,
+      message: error instanceof Error ? error.message : "Échec de la réinitialisation des données hors ligne",
+      endpoint: "indexedDB:clearAll",
+    })
     toast.error("Échec de la réinitialisation des données hors ligne")
   }
 }

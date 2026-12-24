@@ -27,11 +27,13 @@ import {
   subscribeToSyncStatus,
   syncPendingSales,
   initializeOfflineData,
+  getRecentErrors,
 } from "@/lib/offline/syncManager";
 import { APP_VERSION, APP_BUILD_NUMBER } from "@/lib/app-version";
 import { resolvePosHeaderMeta } from "@/lib/pos-header-meta";
 import { toast } from "sonner";
 import { getNearbyClients } from "@/lib/actions/clients";
+import type { OfflineSyncError } from "@/lib/offline/db";
 import {
   Dialog,
   DialogContent,
@@ -80,22 +82,48 @@ export default function PdaHeader({
   const sellerMenuRef = useRef<HTMLDivElement | null>(null);
   const [syncStatus, setSyncStatus] = useState(getSyncStatus());
   const [supabaseTooltip, setSupabaseTooltip] = useState<string>("");
+  const [recentErrors, setRecentErrors] = useState<OfflineSyncError[]>([]);
+
+  const refreshErrors = useCallback(async () => {
+    try {
+      const errors = await getRecentErrors(5);
+      setRecentErrors(errors);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     const updateTooltip = () => {
       const status = getSyncStatus();
+      let base = "";
       if (status.supabaseConnected) {
-        setSupabaseTooltip(isAr ? "Supabase متصل ويعمل" : "Supabase connecté et fonctionne");
+        base = isAr ? "Supabase متصل ويعمل" : "Supabase connecté et fonctionne";
       } else if (!status.isOnline) {
-        setSupabaseTooltip(isAr ? "غير متصل بالإنترنت" : "Hors ligne");
+        base = isAr ? "غير متصل بالإنترنت" : "Hors ligne";
       } else {
-        setSupabaseTooltip(isAr ? "Supabase غير متاح" : "Supabase indisponible");
+        base = isAr ? "Supabase غير متاح" : "Supabase indisponible";
       }
+      let tooltip = base;
+      if (status.sessionExpired) {
+        tooltip += isAr ? " — الجلسة منتهية، يرجى إعادة الاتصال" : " — Session expirée, reconnectez-vous";
+      } else if (status.error) {
+        tooltip += ` — ${status.error}`;
+      } else if (recentErrors.length > 0) {
+        tooltip += ` — ${recentErrors[0].message}`;
+      }
+      setSupabaseTooltip(tooltip);
     };
     updateTooltip();
     const unsub = subscribeToSyncStatus(updateTooltip);
     return unsub;
-  }, [isAr]);
+  }, [isAr, recentErrors]);
+
+  useEffect(() => {
+    if (syncStatus.error || syncStatus.sessionExpired) {
+      void refreshErrors();
+    }
+  }, [syncStatus.error, syncStatus.sessionExpired, refreshErrors]);
 
   /* Auto-detection du client par GPS (bouton en haut de l'ecran principal) */
   const [nearbyLoading, setNearbyLoading] = useState(false);
@@ -299,7 +327,11 @@ export default function PdaHeader({
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  syncStatus.supabaseConnected ? "bg-emerald-400 shadow-[0_0_6px_#34d399]" : "bg-amber-400"
+                  syncStatus.sessionExpired || syncStatus.error
+                    ? "bg-red-500 shadow-[0_0_6px_#ef4444] animate-pulse"
+                    : syncStatus.supabaseConnected
+                    ? "bg-emerald-400 shadow-[0_0_6px_#34d399]"
+                    : "bg-amber-400"
                 }`}
                 title={supabaseTooltip}
               />
@@ -606,14 +638,16 @@ export default function PdaHeader({
                  {syncing ? (
                    <RefreshCw className="h-3 w-3 animate-spin text-sky-200 shrink-0" />
                  ) : (
-                   <span
-                     className={`h-2 w-2 rounded-full shrink-0 ${
-                       !syncStatus.isOnline || syncStatus.pendingCount > 0 || !syncStatus.supabaseConnected
-                         ? "bg-amber-400 shadow-[0_0_6px_#fbbf24]"
-                         : "bg-emerald-400 shadow-[0_0_6px_#34d399]"
-                     }`}
-                     title={supabaseTooltip}
-                   />
+                  <span
+                    className={`h-2 w-2 rounded-full shrink-0 ${
+                      syncStatus.sessionExpired || syncStatus.error
+                        ? "bg-red-500 shadow-[0_0_6px_#ef4444] animate-pulse"
+                        : !syncStatus.isOnline || syncStatus.pendingCount > 0 || !syncStatus.supabaseConnected
+                        ? "bg-amber-400 shadow-[0_0_6px_#fbbf24]"
+                        : "bg-emerald-400 shadow-[0_0_6px_#34d399]"
+                    }`}
+                    title={supabaseTooltip}
+                  />
                  )}
                  <span className="font-mono text-[11px]">{shortSellerCode}</span>
                  {syncStatus.pendingCount > 0 && (
@@ -635,6 +669,31 @@ export default function PdaHeader({
                     <p className="text-[10px] font-mono text-sky-700 dark:text-sky-400 mt-0.5">
                       v{APP_VERSION} • Build #{APP_BUILD_NUMBER}
                     </p>
+                    {(syncStatus.sessionExpired || syncStatus.error || recentErrors.length > 0) && (
+                      <div className="mt-1.5 px-1 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 rounded-lg">
+                        <p className="text-[9px] font-bold text-red-700 dark:text-red-400 leading-relaxed">
+                          {syncStatus.sessionExpired
+                            ? isAr
+                              ? "الجلسة منتهية — أعد الاتصال بالمزامنة"
+                              : "Session expirée — reconnectez-vous pour synchroniser"
+                            : syncStatus.error
+                            ? syncStatus.error
+                            : recentErrors[0]?.message}
+                        </p>
+                        {syncStatus.sessionExpired && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void syncPendingSales();
+                              setShowSellerMenu(false);
+                            }}
+                            className="mt-1 w-full rounded-md bg-red-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-red-700 transition active:scale-95 cursor-pointer"
+                          >
+                            {isAr ? "إعادة الاتصال" : "Reconnecter"}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"

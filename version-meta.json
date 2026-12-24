@@ -1,8 +1,16 @@
 {
-  "version": "3.0.471",
-  "build": 471,
-  "updatedAt": "2026-12-23",
+  "version": "3.0.472",
+  "build": 472,
+  "updatedAt": "2026-12-24",
   "history": [
+    {
+      "version": "3.0.472",
+      "build": 472,
+      "bumpType": "patch",
+      "date": "2026-12-24",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (4 ملف)"
+    },
     {
       "version": "3.0.471",
       "build": 471,
@@ -114,14 +122,6 @@
       "date": "2026-12-13",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.415"
-    },
-    {
-      "version": "3.0.414",
-      "build": 415,
-      "bumpType": "patch",
-      "date": "2026-12-12",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.414"
     }
   ],
   "files": {
@@ -502,8 +502,8 @@
       "lines": 1
     },
     "components/layout/PdaHeader.tsx": {
-      "hash": "8096371c97cda6c087fe3d7f702080f2a3b748acb2869b6a39c558d11021fd6d",
-      "lines": 738
+      "hash": "6a82225cf5a339d23353041e579d74ac91c444c2d4192d6b53d413643fe08b6d",
+      "lines": 794
     },
     "components/Navbar.tsx": {
       "hash": "3a14a3b7be6e69ddce6c5bdd5d3dcba1f5057374d624f6fd3e9e96e4d2530f59",
@@ -694,7 +694,7 @@
       "lines": 299
     },
     "lib/context/SellerContext.tsx": {
-      "hash": "990e2da20869501d056da815bb36a03ca9c19c3f75532c807f34c0576f2e7a64",
+      "hash": "bbe2fafdb9df3c466148b99ae3a2ee01ffccee23bd1158a273afc8ab734237e2",
       "lines": 224
     },
     "lib/context/ThemeContext.tsx": {
@@ -734,8 +734,8 @@
       "lines": 178
     },
     "lib/offline/db.ts": {
-      "hash": "bfad83c938873a8542c617b5935d6f4748413ca1878de57f020a2929c9673914",
-      "lines": 447
+      "hash": "99edd5e3e355b438e133712412ff37f24f8731e20ff96624fea3148e2bcf9411",
+      "lines": 526
     },
     "lib/offline/offline-balance-utils.ts": {
       "hash": "30aed6aa686569e3de5283ff4d2e48b8960f886fa80928818b581dbb41f32cd7",
@@ -746,8 +746,8 @@
       "lines": 229
     },
     "lib/offline/syncManager.ts": {
-      "hash": "08aa264a95ae70653fa99204bd4bc63f1570ebbc320f6befefee966263a11618",
-      "lines": 575
+      "hash": "ecdefc703bd59a3d82df031180f8d51283a6ba682996db3f257e452803027816",
+      "lines": 746
     },
     "lib/pos-header-meta.ts": {
       "hash": "9b5a2aaa4f8d2edd5949841eae3a31f1c3682404576fe29a5c35a9a3d35e0aa5",
