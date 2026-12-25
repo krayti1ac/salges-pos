@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import QrScanner from "@/components/qr-scanner";
 import type { Sector } from "@/lib/types/sales";
 import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import { recordFieldGpsPing, captureCurrentPosition, evaluateGeofence, DEFAULT_GEOFENCE_RADIUS_M } from "@/lib/fleet/gps-ping-reporter";
 
 const POS_CLIENT_TYPES_CACHE_KEY = "salges_pos_client_types_cache";
 
@@ -117,10 +118,28 @@ export default function NewClientPage() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        handleChange(
-          "address",
-          `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
-        );
+        const lat = Number(latitude.toFixed(6));
+        const lng = Number(longitude.toFixed(6));
+        handleChange("address", `${lat}, ${lng}`);
+
+        // Record CLIENT_POINTAGE GPS ping
+        recordFieldGpsPing({
+          seller_code: seller?.seller_code || "UNKNOWN",
+          seller_name: seller?.full_name || "Unknown Seller",
+          vehicle_id: null,
+          agency_code: agency?.code || "",
+          event_type: "CLIENT_POINTAGE",
+          latitude: lat,
+          longitude: lng,
+          accuracy_m: position.coords.accuracy ?? null,
+          speed_kmh: null,
+          client_code: null,
+          client_name: null,
+          geofence_distance_m: null,
+          geofence_status: "UNKNOWN",
+          source: "PDA",
+        });
+
         toast.success(
           isAr ? "تم تحديد الموقع الجغرافي GPS" : "Position GPS récupérée"
         );

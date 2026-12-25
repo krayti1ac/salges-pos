@@ -11,6 +11,7 @@ import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter";
 import { toast } from "sonner";
 import QrScanner from "@/components/qr-scanner";
 import type { Client } from "@/lib/types/sales";
+import { recordFieldGpsPing, evaluateGeofence, DEFAULT_GEOFENCE_RADIUS_M } from "@/lib/fleet/gps-ping-reporter";
 
 export default function EditClientPage({
   params,
@@ -93,6 +94,60 @@ export default function EditClientPage({
     handleChange(scanningField as string, text);
     setScanningField(null);
     toast.success(isAr ? "تم مسح رمز QR بنجاح" : "QR Code scanné avec succès");
+  };
+
+  const handlePointageGps = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      toast.error(isAr ? "المتصفح لا يدعم تحديد الموقع GPS" : "Géolocalisation non supportée");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = Number(position.coords.latitude.toFixed(6));
+        const lng = Number(position.coords.longitude.toFixed(6));
+        
+        // Evaluate geofence
+        const geofenceResult = evaluateGeofence(
+          lat,
+          lng,
+          client?.latitude || lat,
+          client?.longitude || lng,
+          DEFAULT_GEOFENCE_RADIUS_M
+        );
+
+        // Record CLIENT_POINTAGE GPS ping
+        recordFieldGpsPing({
+          seller_code: seller?.seller_code || "UNKNOWN",
+          seller_name: seller?.full_name || "Unknown Seller",
+          vehicle_id: null,
+          agency_code: agency?.code || "",
+          event_type: "CLIENT_POINTAGE",
+          latitude: lat,
+          longitude: lng,
+          accuracy_m: position.coords.accuracy ?? null,
+          speed_kmh: null,
+          client_code: client?.code || null,
+          client_name: client?.name || null,
+          geofence_distance_m: geofenceResult.distanceMeters,
+          geofence_status: geofenceResult.status as "INSIDE" | "OUTSIDE" | "UNKNOWN",
+          source: "PDA",
+        });
+
+        // Update form with new coordinates
+        handleChange("latitude", String(lat));
+        handleChange("longitude", String(lng));
+
+        toast.success(
+          isAr ? "تم التقاط موقع المحل GPS بنجاح 📍" : "Position GPS capturée 📍"
+        );
+      },
+      () => {
+        toast.error(
+          isAr ? "تعذر التقاط إشارة GPS، تأكد من تفعيل الموقع" : "Impossible d'obtenir le signal GPS"
+        );
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -235,24 +290,12 @@ export default function EditClientPage({
               </div>
               <button
                 type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (typeof navigator !== "undefined" && navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                      (pos) => {
-                        handleChange("latitude", pos.coords.latitude.toFixed(6));
-                        handleChange("longitude", pos.coords.longitude.toFixed(6));
-                        toast.success(isAr ? "تم تحديد الإحداثيات" : "Position GPS récupérée");
-                      },
-                      () => toast.error(isAr ? "تعذر تحديد الموقع" : "Impossible GPS")
-                    );
-                  }
-                }}
+                onClick={handlePointageGps}
                 className="shrink-0 h-[42px] px-3.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white shadow-2xs cursor-pointer transition flex items-center gap-1.5 text-xs font-bold"
                 title={isAr ? "تحديد الإحداثيات الجغرافية GPS" : "GPS"}
               >
                 <MapPin className="h-4 w-4" />
-                <span>GPS</span>
+                <span>📍 GPS</span>
               </button>
             </div>
 

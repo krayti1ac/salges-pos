@@ -1,8 +1,16 @@
 {
-  "version": "3.0.477",
-  "build": 477,
+  "version": "3.0.478",
+  "build": 478,
   "updatedAt": "2026-12-25",
   "history": [
+    {
+      "version": "3.0.478",
+      "build": 478,
+      "bumpType": "patch",
+      "date": "2026-12-25",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (6 ملف)"
+    },
     {
       "version": "3.0.477",
       "build": 477,
@@ -114,14 +122,6 @@
       "date": "2026-12-15",
       "deployId": "local",
       "summary": "تحديث تلقائي مع تغييرات محلية"
-    },
-    {
-      "version": "3.0.427",
-      "build": 428,
-      "bumpType": "patch",
-      "date": "2026-12-15",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.427"
     }
   ],
   "files": {
@@ -152,6 +152,10 @@
     "app/api/clients/[id]/route.ts": {
       "hash": "3d447b6432f9713a2cdf51d5f84294a2b4c8f1365ac394445d90c8d0240ea8cd",
       "lines": 51
+    },
+    "app/api/fleet/gps-pings/route.ts": {
+      "hash": "2abcf13b9f44f40a6959342c7c0713a63c0484c87aec222ed90da33f18feca2d",
+      "lines": 195
     },
     "app/api/health/route.ts": {
       "hash": "60e7bf1f9d9dcdc0c10402565df7b205b5eb98c0d3320775149b528222f726ad",
@@ -286,16 +290,16 @@
       "lines": 942
     },
     "app/clients/new/page.tsx": {
-      "hash": "dffff88abe3a7705ab99f73eaef3eade038a84e43b5addc1ca9fd803bb20ee8b",
-      "lines": 505
+      "hash": "afd1e5f7b587d985ba9251d23c27ef51662717b47ee7a019d3d448bf8cc50c24",
+      "lines": 521
     },
     "app/clients/page.tsx": {
       "hash": "cd7fb304f984598fd105db706ff3b2539fc1fef0fb239bb950df42760c630292",
       "lines": 237
     },
     "app/clients/[id]/edit/page.tsx": {
-      "hash": "761181ce43d121db3422b999727be3ebd7e2493ec72a5ee4270d2790a13327e2",
-      "lines": 353
+      "hash": "5fd85d8be68671510823fdb1a40088344e8682e5f0bbf37247e097fc1dc04f5a",
+      "lines": 388
     },
     "app/crates/page.tsx": {
       "hash": "839b545949ce99bf381897c054cd10a9bad64192c784553f15d1e4d0505b07cd",
@@ -737,6 +741,14 @@
       "hash": "be4fa6fadabbf53f33dcc530ab8bebfdfa6bbe44fdf411083c26b0e284ee1bd7",
       "lines": 382
     },
+    "lib/fleet/fleet-tracking-engine.ts": {
+      "hash": "b46929ee76a9ffa60d834f0e1e0ff714ccfaf7f62ae33485606713d6b7979a64",
+      "lines": 232
+    },
+    "lib/fleet/gps-ping-reporter.ts": {
+      "hash": "554d398e2dbb5b0edd5270a6ebe9482572ea3ee460bd2d4c4337d03dc0cff712",
+      "lines": 260
+    },
     "lib/i18n/fr-ar-dictionary.ts": {
       "hash": "101bcc17f89534b32bff96e27f5622ca904a861640913df9915dfecc6cec10f8",
       "lines": 2690
@@ -762,8 +774,8 @@
       "lines": 229
     },
     "lib/offline/syncManager.ts": {
-      "hash": "3380a598c9a0fe85961d934d16149a9749d8cff7b21c009a24f9a2337370bf3b",
-      "lines": 781
+      "hash": "7e24742fb910472a3df430d9e61600f762c710a103d2886579e9a00e22d31b1f",
+      "lines": 792
     },
     "lib/pos-header-meta.ts": {
       "hash": "9b5a2aaa4f8d2edd5949841eae3a31f1c3682404576fe29a5c35a9a3d35e0aa5",

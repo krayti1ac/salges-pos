@@ -37,7 +37,16 @@ import {
   type VisitFrequencyCode,
   type DayOfWeek,
 } from "@/lib/visit-scheduler";
-import { safeLocalStorageSetItem } from "@/lib/safe-storage";
+import {
+  safeLocalStorageSetItem,
+} from "@/lib/safe-storage";
+import {
+  captureCurrentPosition,
+  recordFieldGpsPing,
+  evaluateGeofence,
+  DEFAULT_GEOFENCE_RADIUS_M,
+  buildGpsPingEvent,
+} from "@/lib/fleet/gps-ping-reporter";
 import { logFieldAuditEvent } from "@/lib/audit/field-audit-reporter";
 import { getTodayLocalDate } from "@/lib/date-range";
 import {
@@ -407,6 +416,109 @@ export function usePosClientsController() {
     [isAr]
   );
 
+  const handlePointageClientGps = useCallback(
+    async (e: React.MouseEvent, client: Client) => {
+      e.stopPropagation();
+      if (!navigator.geolocation) {
+        toast.error(isAr ? "المتصفح لا يدعم تحديد الموقع GPS" : "Géolocalisation non supportée");
+        return;
+      }
+
+      setCalibratingClientId(client.id);
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            const lat = Number(pos.coords.latitude.toFixed(6));
+            const lng = Number(pos.coords.longitude.toFixed(6));
+            setUserLocation({ lat, lng });
+
+            // Evaluate geofence against client coordinates
+            const geofenceResult = evaluateGeofence(
+              lat,
+              lng,
+              client.latitude || lat,
+              client.longitude || lng,
+              DEFAULT_GEOFENCE_RADIUS_M
+            );
+
+            // Record CLIENT_POINTAGE event to fleet tracking
+            const pingEvent = buildGpsPingEvent(
+              seller?.seller_code || "UNKNOWN",
+              seller?.full_name || "Unknown Seller",
+              null,
+              agency?.code || "",
+              "CLIENT_POINTAGE",
+              lat,
+              lng,
+              {
+                accuracy_m: null,
+                speed_kmh: null,
+                client_code: client.code || "",
+                client_name: client.name || "",
+                geofence_distance_m: geofenceResult.distanceMeters,
+                geofence_status: geofenceResult.status,
+                source: "PDA",
+                isOffline: false,
+                recorded_at: new Date(),
+              }
+            );
+
+            if (pingEvent) {
+              recordFieldGpsPing(pingEvent);
+            }
+
+            // Update client GPS location
+            await updateClientGpsLocation({
+              clientId: client.id,
+              latitude: lat,
+              longitude: lng,
+            });
+
+            logFieldAuditEvent({
+              actionType: "CLIENT_EDITED",
+              sellerCode: seller?.seller_code || "UNKNOWN",
+              sellerName: seller?.full_name || null,
+              agencyCode: agency?.code || null,
+              entityType: "client",
+              entityId: client.id,
+              summary: `Pointage GPS pour ${client.name}`,
+              metadata: {
+                latitude: lat,
+                longitude: lng,
+                geofence_status: geofenceResult.status,
+                geofence_distance_m: geofenceResult.distanceMeters,
+                source: "pos_pointage",
+              },
+            });
+
+            setClients((prev) =>
+              prev.map((c) => (c.id === client.id ? { ...c, latitude: lat, longitude: lng } : c))
+            );
+            toast.success(
+              isAr
+                ? `تم تسجيل نقطة زيارة "${client.name}" (${lat.toFixed(4)}, ${lng.toFixed(4)}) 📍`
+                : `Client pointage GPS enregistré pour ${client.name} 📍`
+            );
+          } catch {
+            toast.error(isAr ? "تعذر تسجيل نقطة الزيارة" : "Erreur pointage GPS");
+          } finally {
+            setCalibratingClientId(null);
+          }
+        },
+        () => {
+          setCalibratingClientId(null);
+          toast.error(
+            isAr
+              ? "تعذر التقاط إشارة GPS. يرجى تفعيل الموقع على الجهاز."
+              : "Impossible de capter le signal GPS."
+          );
+        },
+        { timeout: 6000, enableHighAccuracy: true }
+      );
+    },
+    [isAr]
+  );
+
   const openMultiStopTourneeRoute = useCallback(() => {
     const url = buildMultiStopTourneeMapsUrl(filteredList, userLocation);
     if (!url) {
@@ -559,6 +671,33 @@ export function usePosClientsController() {
         gpsLat: lat,
         gpsLng: lng,
       });
+
+      // Record VISIT GPS ping to fleet tracking
+      if (lat !== undefined && lng !== undefined) {
+        const pingEvent = buildGpsPingEvent(
+          seller?.seller_code || "UNKNOWN",
+          seller?.full_name || "Unknown Seller",
+          null,
+          agency?.code || "",
+          "VISIT",
+          lat,
+          lng,
+          {
+            accuracy_m: null,
+            speed_kmh: null,
+            client_code: selectedClientForVisit.code || "",
+            client_name: selectedClientForVisit.name || "",
+            geofence_distance_m: null,
+            geofence_status: "UNKNOWN",
+            source: "PDA",
+            isOffline: false,
+            recorded_at: new Date(),
+          }
+        );
+        if (pingEvent) {
+          recordFieldGpsPing(pingEvent);
+        }
+      }
 
       logFieldAuditEvent({
         actionType: "CLIENT_EDITED",

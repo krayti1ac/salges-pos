@@ -30,6 +30,7 @@ import {
 } from "@/lib/offline/db"
 import { reportPosSyncHealth } from "@/lib/offline/syncHealthReporter"
 import { flushPendingAuditLogs, logFieldAuditEvent } from "@/lib/audit/field-audit-reporter"
+import { flushPendingGpsPings } from "@/lib/fleet/gps-ping-reporter"
 import { syncPendingClotures } from "@/lib/summary/cloture-storage"
 import { toast } from "sonner"
 
@@ -162,8 +163,14 @@ async function refreshPendingCount() {
  * offline (or during the cycle) reach the server as soon as possible.
  * Failure is intentionally silent: the queue persists for the next attempt.
  */
+/**
+ * Flush queued field audit events after a sync cycle so events generated
+ * offline (or during the cycle) reach the server as soon as possible.
+ * Failure is intentionally silent: the queue persists for the next attempt.
+ */
 function flushAuditQueueAfterSync(): void {
   void flushPendingAuditLogs()
+  void flushPendingGpsPings()
 }
 
 async function syncProductData(): Promise<void> {
@@ -617,6 +624,9 @@ export async function syncPendingSales(): Promise<{
           toast.success(`${collectionResult.synced} encaissement(s) synchronisé(s) avec succès`)
         }
         flushAuditQueueAfterSync()
+
+      // Also flush pending GPS pings from PDA devices
+      void flushPendingGpsPings()
       }
 
       void reportPosSyncHealth({
@@ -637,6 +647,9 @@ export async function syncPendingSales(): Promise<{
 
       flushAuditQueueAfterSync()
 
+      // Also flush pending GPS pings from PDA devices
+      void flushPendingGpsPings()
+
       return { synced, failed, errors }
     } catch (error) {
       const category = categorizeError(error)
@@ -651,6 +664,9 @@ export async function syncPendingSales(): Promise<{
         lastError: error instanceof Error ? error.message : "Erreur lors de la synchronisation",
       })
       flushAuditQueueAfterSync()
+
+      // Also flush pending GPS pings from PDA devices
+      void flushPendingGpsPings()
 
       return { synced: 0, failed: 0, errors: ["Erreur inattendue"] }
     } finally {
@@ -804,6 +820,9 @@ export async function initializeOfflineData(sellerId: string, agencyId: string):
   await refreshPendingCount()
   startSupabaseHealthCheck()
   flushAuditQueueAfterSync()
+
+      // Also flush pending GPS pings from PDA devices
+      void flushPendingGpsPings()
 }
 
 let healthCheckInterval: ReturnType<typeof setInterval> | null = null

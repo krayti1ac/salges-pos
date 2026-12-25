@@ -96,6 +96,15 @@ import {
 const fmt = (n: number) => formatAmount(n);
 const POS_NEAREST_EXPIRY_CACHE_KEY = "salges_pos_nearest_expiry_v1";
 
+// Import fleet tracking engine constants and functions
+import {
+  NADOR_DEPOT_COORDS,
+  DEFAULT_GEOFENCE_RADIUS_M,
+  buildGpsPingEvent,
+  evaluateGeofence,
+} from "@/lib/fleet/fleet-tracking-engine";
+import { recordFieldGpsPing } from "@/lib/fleet/gps-ping-reporter";
+
 function logAudit(
   sellerCode: string,
   sellerName: string | null,
@@ -1746,6 +1755,8 @@ export function useNewSaleController() {
       // Silently capture current GPS coordinates (max 1.5s wait)
       let gpsLat: number | undefined;
       let gpsLng: number | undefined;
+      let geofenceStatus: "INSIDE" | "OUTSIDE" | "UNKNOWN" = "UNKNOWN";
+      let geofenceDistanceM: number | null = null;
       if (typeof window !== "undefined" && "geolocation" in navigator) {
         try {
           const pos = await new Promise<GeolocationPosition>(
@@ -1757,6 +1768,45 @@ export function useNewSaleController() {
           );
           gpsLat = Number(pos.coords.latitude.toFixed(6));
           gpsLng = Number(pos.coords.longitude.toFixed(6));
+
+          // Evaluate geofence against client coordinates if available
+          if (client.id && client.id !== "divers" && client.latitude != null && client.longitude != null) {
+            const geofenceResult = evaluateGeofence(
+              gpsLat,
+              gpsLng,
+              client.latitude,
+              client.longitude,
+              DEFAULT_GEOFENCE_RADIUS_M
+            );
+            geofenceStatus = geofenceResult.status;
+            geofenceDistanceM = geofenceResult.distanceMeters;
+
+            // Record GPS ping event to fleet tracking
+            const pingEvent = buildGpsPingEvent(
+              seller?.seller_code || "UNKNOWN",
+              seller?.full_name || "Unknown Seller",
+              null, // vehicleId
+              agency?.code || "",
+              "SALE",
+              gpsLat,
+              gpsLng,
+              {
+                accuracy_m: null,
+                speed_kmh: null,
+                client_code: client.code || "",
+                client_name: client.name || "",
+                geofence_distance_m: geofenceDistanceM,
+                geofence_status: geofenceStatus,
+                source: "PDA",
+                isOffline: false,
+                recorded_at: new Date(),
+              }
+            );
+            
+            if (pingEvent) {
+              recordFieldGpsPing(pingEvent);
+            }
+          }
         } catch {
           // GPS optional — never block sale
         }
@@ -1887,6 +1937,34 @@ export function useNewSaleController() {
             gpsLat: gpsLat ?? null,
             gpsLng: gpsLng ?? null,
           }).catch(() => {});
+
+          // Record PAYMENT GPS ping if payment was made and GPS was captured (offline)
+          if (payment.method !== "CREDIT" && gpsLat !== undefined && gpsLng !== undefined) {
+            const paymentPingEvent = buildGpsPingEvent(
+              seller?.seller_code || "UNKNOWN",
+              seller?.full_name || "Unknown Seller",
+              null,
+              agency?.code || "",
+              "PAYMENT",
+              gpsLat,
+              gpsLng,
+              {
+                accuracy_m: null,
+                speed_kmh: null,
+                client_code: client.code || "",
+                client_name: client.name || "",
+                geofence_distance_m: geofenceDistanceM,
+                geofence_status: geofenceStatus,
+                source: "PDA",
+                isOffline: true,
+                recorded_at: new Date(),
+              }
+            );
+            
+            if (paymentPingEvent) {
+              recordFieldGpsPing(paymentPingEvent);
+            }
+          }
         }
         toast.success(
           isAr
@@ -1965,6 +2043,34 @@ export function useNewSaleController() {
             gpsLat: gpsLat ?? null,
             gpsLng: gpsLng ?? null,
           }).catch(() => {});
+
+          // Record PAYMENT GPS ping if payment was made and GPS was captured
+          if (payment.method !== "CREDIT" && gpsLat !== undefined && gpsLng !== undefined) {
+            const paymentPingEvent = buildGpsPingEvent(
+              seller?.seller_code || "UNKNOWN",
+              seller?.full_name || "Unknown Seller",
+              null,
+              agency?.code || "",
+              "PAYMENT",
+              gpsLat,
+              gpsLng,
+              {
+                accuracy_m: null,
+                speed_kmh: null,
+                client_code: client.code || "",
+                client_name: client.name || "",
+                geofence_distance_m: geofenceDistanceM,
+                geofence_status: geofenceStatus,
+                source: "PDA",
+                isOffline: false,
+                recorded_at: new Date(),
+              }
+            );
+            
+            if (paymentPingEvent) {
+              recordFieldGpsPing(paymentPingEvent);
+            }
+          }
 
           if (payment.method === "CREDIT") {
             fetch("/api/telegram/alert", {
