@@ -96,6 +96,8 @@ export async function POST(request: Request) {
   const agencyCode = String(auth.session.agency?.code || "").trim()
 
   const accepted: Record<string, unknown>[] = []
+  const acceptedIds: string[] = []
+  const droppedIds: string[] = []
   let skipped = 0
 
   for (const raw of rawEvents.slice(0, MAX_EVENTS_PER_REQUEST)) {
@@ -110,14 +112,24 @@ export async function POST(request: Request) {
       agencyCode
     )
     if (!input) {
+      if (typeof (raw as Record<string, unknown>).id === "string") {
+        droppedIds.push((raw as Record<string, unknown>).id as string)
+      }
       skipped += 1
       continue
     }
-    accepted.push(buildFieldAuditEvent(input) as unknown as Record<string, unknown>)
+    const event = buildFieldAuditEvent(input) as unknown as Record<string, unknown>
+    accepted.push(event)
+    acceptedIds.push(String(event.id))
   }
 
   if (accepted.length === 0) {
-    return NextResponse.json({ ok: true, received: 0, skipped })
+    return NextResponse.json({
+      ok: true,
+      received: [] as string[],
+      skipped,
+      dropped: droppedIds,
+    })
   }
 
   try {
@@ -129,26 +141,59 @@ export async function POST(request: Request) {
     if (error) {
       if (isErofsError(error)) {
         return NextResponse.json(
-          { ok: false, reason: "EROFS", retryable: true, received: 0, skipped },
+          {
+            ok: false,
+            reason: "EROFS",
+            retryable: true,
+            received: [] as string[],
+            skipped,
+            dropped: droppedIds,
+          },
           { status: 503 }
         )
       }
       return NextResponse.json(
-        { ok: false, reason: "storage", retryable: true, received: 0, skipped },
+        {
+          ok: false,
+          reason: "storage",
+          retryable: true,
+          received: [] as string[],
+          skipped,
+          dropped: droppedIds,
+        },
         { status: 502 }
       )
     }
 
-    return NextResponse.json({ ok: true, received: accepted.length, skipped })
+    return NextResponse.json({
+      ok: true,
+      received: acceptedIds,
+      skipped,
+      dropped: droppedIds,
+    })
   } catch (error) {
     if (isErofsError(error)) {
       return NextResponse.json(
-        { ok: false, reason: "EROFS", retryable: true, received: 0, skipped },
+        {
+          ok: false,
+          reason: "EROFS",
+          retryable: true,
+          received: [] as string[],
+          skipped,
+          dropped: droppedIds,
+        },
         { status: 503 }
       )
     }
     return NextResponse.json(
-      { ok: false, reason: "storage", retryable: true, received: 0, skipped },
+      {
+        ok: false,
+        reason: "storage",
+        retryable: true,
+        received: [] as string[],
+        skipped,
+        dropped: droppedIds,
+      },
       { status: 502 }
     )
   }

@@ -1,8 +1,16 @@
 {
-  "version": "3.0.476",
-  "build": 476,
+  "version": "3.0.477",
+  "build": 477,
   "updatedAt": "2026-12-25",
   "history": [
+    {
+      "version": "3.0.477",
+      "build": 477,
+      "bumpType": "patch",
+      "date": "2026-12-25",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.476",
       "build": 476,
@@ -114,14 +122,6 @@
       "date": "2026-12-15",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.427"
-    },
-    {
-      "version": "3.0.418",
-      "build": 419,
-      "bumpType": "patch",
-      "date": "2026-12-14",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.418"
     }
   ],
   "files": {
@@ -166,8 +166,8 @@
       "lines": 216
     },
     "app/api/pos-audit-log/route.ts": {
-      "hash": "7b516621236811c8ba5f30a41bb835efd733e4f823a0b1c1562cc99610fb60f6",
-      "lines": 136
+      "hash": "0f480b02ee621a23f05a1c69f49ee855caf012eb9400b419c12671aa87b0c963",
+      "lines": 181
     },
     "app/api/pos-clotures/route.ts": {
       "hash": "e452bcd0dab08e79d4fc8520c9bbf263ef74dc354880d464f0745e6be1d7266f",
