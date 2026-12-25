@@ -369,6 +369,16 @@ export function usePosClientsController() {
               latitude: lat,
               longitude: lng,
             });
+            logFieldAuditEvent({
+              actionType: "CLIENT_EDITED",
+              sellerCode: seller?.seller_code || "UNKNOWN",
+              sellerName: seller?.full_name || null,
+              agencyCode: agency?.code || null,
+              entityType: "client",
+              entityId: client.id,
+              summary: `GPS calibré pour ${client.name}`,
+              metadata: { latitude: lat, longitude: lng, source: "pos" },
+            });
             setClients((prev) =>
               prev.map((c) => (c.id === client.id ? { ...c, latitude: lat, longitude: lng } : c))
             );
@@ -548,6 +558,17 @@ export function usePosClientsController() {
         reasonAr: finalReason,
         gpsLat: lat,
         gpsLng: lng,
+      });
+
+      logFieldAuditEvent({
+        actionType: "CLIENT_EDITED",
+        sellerCode: seller?.seller_code || "UNKNOWN",
+        sellerName: seller?.full_name || null,
+        agencyCode: agency?.code || null,
+        entityType: "client",
+        entityId: selectedClientForVisit.id,
+        summary: `Visite sans vente enregistrée (${finalReason})`,
+        metadata: { outcome: "NO_SALE", reason: finalReason, gps_lat: lat ?? null, gps_lng: lng ?? null },
       });
 
       if (markAsPermanentlyClosed) {
@@ -813,6 +834,23 @@ export function usePosClientsController() {
       } catch {
         // ignore
       }
+
+      logFieldAuditEvent({
+        actionType: "CLIENT_EDITED",
+        sellerCode: seller?.seller_code || "UNKNOWN",
+        sellerName: seller?.full_name || null,
+        agencyCode: agency?.code || null,
+        entityType: "client",
+        entityId: targetClient.id,
+        summary: `Audit MDF pour ${targetClient.name} (${mdfStatus})`,
+        metadata: {
+          client_code: targetClient.code || null,
+          fridge_code: cleanCodeFrigo || null,
+          status: mdfStatus,
+          temp_c: mdfTempC,
+          problem: effectiveProblem || null,
+        },
+      });
 
       if (hasProblem) {
         setFrigoBreakdownCodes((prev) => {

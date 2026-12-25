@@ -377,6 +377,18 @@ export function useNewSaleController() {
         outcome: "NO_SALE",
         reasonAr: reason,
       });
+      logAudit(
+        seller?.seller_code || "UNKNOWN",
+        seller?.full_name || null,
+        agency?.code || null,
+        {
+          actionType: "CLIENT_EDITED",
+          entityType: "client",
+          entityId: client.id,
+          summary: `Visite sans vente enregistrée (${reason})`,
+          metadata: { outcome: "NO_SALE", reason },
+        }
+      );
       setClient((prev) => ({
         ...prev,
         last_visit_at: nowIso,
@@ -1064,13 +1076,25 @@ export function useNewSaleController() {
 
   const handleCreateQuickClient = useCallback(async () => {
     const c = await createQuickClient(agency?.id);
+    logAudit(
+      seller?.seller_code || "UNKNOWN",
+      seller?.full_name || null,
+      agency?.code || null,
+      {
+        actionType: "CLIENT_CREATED",
+        entityType: "client",
+        entityId: c?.id || null,
+        summary: `Client divers créé (${c?.code || "divers"})`,
+        metadata: { source: "pos_quick_client", client_code: c?.code || null },
+      }
+    );
     handleSelectClient(c);
     toast.success(
       isAr
         ? "تم اختيار زبون متنوع (#clients divers)"
         : "Client divers sélectionné (#clients divers)"
     );
-  }, [agency?.id, handleSelectClient, isAr]);
+  }, [agency?.id, agency?.code, seller?.seller_code, seller?.full_name, handleSelectClient, isAr]);
 
   /* GPS proximity sort */
   const handleSortByGps = useCallback(async () => {

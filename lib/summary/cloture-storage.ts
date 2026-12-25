@@ -35,6 +35,23 @@ export function saveClotureSnapshotLocally(snapshot: ClotureSnapshotOutput): Clo
       window.localStorage.setItem(getClotureStorageKey(snapshot.date), JSON.stringify(record))
     } catch {}
   }
+  logFieldAuditEvent({
+    actionType: "CLOTURE_SUBMITTED",
+    sellerCode: "UNKNOWN",
+    entityType: "cloture",
+    entityId: record.id,
+    amount: snapshot.venteNet,
+    summary: `Clôture du ${snapshot.date} enregistrée localement`,
+    isOffline: true,
+    metadata: {
+      date: snapshot.date,
+      vente_net: snapshot.venteNet,
+      recette: snapshot.recette,
+      resultat: snapshot.resultat,
+      difference: snapshot.difference,
+      balance_status: snapshot.balanceStatus,
+    },
+  })
   return record
 }
 
