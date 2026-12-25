@@ -1,8 +1,16 @@
 {
-  "version": "3.0.475",
-  "build": 475,
+  "version": "3.0.476",
+  "build": 476,
   "updatedAt": "2026-12-25",
   "history": [
+    {
+      "version": "3.0.476",
+      "build": 476,
+      "bumpType": "patch",
+      "date": "2026-12-25",
+      "deployId": "git-commit",
+      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
+    },
     {
       "version": "3.0.475",
       "build": 475,
@@ -114,14 +122,6 @@
       "date": "2026-12-14",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.418"
-    },
-    {
-      "version": "3.0.417",
-      "build": 418,
-      "bumpType": "patch",
-      "date": "2026-12-13",
-      "deployId": "local",
-      "summary": "ترقية محلية (patch) إلى v3.0.417"
     }
   ],
   "files": {
@@ -762,8 +762,8 @@
       "lines": 229
     },
     "lib/offline/syncManager.ts": {
-      "hash": "94354dd4ab6e1f232edee8f004a3f4e6e315e0a407b0f329c449050bb7bfac83",
-      "lines": 770
+      "hash": "3380a598c9a0fe85961d934d16149a9749d8cff7b21c009a24f9a2337370bf3b",
+      "lines": 781
     },
     "lib/pos-header-meta.ts": {
       "hash": "9b5a2aaa4f8d2edd5949841eae3a31f1c3682404576fe29a5c35a9a3d35e0aa5",

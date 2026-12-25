@@ -157,6 +157,15 @@ async function refreshPendingCount() {
   }
 }
 
+/**
+ * Flush queued field audit events after a sync cycle so events generated
+ * offline (or during the cycle) reach the server as soon as possible.
+ * Failure is intentionally silent: the queue persists for the next attempt.
+ */
+function flushAuditQueueAfterSync(): void {
+  void flushPendingAuditLogs()
+}
+
 async function syncProductData(): Promise<void> {
   try {
     const response = await fetch("/api/products/search", {
@@ -607,6 +616,7 @@ export async function syncPendingSales(): Promise<{
         if (collectionResult.synced > 0) {
           toast.success(`${collectionResult.synced} encaissement(s) synchronisé(s) avec succès`)
         }
+        flushAuditQueueAfterSync()
       }
 
       void reportPosSyncHealth({
@@ -625,7 +635,7 @@ export async function syncPendingSales(): Promise<{
         })
       }
 
-      void flushPendingAuditLogs()
+      flushAuditQueueAfterSync()
 
       return { synced, failed, errors }
     } catch (error) {
@@ -640,6 +650,8 @@ export async function syncPendingSales(): Promise<{
         reason: "sync_error",
         lastError: error instanceof Error ? error.message : "Erreur lors de la synchronisation",
       })
+      flushAuditQueueAfterSync()
+
       return { synced: 0, failed: 0, errors: ["Erreur inattendue"] }
     } finally {
       activeSyncPromise = null
@@ -791,6 +803,7 @@ export async function initializeOfflineData(sellerId: string, agencyId: string):
 
   await refreshPendingCount()
   startSupabaseHealthCheck()
+  flushAuditQueueAfterSync()
 }
 
 let healthCheckInterval: ReturnType<typeof setInterval> | null = null
@@ -820,7 +833,7 @@ if (typeof window !== "undefined") {
     try {
       await syncPendingSales()
       await syncPendingClotures()
-      void flushPendingAuditLogs()
+      await flushPendingAuditLogs()
     } catch (error) {
       const category = categorizeError(error)
       await logSyncError({

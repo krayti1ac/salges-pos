@@ -128,6 +128,8 @@ test('POS heartbeat API, syncManager, SWRegistrar, and LanguageToggle follow con
     'utf8'
   )
   assert.match(syncMgrSrc, /reportPosSyncHealth/)
+  assert.match(syncMgrSrc, /flushPendingAuditLogs\(\)/)
+  assert.match(syncMgrSrc, /flushAuditQueueAfterSync\(\)/)
 
   const swRegSrc = fs.readFileSync(
     path.join(rootDir, 'components', 'pwa', 'SWRegistrar.tsx'),
