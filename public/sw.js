@@ -1,5 +1,5 @@
 // SALGES Mobile - Production Offline Service Worker v4.0
-const CACHE_NAME = 'salges-pos-v3.0.478-b478';
+const CACHE_NAME = 'salges-pos-v3.0.480-b480';
 const TILE_CACHE = 'salges-tiles-v1';
 const TILE_HOSTS = ['tile.openstreetmap.org'];
 const OFFLINE_URL = '/offline.html';
@@ -11,6 +11,8 @@ const PRECACHE_ASSETS = [
   '/icon-192.png',
   '/icon-512.png',
   '/danone-logo.svg',
+  '/vendor/leaflet/leaflet.js',
+  '/vendor/leaflet/leaflet.css',
 ];
 
 self.addEventListener('install', (event) => {
@@ -29,7 +31,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key !== CACHE_NAME && key !== TILE_CACHE) {
             return caches.delete(key);
           }
         })
@@ -95,8 +97,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache map tiles (OSM)
-  if (TILE_HOSTS.some((h) => url.hostname.includes(h)) && url.pathname.match(/\/\d+\/\d+\/\d+\.png$/)) {
+  // Cache map tiles (same-origin proxy /api/map-tiles/ and OSM) — Cache-First for offline use
+  if (
+    url.pathname.startsWith('/api/map-tiles/') ||
+    (TILE_HOSTS.some((h) => url.hostname.includes(h)) && url.pathname.match(/\/\d+\/\d+\/\d+\.png$/))
+  ) {
     event.respondWith(
       caches.open(TILE_CACHE).then(async (cache) => {
         const cached = await cache.match(req);

@@ -1,8 +1,16 @@
 {
-  "version": "3.0.478",
-  "build": 478,
+  "version": "3.0.480",
+  "build": 480,
   "updatedAt": "2026-12-25",
   "history": [
+    {
+      "version": "3.0.480",
+      "build": 480,
+      "bumpType": "patch",
+      "date": "2026-12-25",
+      "deployId": "local",
+      "summary": "تحديث تلقائي مع تغييرات محلية"
+    },
     {
       "version": "3.0.478",
       "build": 478,
@@ -114,14 +122,6 @@
       "date": "2026-12-15",
       "deployId": "git-commit",
       "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
-    },
-    {
-      "version": "3.0.430",
-      "build": 431,
-      "bumpType": "patch",
-      "date": "2026-12-15",
-      "deployId": "local",
-      "summary": "تحديث تلقائي مع تغييرات محلية"
     }
   ],
   "files": {
