@@ -1,8 +1,16 @@
 {
-  "version": "3.0.480",
-  "build": 480,
-  "updatedAt": "2026-12-25",
+  "version": "3.0.481",
+  "build": 481,
+  "updatedAt": "2026-12-26",
   "history": [
+    {
+      "version": "3.0.481",
+      "build": 481,
+      "bumpType": "patch",
+      "date": "2026-12-26",
+      "deployId": "local",
+      "summary": "ترقية محلية (patch) إلى v3.0.481"
+    },
     {
       "version": "3.0.480",
       "build": 480,
@@ -114,14 +122,6 @@
       "date": "2026-12-15",
       "deployId": "local",
       "summary": "ترقية محلية (patch) إلى v3.0.432"
-    },
-    {
-      "version": "3.0.431",
-      "build": 432,
-      "bumpType": "patch",
-      "date": "2026-12-15",
-      "deployId": "git-commit",
-      "summary": "تحديث تلقائي قبل الرفع إلى GitHub (1 ملف)"
     }
   ],
   "files": {
@@ -164,6 +164,10 @@
     "app/api/inventory/sync-movement/route.ts": {
       "hash": "91825b38852b9419f3fa4b2ab0b5da96155c60e235720741ad0295acc63a45b5",
       "lines": 66
+    },
+    "app/api/map-tiles/[layer]/[z]/[x]/[y]/route.ts": {
+      "hash": "00dc1f23e3e075c832322bba0488b618e53d35c58ba1623d485f50895b50d613",
+      "lines": 82
     },
     "app/api/payments/route.ts": {
       "hash": "92b65494764b0cc4c96b44c5268f48d146270813ad3c5cdba2fae1119b3ea3cd",
@@ -250,8 +254,8 @@
       "lines": 156
     },
     "app/api/telegram/alert/route.ts": {
-      "hash": "b0177354a0f2d977f1b24284a37c368120c1763d2ba72b1b8a5d7d57fb256a37",
-      "lines": 80
+      "hash": "8d0fd8457b7fbd54e0569fd0ce4aecc295f4f42438fee158afcbc49819e9b365",
+      "lines": 99
     },
     "app/api/user-agencies/route.ts": {
       "hash": "8728e3fac7248a858c840c3dd824d9a46eb8bb31610297c0e98f1e8f1beeab7c",
@@ -262,8 +266,8 @@
       "lines": 24
     },
     "app/api/whatsapp/mdf-alert/route.ts": {
-      "hash": "984a087ccff487b789f5388469a2f86754f1e402ec75d42a70ebc7c62790ed87",
-      "lines": 122
+      "hash": "9931f767c6c614914f8eb0ce1b3fd608c8038ee48992be31912dd25cdac399a1",
+      "lines": 138
     },
     "app/auth/callback/route.ts": {
       "hash": "cd77e9e87c494bf131f13bbb5166eea09661c1b650a666d33b11218031a22c81",
@@ -286,8 +290,8 @@
       "lines": 1239
     },
     "app/clients/map/page.tsx": {
-      "hash": "fdd5adba430bb86c5dca4882d3be8c8021b43106ed2e149a322f27a9e699ab03",
-      "lines": 942
+      "hash": "b3bccfa00fbfd03cf7fcbf787c6f88125383488d5170c5b64a6e6c361a8dd251",
+      "lines": 2737
     },
     "app/clients/new/page.tsx": {
       "hash": "afd1e5f7b587d985ba9251d23c27ef51662717b47ee7a019d3d448bf8cc50c24",
@@ -370,8 +374,8 @@
       "lines": 199
     },
     "app/page.tsx": {
-      "hash": "a19874a363a913ed7bdd587c96530945145c0f31b4c1788c73b991fc9e0d5376",
-      "lines": 322
+      "hash": "7395db693e75764c16c2c8f433c7146648ee60fdded8fb960b408b8583741d25",
+      "lines": 323
     },
     "app/pos-map/page.tsx": {
       "hash": "2f57a61689e6551b72662e98c8f8626395a916c335006a6a9b3bf928c0a1cc66",
@@ -428,6 +432,10 @@
     "app/transfers/page.tsx": {
       "hash": "c95f2730a751deab7f36598b656905b98bfa76921155fe04dc9de14b93c245e0",
       "lines": 219
+    },
+    "app/users/page.tsx": {
+      "hash": "1ce9b58d5dfc299e577e9819bc06d5a2e7a442de0ecc6db3ea5cb6ce9dad5646",
+      "lines": 588
     },
     "components/auth/LoginView.tsx": {
       "hash": "18763c454bc630feafd7b6cfb744f592814b721b2fbe792884c6ba322af735c6",
@@ -513,6 +521,10 @@
       "hash": "6a82225cf5a339d23353041e579d74ac91c444c2d4192d6b53d413643fe08b6d",
       "lines": 794
     },
+    "components/maps/OfflineLeafletMap.tsx": {
+      "hash": "2b549eccacdea16baa6e687a0895dca51d00afae3d7e66124770e20aba93b669",
+      "lines": 552
+    },
     "components/Navbar.tsx": {
       "hash": "3a14a3b7be6e69ddce6c5bdd5d3dcba1f5057374d624f6fd3e9e96e4d2530f59",
       "lines": 78
@@ -530,8 +542,8 @@
       "lines": 114
     },
     "components/pwa/SWRegistrar.tsx": {
-      "hash": "6eeeaa28ed620734dfc7571288e0dae66ce39551aafd1d726b9d8c7c34c8ff53",
-      "lines": 121
+      "hash": "6d4c5287598353cbf5a700a0331554278142eb14f661d8f72862f1f42bcd97a5",
+      "lines": 130
     },
     "components/qr-scanner.tsx": {
       "hash": "3fe81844180117e333c01352d23832b338a9be6e4ac60a2f0ee8b82558bc917b",
@@ -665,6 +677,10 @@
       "hash": "d0f28c3db9c7ff5949aa97b4d1971416e810b86dd03eb66f7cbdfa2ec32b125d",
       "lines": 1253
     },
+    "lib/actions/users.ts": {
+      "hash": "f326607fe78cd941876d7dcbf139bbdfb4d63bc644ab6f9737d7d738a8217480",
+      "lines": 147
+    },
     "lib/audit/field-audit-engine.ts": {
       "hash": "a1d925be8e92216e6e87bcfe77d700d1fe62a2d9cd3aa04d625176a2a9fe81cd",
       "lines": 209
@@ -706,16 +722,16 @@
       "lines": 348
     },
     "lib/context/KioskContext.tsx": {
-      "hash": "d8ba87bf451afd15485b0b351c619f25057a5200abf38a4c8c626e55a5ea8883",
-      "lines": 26
+      "hash": "eef86c6abdee749a0e1fcea7b1499c71054a4c3164237694e4659f3591edc767",
+      "lines": 29
     },
     "lib/context/LanguageContext.tsx": {
       "hash": "82859b4d1a13e133b8702605ce0bca75bf9dc527184385ff64f565d409176b17",
       "lines": 299
     },
     "lib/context/SellerContext.tsx": {
-      "hash": "bbe2fafdb9df3c466148b99ae3a2ee01ffccee23bd1158a273afc8ab734237e2",
-      "lines": 224
+      "hash": "ce4511113694ed5b703082c945701d9718015441d84aa8f18649f17c39ec8eee",
+      "lines": 234
     },
     "lib/context/ThemeContext.tsx": {
       "hash": "9eacd69f00f9f342df21f49f71fe2b7916238024eec14ad63f141f65de6e0cd6",
@@ -749,6 +765,10 @@
       "hash": "554d398e2dbb5b0edd5270a6ebe9482572ea3ee460bd2d4c4337d03dc0cff712",
       "lines": 260
     },
+    "lib/gmail-n8n.ts": {
+      "hash": "7d1cb6e92a903deb77e14c0872e0a90c05f212b4af8fa86812c5929b9e894b1a",
+      "lines": 172
+    },
     "lib/i18n/fr-ar-dictionary.ts": {
       "hash": "101bcc17f89534b32bff96e27f5622ca904a861640913df9915dfecc6cec10f8",
       "lines": 2690
@@ -764,6 +784,10 @@
     "lib/offline/db.ts": {
       "hash": "7c77a40d842c6bc2b797004abaf0f2477829adfbcfdb883b9b40a99e3f4f8e5d",
       "lines": 566
+    },
+    "lib/offline/map-tile-cache.ts": {
+      "hash": "5a7eec35bfaa349b2ebd18bca28f46315503c341128a9613df46e518af6e8bba",
+      "lines": 306
     },
     "lib/offline/offline-balance-utils.ts": {
       "hash": "30aed6aa686569e3de5283ff4d2e48b8960f886fa80928818b581dbb41f32cd7",
@@ -814,8 +838,8 @@
       "lines": 530
     },
     "lib/route-history-map.ts": {
-      "hash": "2aa7f55bb75a494feb1e38bdbe5d699bf745fead2efcc5bc5007e69ae0e88f1c",
-      "lines": 295
+      "hash": "945585acd3bf4e028d9aa2191404a3e3739c79b30347f00af4db43f4a3e36a28",
+      "lines": 318
     },
     "lib/safe-storage.ts": {
       "hash": "5060ad7ffeae1199cf946cda0ca63be23778a624863a3ef8f94d84a491ea7aad",
@@ -910,8 +934,8 @@
       "lines": 220
     },
     "next.config.ts": {
-      "hash": "068a970b65867cf5617c66d8ebdc3fd0d2af2d0df0a3f9886e1276d5ac7f1062",
-      "lines": 67
+      "hash": "1edfd78759f90ee43e4c6199f07932d55290b8442e00006607dc8411fcc231c4",
+      "lines": 72
     },
     "postcss.config.mjs": {
       "hash": "bfa0dbdfab51712eb2b9108e3cc7e3f8aaeed0bad3f91bfe2615410c1e143222",
