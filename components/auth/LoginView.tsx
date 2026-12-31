@@ -1,8 +1,9 @@
 "use client";
 
+const SELLER_STORAGE_KEY = "seller_session";
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { X, Settings, Smartphone, User, Eye, EyeOff, Search, Check } from "lucide-react";
 import { useSeller } from "@/lib/context/SellerContext";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { NoSavePasswordInput } from "@/components/common/NoSavePasswordInput";
@@ -42,21 +43,30 @@ export default function LoginView() {
 
   useEffect(() => {
     setMounted(true);
-    if (isAuthenticated) {
-      router.push("/");
-      return;
-    }
-    try {
-      const savedDevId = localStorage.getItem("salges_pos_device_id");
-      if (savedDevId) {
-        setDeviceId(savedDevId);
-      } else {
-        safeLocalStorageSetItem("salges_pos_device_id", DEFAULT_DEVICE_ID);
+    const stored = localStorage.getItem(SELLER_STORAGE_KEY);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        if (parsed && parsed.seller) {
+          login(
+            {
+              id: parsed.seller.id,
+              full_name: parsed.seller.full_name,
+              seller_code: parsed.seller.seller_code,
+            },
+            {
+              id: parsed.agency?.id,
+              code: parsed.agency?.code,
+              name: parsed.agency?.name,
+            }
+          );
+          router.push("/");
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
     }
-  }, [isAuthenticated, router]);
+  }, []);
 
   if (!mounted) {
     return null;
